@@ -17,11 +17,14 @@ Platformă offline-first pentru gestionarea punctelor, cartelelor, costurilor, t
 # 1. Instalare dependențe JS/TS (workspaces)
 npm install
 
-# 2. Build & Teste unitare (motor financiar + Excel import/export)
+# 2. Build & Teste unitare (motor financiar + Excel import/export + Web Admin & PWA)
 npm run build
 npm test
 
-# 3. Pornire Firebase Emulator Suite local (Auth, Firestore, Functions, Storage, UI)
+# 3. Pornire aplicație Web Admin + Instructor PWA local (http://localhost:5173)
+npm run web:dev
+
+# 4. Pornire Firebase Emulator Suite local (Auth, Firestore, Functions, Storage, UI)
 npm run emulators
 ```
 

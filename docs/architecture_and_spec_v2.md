@@ -293,3 +293,15 @@ La finalul zilei (sau la conectarea pe WiFi), motorul de analiză GPX (`gpxValid
 
 - **Firebase**: folosim **Firebase Emulator Suite** local pentru dezvoltare/teste rapide și putem modifica/testa liber direct și pe proiectul actual **`pdf-points-de6d9`** (fiind în dezvoltare, nefolosit în producție momentan).
 - **Integrări externe (Email OTP & Strava)**: configurate prin variabile de mediu (`.env` / Firebase Secrets) cu implementări **mock în `dev`**, gata de conectat la Resend/Brevo și Strava Developer App când ajungem la deploy.
+
+---
+
+## 11. Portabilitate & Pregătire pentru Migrare pe NAS + Docker
+
+Pentru a putea muta oricând backend-ul pe un **NAS personal cu Docker** (ex. Node/Fastify + PostgreSQL / PocketBase + Cloudflare Tunnel) fără a rescrie UI-ul Web, PWA-ul sau aplicația Flutter, aplicăm din start 4 reguli de decuplare:
+
+1. **Repository Pattern strict (`apps/web` & `apps/mobile`)**: nicio componentă UI nu importă direct `cloud_firestore` sau `firebase_auth`; totul trece prin interfețe agnostice (`DataRepository`, `AuthService`, `PortalApiClient`). Implementările concrete (`FirebaseRepository`, `LocalRepository`, ulterior `NasRestApiRepository`) sunt interschimbabile prin DI/config.
+2. **Modele JSON agnostice (zero tipuri proprietare Firebase)**: datele sunt string-uri ISO-8601, ID-urile sunt UUID v4 generate pe client; conversia `Firestore Timestamp ↔ ISO string` există exclusiv în adapter-ul Firebase.
+3. **Logica de business în `@pdf-points/shared` & servicii pure în `functions`**: motorul financiar, parser/exporter-ul `.xlsx` și logica OTP/Portal/GPX nu depind de `firebase-functions`, putând fi montate direct într-un container Docker (`Fastify`/`Hono`) în ~1–2 zile.
+4. **Evenimente append-only + Outbox local**: urcările (`liftEvents`) sunt documente imutabile cu UUID, compatibile atât cu Firestore Offline Cache, cât și cu o coadă locală HTTP (`IndexedDB` / `Drift` SQLite) către un server propriu.
+

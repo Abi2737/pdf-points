@@ -8,9 +8,10 @@
     "firebase/functions"
   ],
   "scripts": {
-    "build": "npm run build --workspace=@pdf-points/shared && npm run build --workspace=@pdf-points/functions",
+    "build": "npm run build --workspace=@pdf-points/shared && npm run build --workspace=@pdf-points/functions && npm run build --workspace=@pdf-points/web",
     "test": "npm run test --workspace=@pdf-points/shared",
-    "typecheck": "npm run typecheck --workspace=@pdf-points/shared && npm run build --workspace=@pdf-points/functions",
+    "typecheck": "npm run typecheck --workspace=@pdf-points/shared && npm run typecheck --workspace=@pdf-points/web && npm run build --workspace=@pdf-points/functions",
+    "web:dev": "npm run dev --workspace=@pdf-points/web",
     "emulators": "firebase emulators:start --config firebase/firebase.json --project demo-pdf-points"
   },
   "engines": {
