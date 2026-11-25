@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "demo-pdf-points",
+    "dev": "demo-pdf-points",
+    "prod": "pdf-points-de6d9"
+  }
+}

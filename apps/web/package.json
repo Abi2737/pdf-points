@@ -1,0 +1,13 @@
+{
+  "name": "@pdf-points/web",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "echo \"Web app scaffolded in Phase 2\"",
+    "build": "echo \"Web app scaffolded in Phase 2\""
+  },
+  "dependencies": {
+    "@pdf-points/shared": "*"
+  }
+}

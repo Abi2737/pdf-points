@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && userDoc().role == 'admin' && userDoc().active == true;
+    }
+
+    function isInstructor() {
+      return isSignedIn() && userDoc().role == 'instructor' && userDoc().active == true;
+    }
+
+    function campDoc(campId) {
+      return get(/databases/$(database)/documents/camps/$(campId)).data;
+    }
+
+    function isEnrolledInstructor(campId) {
+      return isInstructor() && request.auth.uid in campDoc(campId).instructorIds;
+    }
+
+    function isCampEditable(campId) {
+      return campDoc(campId).status != 'locked' && campDoc(campId).status != 'archived';
+    }
+
+    // Users collection
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin() || isInstructor());
+      allow create: if isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'instructor';
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.role == resource.data.role
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Private OAuth tokens (Strava etc.) & Email OTP challenges: NEVER readable/writable by clients
+    match /privateIntegrations/{docId} {
+      allow read, write: if false;
+    }
+
+    match /portalOtpChallenges/{docId} {
+      allow read, write: if false;
+    }
+
+    // Reusable season & lift catalogs
+    match /seasons/{seasonId} {
+      allow read: if isAdmin() || isInstructor();
+      allow write: if isAdmin();
+    }
+
+    // Camps and all camp subcollections
+    match /camps/{campId} {
+      allow read: if isAdmin() || isEnrolledInstructor(campId);
+      allow create, update, delete: if isAdmin();
+
+      // Participants: strictly admin + enrolled instructors.
+      // Participants NEVER access Firestore directly; they use Cloud Functions with scoped OTP session tokens.
+      match /participants/{participantId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create, delete: if isAdmin();
+        allow update: if isAdmin() || (
+          isEnrolledInstructor(campId) &&
+          isCampEditable(campId) &&
+          // Instructors may update group assignment, phone, email, or comments — never deposit/settlement
+          request.resource.data.deposit == resource.data.deposit &&
+          request.resource.data.settlementStatus == resource.data.settlementStatus
+        );
+      }
+
+      // Ski groups
+      match /groups/{groupId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create, update: if isAdmin() || (isEnrolledInstructor(campId) && isCampEditable(campId));
+        allow delete: if isAdmin();
+      }
+
+      // Lift events (append-only; instructors can create and edit/soft-delete their own until camp is locked)
+      match /liftEvents/{eventId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create: if isAdmin() || (
+          isEnrolledInstructor(campId) &&
+          isCampEditable(campId) &&
+          request.resource.data.recordedByUid == request.auth.uid
+        );
+        allow update: if isAdmin() || (
+          isEnrolledInstructor(campId) &&
+          isCampEditable(campId) &&
+          resource.data.recordedByUid == request.auth.uid &&
+          request.resource.data.recordedByUid == resource.data.recordedByUid
+        );
+        allow delete: if isAdmin();
+      }
+
+      // Payments & financial ledger: Admin only
+      match /payments/{paymentId} {
+        allow read, write: if isAdmin();
+      }
+
+      // Physical ski pass cards: instructors can read assigned cards to see live balance
+      match /cards/{cardId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow write: if isAdmin();
+      }
+
+      // Card purchase / introduction transactions: Admin only
+      match /cardTransactions/{txId} {
+        allow read, write: if isAdmin();
+      }
+
+      // Camp expenses (parking, private cars): Admin only
+      match /expenses/{expenseId} {
+        allow read, write: if isAdmin();
+      }
+
+      // Live instructor locations
+      match /liveLocations/{instructorUid} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create, update: if isAdmin() || (
+          isEnrolledInstructor(campId) && request.auth.uid == instructorUid
+        );
+        allow delete: if isAdmin();
+      }
+
+      // 1-tap instructor alerts
+      match /alerts/{alertId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create: if isAdmin() || (
+          isEnrolledInstructor(campId) && request.resource.data.createdByUid == request.auth.uid
+        );
+        allow update: if isAdmin() || isEnrolledInstructor(campId);
+        allow delete: if isAdmin();
+      }
+
+      // GPX tracks
+      match /gpxTracks/{trackId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create, update: if isAdmin() || (
+          isEnrolledInstructor(campId) && request.resource.data.instructorUid == request.auth.uid
+        );
+        allow delete: if isAdmin();
+      }
+
+      // Immutable audit logs
+      match /auditLogs/{logId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() || (
+          isEnrolledInstructor(campId) && request.resource.data.actorUid == request.auth.uid
+        );
+        allow update, delete: if false;
+      }
+    }
+  }
+}
