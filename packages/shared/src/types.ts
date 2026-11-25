@@ -24,7 +24,11 @@ export type SkillLevel =
 
 export type LiftType = 'cable_car' | 'gondola' | 'chairlift' | 'skilift' | 'other';
 export type LiftPricingMode = 'points' | 'direct_ron';
-export type LiftEventSource = 'mobile_instructor' | 'web_admin_manual' | 'excel_import';
+export type LiftEventSource =
+  | 'mobile_instructor'
+  | 'pwa_instructor'
+  | 'web_admin_manual'
+  | 'excel_import';
 
 export type PaymentKind = 'deposit' | 'daily_payment' | 'refund' | 'checkout_settlement';
 export type PaymentMethod = 'cash' | 'card' | 'revolut' | 'transfer';
@@ -282,6 +286,30 @@ export interface GpxTrackStats {
   liftCount: number;
 }
 
+export interface DetectedGpxLift {
+  id: string;
+  matchedLiftId: string | null;
+  matchedLiftName: string;
+  startedAt: string;
+  endedAt: string;
+  ascentMeters: number;
+  confidence: number;
+  /** Cross-validation against instructor's manually recorded liftEvents (+/-5 min). */
+  validationStatus: 'matched' | 'missing_manual_entry' | 'unmatched_lift';
+  matchedLiftEventIds?: string[];
+}
+
+export interface DetectedGpxRun {
+  id: string;
+  pisteName: string;
+  difficulty?: 'blue' | 'red' | 'black' | 'off_piste' | 'unknown';
+  startedAt: string;
+  endedAt: string;
+  distanceKm: number;
+  verticalDropM: number;
+  maxSpeedKmh: number;
+}
+
 export interface GpxTrack {
   id: string;
   instructorUid: string;
@@ -292,6 +320,8 @@ export interface GpxTrack {
   storagePath: string;
   simplifiedPolyline: string;
   stats: GpxTrackStats;
+  detectedLifts?: DetectedGpxLift[];
+  detectedRuns?: DetectedGpxRun[];
   associatedParticipantIds: string[];
   startedAt: string;
   endedAt: string;

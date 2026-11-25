@@ -1,7 +1,7 @@
 {
   "projects": {
-    "default": "demo-pdf-points",
-    "dev": "demo-pdf-points",
+    "default": "pdf-points-de6d9",
+    "emulator": "demo-pdf-points",
     "prod": "pdf-points-de6d9"
   }
 }
