@@ -164,16 +164,18 @@ Principiu cheie: **evenimentele de pe pârtie (`liftEvents`, `payments`, `alerts
 
 Toate calculele trăiesc în modulul pur, testat unitar [`calculations.ts`](file:///home/antigravity/pdf-points/packages/shared/src/calculations.ts), validat pe toate cele 6 fișiere Excel reale din 2024:
 
-1. **Cost total participant (`Total RON`)**:
+1. **Cost total participant (`Total RON`)** — cu **4 tarife configurabile per participant** (`A fix`, `C fix`, `A real` redus 20% pt. staff/cazuri speciale, `C real`):
    - Urcări pe **puncte** (Poiana Brașov):
-     $$\text{CostPuncte} = \lceil \text{TotalPuncte} \times \text{ROUNDUP}(\text{PrețFixPunct}_{A|C},\ 1) \rceil$$
+     $$\text{CostPuncte} = \lceil \text{TotalPuncte} \times \text{ROUNDUP}(\text{TarifAplicat},\ 1) \rceil$$
    - Urcări **Ski de Tură (`direct_ron`)**:
      $$\text{CostDirect} = \sum_{\text{paidDirectly} = \text{false}} \text{directCostRon}$$
-   - $\text{TotalRON} = \text{CostPuncte} + \text{CostDirect}$
-2. **Sold participant (`Balance RON`)**:
-   $$\text{Balance} = (\text{Deposit} + \sum \text{Plăți/Restituiri}) - \text{TotalRON}$$
+   - **Ajustări / Compensări manuale per participant** (`+/- RON + motiv`, ex. `-25 RON cască plătită și neluată`, `+100 RON chirie schi`):
+     $$\text{TotalRON} = \text{CostPuncte} + \text{CostDirect} + \sum \text{Ajustări}$$
+2. **Sold participant (`Balance RON`) & Donații la Check-out**:
+   $$\text{Balance} = (\text{Deposit} + \sum \text{Plăți/Restituiri}) - \text{TotalRON} - \text{Donație}$$
+   - La Recepție Check-out, când `Balance > 0`, butonul 1-click **„Lasă restul ca Donație”** aduce soldul la `0` (Decontat ✓), păstrează cash-ul în casierie și evidențiază separat totalul donațiilor.
 3. **Control Puncte (`Points Control`)**: separat Adult `A` (inclusiv punctele instructorilor!) și Copil `C`, plus reconciliere **per cartelă fizică / instructor**.
-4. **Casierie (`Cashier`) & Balanță Tabără (`Money Balance`)**: separă automat plățile `Cash` vs `Card`/`Revolut` în casierie și calculează profitul/deficitul net al taberei.
+4. **Casierie (`Cashier`) & Balanță Tabără (`Money Balance`)**: separă automat plățile `Cash` vs `Card`/`Revolut`, include **calculator de bancnote RON** (`500, 200, 100, 50, 20, 10, 5, 1`) pentru numărarea rapidă a lui `Real Cash`, și calculează profitul/deficitul net al taberei.
 5. **Iconițe informative (`ℹ️`) pe fiecare calcul (Admin & Portal Participanți)**:
    - Fiecare cifră calculată din interfață (`Total RON`, `Balance`, `Preț real/punct`, `Points Control`, `Excess/Missing`, `Cash Closing Balance`, `Money Balance`) are o **iconiță `ℹ️`** (tooltip pe desktop, popover/bottom-sheet la tap pe mobil) care afișează **formula exactă și valorile concrete** folosite:
      - Exemplu pe `Total RON`: *„`112 pct` × `4.2 RON/pct` (tarif Adult) = `470.40 RON` → rotunjit în sus (`ROUNDUP`) = **`471 RON`** (+ `75 RON` urcări Ski de Tură prin tabără; `120 RON` plătit direct exclus)”*.

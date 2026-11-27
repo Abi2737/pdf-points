@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import type { CampFinancialReport, ExpenseKind } from '@pdf-points/shared';
+import { Banknote, Plus, Trash2 } from 'lucide-react';
+import {
+  RON_DENOMINATIONS,
+  sumCashDenominations,
+  type CampFinancialReport,
+  type CashDenominations,
+  type ExpenseKind,
+} from '@pdf-points/shared';
 import type { CampBundle } from '../../../data/repository';
 import { useAppContext } from '../../../data/repositoryContext';
 import { InfoTooltip } from '../../../components/InfoTooltip';
@@ -15,12 +21,33 @@ export function FinanceCashierTab({ bundle, report }: FinanceCashierTabProps) {
   const { camp } = bundle;
   const isLocked = camp.status === 'locked' || camp.status === 'archived';
 
+  const [showDenoms, setShowDenoms] = useState(false);
   const [kind, setKind] = useState<ExpenseKind>('other');
   const [reason, setReason] = useState('Parcare Poiana Brașov');
   const [amountRon, setAmountRon] = useState(180);
   const [driverName, setDriverName] = useState('');
   const [km, setKm] = useState(36);
   const [ratePerKm, setRatePerKm] = useState(1.5);
+
+  const handleDenomChange = async (denom: `${(typeof RON_DENOMINATIONS)[number]}`, count: number) => {
+    if (isLocked) return;
+    const nextDenoms: CashDenominations = {
+      ...(camp.cashier.denominations ?? {}),
+      [denom]: Math.max(0, Math.floor(count || 0)),
+    };
+    const total = sumCashDenominations(nextDenoms);
+    await repo.updateCamp(
+      camp.id,
+      {
+        cashier: {
+          ...camp.cashier,
+          denominations: nextDenoms,
+          realCashCounted: total,
+        },
+      },
+      'Admin',
+    );
+  };
 
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,6 +68,7 @@ export function FinanceCashierTab({ bundle, report }: FinanceCashierTabProps) {
 
   const c = report.cashier;
   const mb = report.moneyBalance;
+  const denoms = camp.cashier.denominations ?? {};
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -55,7 +83,7 @@ export function FinanceCashierTab({ bundle, report }: FinanceCashierTabProps) {
               lines={[
                 `Încasat total participanți: ${c.collectedTotalRon} RON (din care Cash: ${c.collectedCashRon} RON, Card/Revolut: ${c.collectedNonCashRon} RON).`,
                 `Plăți Card/Revolut NU intră în numerarul din casierie.`,
-                `Diferență casierie = Cash real numărat − Cash closing balance.`,
+                `Poți folosi calculatorul de bancnote RON pentru a număra plicul și a completa automat Real Cash.`,
               ]}
             />
           </div>
@@ -114,28 +142,74 @@ export function FinanceCashierTab({ bundle, report }: FinanceCashierTabProps) {
               <strong className="tabular">{c.cashClosingBalance} RON</strong>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Real Cash (numărat fizic)</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>Real Cash (numărat)</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowDenoms((v) => !v)}
+                >
+                  <Banknote size={13} /> {showDenoms ? 'Ascunde bancnote' : 'Numără bancnote'}
+                </button>
+              </div>
               <input
                 type="number"
                 className="input tabular"
                 style={{ width: 120, textAlign: 'right', fontWeight: 700 }}
                 disabled={isLocked}
-                defaultValue={c.realCashCounted ?? ''}
+                value={c.realCashCounted ?? ''}
                 placeholder="—"
-                onBlur={(e) => {
+                onChange={(e) => {
                   const raw = e.target.value.trim();
                   const val = raw === '' ? null : Number(raw);
-                  if (val !== camp.cashier.realCashCounted) {
-                    void repo.updateCamp(
-                      camp.id,
-                      { cashier: { ...camp.cashier, realCashCounted: val } },
-                      'Admin',
-                    );
-                  }
+                  void repo.updateCamp(
+                    camp.id,
+                    { cashier: { ...camp.cashier, realCashCounted: val } },
+                    'Admin',
+                  );
                 }}
               />
             </div>
+
+            {showDenoms && (
+              <div
+                style={{
+                  background: 'var(--surface-canvas)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 12,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: 8,
+                }}
+              >
+                {RON_DENOMINATIONS.map((denom) => {
+                  const key = `${denom}` as const;
+                  const count = denoms[key] ?? 0;
+                  return (
+                    <div key={denom} style={{ background: '#ffffff', padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--spruce-800)' }}>
+                        {denom} RON
+                      </div>
+                      <input
+                        type="number"
+                        min={0}
+                        className="input tabular"
+                        style={{ padding: '4px 6px', marginTop: 3, textAlign: 'right' }}
+                        disabled={isLocked}
+                        value={count || ''}
+                        placeholder="0"
+                        onChange={(e) => void handleDenomChange(key, Number(e.target.value))}
+                      />
+                      <div className="tabular" style={{ fontSize: 11, color: 'var(--ink-400)', textAlign: 'right', marginTop: 2 }}>
+                        = {denom * count}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {c.cashDifference !== null && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -166,7 +240,9 @@ export function FinanceCashierTab({ bundle, report }: FinanceCashierTabProps) {
               lines={[
                 `Preț real Adult (redus ${camp.pricing.discountPercent}%): ${report.pricing.realPointPriceAdult.toFixed(3)} RON/pct`,
                 `Preț real Copil (redus ${camp.pricing.discountPercent}%): ${report.pricing.realPointPriceChild.toFixed(3)} RON/pct`,
-                'Arată surplusul sau deficitul real al taberei după acoperirea punctelor instructorilor și a cheltuielilor de parcare/transport.',
+                ...(mb.totalDonationsRon > 0
+                  ? [`Include ${mb.totalDonationsRon} RON lăsați ca donații de participanți (deja în Amount collected).`]
+                  : []),
               ]}
             />
           </div>
@@ -175,6 +251,12 @@ export function FinanceCashierTab({ bundle, report }: FinanceCashierTabProps) {
               <span>Amount collected (total participanți)</span>
               <strong className="tabular">{mb.amountCollectedRon.toFixed(2)} RON</strong>
             </div>
+            {mb.totalDonationsRon > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--emerald-700)', fontSize: 12.5 }}>
+                <span>↳ din care Donații lăsate la Recepție</span>
+                <strong className="tabular">{mb.totalDonationsRon.toFixed(2)} RON</strong>
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Amount spent participants (cost real cartele)</span>
               <span className="tabular">−{mb.amountSpentParticipantsRealRon.toFixed(2)} RON</span>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, HeartHandshake, Plus, Search, Trash2 } from 'lucide-react';
 import type { CampFinancialReport, PaymentMethod } from '@pdf-points/shared';
 import type { CampBundle } from '../../../data/repository';
 import { useAppContext } from '../../../data/repositoryContext';
@@ -32,6 +32,8 @@ export function ReceptionCheckoutTab({ bundle, report }: ReceptionCheckoutTabPro
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [customAmount, setCustomAmount] = useState<string>('');
   const [note, setNote] = useState('');
+  const [adjAmount, setAdjAmount] = useState<string>('-25');
+  const [adjReason, setAdjReason] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -56,9 +58,15 @@ export function ReceptionCheckoutTab({ bundle, report }: ReceptionCheckoutTabPro
   const settledCount = report.totals.settledCount;
   const progressPct = totalCount > 0 ? Math.round((settledCount / totalCount) * 100) : 0;
 
-  // Amount needed to bring balance to 0: if balance is -171, payment is +171; if balance is +58, refund is -58.
   const exactDelta = selected ? -selected.balanceRon : 0;
   const effectiveAmount = customAmount !== '' ? Number(customAmount) : exactDelta;
+
+  const selectNextUnsettled = (currentId: string) => {
+    const nextUnsettled = report.participants.find(
+      (r) => r.participant.id !== currentId && r.participant.settlementStatus !== 'settled',
+    );
+    if (nextUnsettled) setSelectedId(nextUnsettled.participant.id);
+  };
 
   const handleSettle = async () => {
     if (!selected || isLocked) return;
@@ -95,30 +103,82 @@ export function ReceptionCheckoutTab({ bundle, report }: ReceptionCheckoutTabPro
     );
     setCustomAmount('');
     setNote('');
+    selectNextUnsettled(selected.participant.id);
+  };
 
-    // Auto-select next unsettled participant for fast reception flow
-    const nextUnsettled = report.participants.find(
-      (r) =>
-        r.participant.id !== selected.participant.id &&
-        r.participant.settlementStatus !== 'settled',
+  const handleDonateSurplus = async () => {
+    if (!selected || isLocked || selected.balanceRon <= 0) return;
+    const now = new Date().toISOString();
+    const nextDonation = (selected.participant.donationRon ?? 0) + selected.balanceRon;
+    await repo.upsertParticipant(
+      camp.id,
+      {
+        ...selected.participant,
+        donationRon: nextDonation,
+        settlementStatus: 'settled',
+        settledAt: now,
+        settledBy: 'Admin',
+        comment: selected.participant.comment
+          ? `${selected.participant.comment} | Donație ${nextDonation} RON`
+          : `Donație ${nextDonation} RON`,
+      },
+      'Admin',
     );
-    if (nextUnsettled) setSelectedId(nextUnsettled.participant.id);
+    selectNextUnsettled(selected.participant.id);
+  };
+
+  const handleAddAdjustment = async () => {
+    if (!selected || isLocked) return;
+    const val = Number(adjAmount);
+    if (!Number.isFinite(val) || val === 0 || !adjReason.trim()) return;
+    const nextAdj = [
+      ...(selected.participant.adjustments ?? []),
+      {
+        id: `adj-${crypto.randomUUID().slice(0, 6)}`,
+        amountRon: val,
+        reason: adjReason.trim(),
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    await repo.upsertParticipant(
+      camp.id,
+      { ...selected.participant, adjustments: nextAdj },
+      'Admin',
+    );
+    setAdjReason('');
+  };
+
+  const handleRemoveAdjustment = async (adjId: string) => {
+    if (!selected || isLocked) return;
+    const nextAdj = (selected.participant.adjustments ?? []).filter((a) => a.id !== adjId);
+    await repo.upsertParticipant(
+      camp.id,
+      { ...selected.participant, adjustments: nextAdj },
+      'Admin',
+    );
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Progress Banner */}
       <div className="card" style={{ padding: '14px 18px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
           <div>
             <strong style={{ fontSize: 15 }}>Progres Decontare Recepție</strong>
             <span style={{ marginLeft: 10, color: 'var(--ink-500)', fontSize: 13 }}>
               <strong className="tabular">{settledCount}</strong> / <strong className="tabular">{totalCount}</strong> participanți decontați ({progressPct}%)
             </span>
           </div>
-          <span className="badge badge-spruce tabular">
-            Sold rămas total: {report.totals.totalBalanceRon} RON
-          </span>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {report.totals.totalDonationsRon > 0 && (
+              <span className="badge badge-emerald tabular">
+                <HeartHandshake size={12} /> Donații: {report.totals.totalDonationsRon} RON
+              </span>
+            )}
+            <span className="badge badge-spruce tabular">
+              Sold rămas total: {report.totals.totalBalanceRon} RON
+            </span>
+          </div>
         </div>
         <div style={{ height: 8, background: 'var(--surface-subtle)', borderRadius: 999, overflow: 'hidden' }}>
           <div
@@ -186,6 +246,7 @@ export function ReceptionCheckoutTab({ bundle, report }: ReceptionCheckoutTabPro
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--ink-500)' }}>
                     Grupa {row.participant.currentGroupName ?? '—'} · {row.totalPoints} pct
+                    {row.donationRon > 0 ? ` · Donație ${row.donationRon} RON` : ''}
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -224,7 +285,7 @@ export function ReceptionCheckoutTab({ bundle, report }: ReceptionCheckoutTabPro
                 </h2>
                 <div style={{ fontSize: 13, color: 'var(--ink-500)' }}>
                   Grupa {selected.participant.currentGroupName ?? '—'} · Tarif{' '}
-                  {selected.effectiveCategory === 'C' ? 'Copil (C)' : 'Adult (A)'}
+                  {selected.effectiveTier.replace('_', ' ')} ({selected.unitPointRateRon} RON/pct)
                 </div>
               </div>
               {selected.participant.settlementStatus === 'settled' && (
@@ -260,16 +321,29 @@ export function ReceptionCheckoutTab({ bundle, report }: ReceptionCheckoutTabPro
 
                 <InfoTooltip
                   title="Explicație completă decontare"
-                  formula={`(${selected.depositRon} avans + ${selected.additionalPaymentsRon} plăți) − ${selected.totalRon} total = ${selected.balanceRon} RON`}
+                  formula={`(${selected.depositRon} avans + ${selected.additionalPaymentsRon} plăți) − ${selected.totalRon} total${selected.donationRon > 0 ? ` − ${selected.donationRon} donație` : ''} = ${selected.balanceRon} RON`}
                   lines={[
-                    `Total puncte: ${selected.totalPoints} pct → ${selected.pointsCostRon} RON`,
+                    `Total puncte: ${selected.totalPoints} pct × ${selected.unitPointRateRon} → ${selected.pointsCostRon} RON`,
                     ...(selected.directCostRon > 0 ? [`Ski de Tură prin tabără: +${selected.directCostRon} RON`] : []),
-                    ...(selected.paidDirectlyRon > 0 ? [`Ski de Tură plătit direct: ${selected.paidDirectlyRon} RON (exclus)`] : []),
-                    `Avans inițial: ${selected.depositRon} RON`,
-                    `Plăți/restituiri anterioare: ${selected.additionalPaymentsRon} RON`,
+                    ...(selected.adjustmentsRon !== 0 ? [`Ajustări/Compensări: ${selected.adjustmentsRon > 0 ? '+' : ''}${selected.adjustmentsRon} RON`] : []),
+                    ...(selected.donationRon > 0 ? [`Donație lăsată din rest: ${selected.donationRon} RON`] : []),
+                    `Avans inițial: ${selected.depositRon} RON · Plăți/restituiri: ${selected.additionalPaymentsRon} RON`,
                   ]}
                 />
               </div>
+
+              {/* 1-Click Donate Surplus button (matches Snowboard Donatie case!) */}
+              {!isLocked && selected.balanceRon > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ borderColor: 'var(--emerald-700)', color: 'var(--emerald-700)' }}
+                  onClick={handleDonateSurplus}
+                >
+                  <HeartHandshake size={16} />
+                  Lasă restul de {selected.balanceRon} RON ca Donație &amp; Marchează Decontat ✓
+                </button>
+              )}
 
               {/* Quick numeric summary */}
               <div className="kpi-grid">
@@ -344,6 +418,74 @@ export function ReceptionCheckoutTab({ bundle, report }: ReceptionCheckoutTabPro
                   </button>
                 </div>
               )}
+
+              {/* Participant Adjustments (+/- RON, e.g. -25 RON cască neluată, +100 RON chirie schi) */}
+              <div
+                style={{
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 14,
+                  display: 'grid',
+                  gap: 10,
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+                  Ajustări / Compensări per participant (ex. cască neluată −25 RON, chirie +100 RON)
+                </div>
+
+                {(selected.participant.adjustments ?? []).map((adj) => (
+                  <div
+                    key={adj.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '7px 10px',
+                      background: 'var(--surface-subtle)',
+                      borderRadius: 'var(--radius-sm)',
+                    }}
+                  >
+                    <div>
+                      <strong className="tabular">
+                        {adj.amountRon > 0 ? `+${adj.amountRon}` : adj.amountRon} RON
+                      </strong>{' '}
+                      <span style={{ color: 'var(--ink-700)', fontSize: 12.5 }}>— {adj.reason}</span>
+                    </div>
+                    {!isLocked && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => handleRemoveAdjustment(adj.id)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+
+                {!isLocked && (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <input
+                      type="number"
+                      className="input tabular"
+                      style={{ width: 100 }}
+                      placeholder="-25"
+                      value={adjAmount}
+                      onChange={(e) => setAdjAmount(e.target.value)}
+                    />
+                    <input
+                      className="input"
+                      style={{ flex: 1, minWidth: 160 }}
+                      placeholder="Motiv (ex. Cască plătită și neluată)"
+                      value={adjReason}
+                      onChange={(e) => setAdjReason(e.target.value)}
+                    />
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={handleAddAdjustment}>
+                      <Plus size={14} /> Aplică
+                    </button>
+                  </div>
+                )}
+              </div>
 
               {/* Payment History */}
               {selectedPayments.length > 0 && (

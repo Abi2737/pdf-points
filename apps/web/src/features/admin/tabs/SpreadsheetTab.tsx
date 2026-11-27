@@ -14,11 +14,18 @@ import type {
   CampFinancialReport,
   LiftEvent,
   Participant,
-  PricingCategory,
+  PricingTier,
 } from '@pdf-points/shared';
 import type { CampBundle } from '../../../data/repository';
 import { useAppContext } from '../../../data/repositoryContext';
 import { InfoTooltip } from '../../../components/InfoTooltip';
+
+const TIER_LABELS: Record<PricingTier, string> = {
+  fixed_adult: 'A fix',
+  fixed_child: 'C fix',
+  real_adult: 'A real',
+  real_child: 'C real',
+};
 
 interface SpreadsheetTabProps {
   bundle: CampBundle;
@@ -98,15 +105,16 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
     });
   }, [report.participants, search, groupFilter, onlyUnsettled]);
 
-  const handleToggleCategory = async (p: Participant) => {
+  const handleTierChange = async (p: Participant, nextTier: PricingTier) => {
     if (isLocked) return;
-    const current: PricingCategory = p.pricingCategoryOverride ?? camp.pricingCategory;
-    const next: PricingCategory = current === 'A' ? 'C' : 'A';
+    const defaultTier: PricingTier = camp.pricingCategory === 'C' ? 'fixed_child' : 'fixed_adult';
+    const nextCat = nextTier === 'fixed_child' || nextTier === 'real_child' ? 'C' : 'A';
     await repo.upsertParticipant(
       camp.id,
       {
         ...p,
-        pricingCategoryOverride: next === camp.pricingCategory ? null : next,
+        pricingTierOverride: nextTier === defaultTier ? null : nextTier,
+        pricingCategoryOverride: nextCat === camp.pricingCategory ? null : nextCat,
       },
       'Admin',
     );
@@ -285,11 +293,11 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
           <thead>
             <tr>
               <th style={{ width: 38 }}>#</th>
-              <th style={{ minWidth: 96 }}>Grupă</th>
+              <th style={{ minWidth: 92 }}>Grupă</th>
               <th style={{ minWidth: 165 }}>Participant</th>
-              <th style={{ width: 64 }}>Tarif</th>
+              <th style={{ width: 92 }}>Tarif</th>
               {camp.skiDays.map((day) => (
-                <th key={day} className="num" style={{ minWidth: 74 }}>
+                <th key={day} className="num" style={{ minWidth: 70 }}>
                   {day.slice(5)}
                 </th>
               ))}
@@ -299,16 +307,16 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
                   Total RON
                   <InfoTooltip
                     title="Formulă Total RON Participant"
-                    formula="ROUNDUP(Puncte × ROUNDUP(TarifFix, 1), 0) + CostDirectSkiTura"
+                    formula="ROUNDUP(Puncte × Tarif, 0) + CostDirectSkiTura + Ajustări"
                     lines={[
-                      `Tarif Adult (A): ${report.pricing.fixedPointPriceAdultRounded} RON/pct`,
-                      `Tarif Copil (C): ${report.pricing.fixedPointPriceChildRounded} RON/pct`,
-                      'Urcările Ski de Tură marcate „Plătit direct” NU se adaugă la Total RON.',
+                      `A fix: ${report.pricing.fixedPointPriceAdultRounded} | C fix: ${report.pricing.fixedPointPriceChildRounded} RON/pct`,
+                      `A real (staff): ${report.pricing.realPointPriceAdultRounded} | C real: ${report.pricing.realPointPriceChildRounded} RON/pct`,
+                      'Ajustările (+/- RON, ex. cască neluată -25 RON) se includ automat; urcările „Plătit direct” NU se adaugă.',
                     ]}
                   />
                 </span>
               </th>
-              <th className="num" style={{ minWidth: 92 }}>
+              <th className="num" style={{ minWidth: 88 }}>
                 Avans
               </th>
               <th className="num">Plăți/Rest.</th>
@@ -317,9 +325,9 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
                   Sold
                   <InfoTooltip
                     title="Formulă Sold (Balance)"
-                    formula="(Avans + Plăți/Restituiri) − Total RON"
+                    formula="(Avans + Plăți/Restituiri) − Total RON − Donație"
                     lines={[
-                      'Pozitiv (+): participantul are de primit bani înapoi.',
+                      'Pozitiv (+): participantul are de primit bani înapoi (sau îi poate lăsa ca Donație la Recepție).',
                       'Negativ (−): participantul mai are de plătit la recepție.',
                       '0 RON: achitat integral.',
                     ]}
@@ -332,10 +340,7 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
           <tbody>
             {filteredParticipants.map((row, idx) => {
               const p = row.participant;
-              const unitRate =
-                row.effectiveCategory === 'A'
-                  ? report.pricing.fixedPointPriceAdultRounded
-                  : report.pricing.fixedPointPriceChildRounded;
+              const unitRate = row.unitPointRateRon;
               const rawPtsCost = row.totalPoints * unitRate;
 
               return (
@@ -361,20 +366,31 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
                     <div style={{ fontWeight: 600 }}>
                       {p.lastName} {p.firstName}
                     </div>
-                    {p.email && (
-                      <div style={{ fontSize: 11, color: 'var(--ink-400)' }}>{p.email}</div>
-                    )}
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
+                      {row.donationRon > 0 && (
+                        <span className="badge badge-emerald">Donație {row.donationRon} RON</span>
+                      )}
+                      {row.adjustmentsRon !== 0 && (
+                        <span className="badge badge-sky">
+                          Ajust. {row.adjustmentsRon > 0 ? `+${row.adjustmentsRon}` : row.adjustmentsRon}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className={`badge ${row.effectiveCategory === 'C' ? 'badge-emerald' : 'badge-spruce'}`}
-                      style={{ border: 'none', cursor: isLocked ? 'default' : 'pointer' }}
-                      title="Click pentru a comuta tariful între Adult (A) și Copil (C)"
-                      onClick={() => handleToggleCategory(p)}
+                    <select
+                      className="input-inline"
+                      disabled={isLocked}
+                      style={{ fontSize: 12, fontWeight: 600, padding: '3px 4px' }}
+                      value={row.effectiveTier}
+                      onChange={(e) => void handleTierChange(p, e.target.value as PricingTier)}
                     >
-                      {row.effectiveCategory}
-                    </button>
+                      {(Object.keys(TIER_LABELS) as PricingTier[]).map((tier) => (
+                        <option key={tier} value={tier}>
+                          {TIER_LABELS[tier]}
+                        </option>
+                      ))}
+                    </select>
                   </td>
                   {camp.skiDays.map((day) => {
                     const pts = row.pointsByDay[day] ?? 0;
@@ -401,19 +417,18 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
                       {row.totalRon}
                       <InfoTooltip
                         title={`Calcul Total — ${p.firstName} ${p.lastName}`}
-                        formula={
-                          row.directCostRon > 0
-                            ? `ROUNDUP(${row.totalPoints} × ${unitRate}, 0) + ${row.directCostRon} = ${row.totalRon} RON`
-                            : `ROUNDUP(${row.totalPoints} × ${unitRate}, 0) = ${row.totalRon} RON`
-                        }
+                        formula={`ROUNDUP(${row.totalPoints} × ${unitRate}, 0)${row.directCostRon > 0 ? ` + ${row.directCostRon}` : ''}${row.adjustmentsRon !== 0 ? ` ${row.adjustmentsRon > 0 ? '+' : '−'} ${Math.abs(row.adjustmentsRon)}` : ''} = ${row.totalRon} RON`}
                         lines={[
-                          `Tarif aplicat: ${row.effectiveCategory === 'C' ? 'Copil (C)' : 'Adult (A)'} — ${unitRate} RON/pct`,
-                          `Cost puncte brut: ${rawPtsCost.toFixed(2)} RON → rotunjit în sus: ${row.pointsCostRon} RON`,
+                          `Tarif aplicat: ${TIER_LABELS[row.effectiveTier]} (${unitRate} RON/pct)`,
+                          `Cost puncte brut: ${rawPtsCost.toFixed(2)} RON → ROUNDUP: ${row.pointsCostRon} RON`,
                           ...(row.directCostRon > 0
                             ? [`Urcări Ski de Tură prin tabără: +${row.directCostRon} RON`]
                             : []),
+                          ...(p.adjustments ?? []).map(
+                            (a) => `Ajustare: ${a.amountRon > 0 ? `+${a.amountRon}` : a.amountRon} RON (${a.reason})`,
+                          ),
                           ...(row.paidDirectlyRon > 0
-                            ? [`Plătit direct de participant (exclus din total): ${row.paidDirectlyRon} RON`]
+                            ? [`Plătit direct de participant (exclus): ${row.paidDirectlyRon} RON`]
                             : []),
                         ]}
                       />
@@ -452,8 +467,11 @@ export function SpreadsheetTab({ bundle, report }: SpreadsheetTabProps) {
                       </span>
                       <InfoTooltip
                         title={`Sold — ${p.firstName} ${p.lastName}`}
-                        formula={`(${row.depositRon} + ${row.additionalPaymentsRon}) − ${row.totalRon} = ${row.balanceRon} RON`}
+                        formula={`(${row.depositRon} + ${row.additionalPaymentsRon}) − ${row.totalRon}${row.donationRon > 0 ? ` − ${row.donationRon} donație` : ''} = ${row.balanceRon} RON`}
                         lines={[
+                          ...(row.donationRon > 0
+                            ? [`Donație lăsată din rest: ${row.donationRon} RON (păstrată în casierie).`]
+                            : []),
                           row.balanceRon < 0
                             ? `Mai are de achitat ${Math.abs(row.balanceRon)} RON la recepție.`
                             : row.balanceRon > 0

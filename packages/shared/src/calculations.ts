@@ -1,16 +1,34 @@
 import { DUPLICATE_LIFT_WINDOW_MS } from './constants.js';
-import type {
-  Camp,
-  CampExpense,
-  CampPricingConfig,
-  CardTransaction,
-  CashierState,
-  LiftEvent,
-  Participant,
-  Payment,
-  PricingCategory,
-  SkiCard,
+import {
+  RON_DENOMINATIONS,
+  type Camp,
+  type CampExpense,
+  type CampPricingConfig,
+  type CardTransaction,
+  type CashDenominations,
+  type CashierState,
+  type LiftEvent,
+  type Participant,
+  type Payment,
+  type PricingCategory,
+  type PricingTier,
+  type SkiCard,
 } from './types.js';
+
+/**
+ * Sums a RON banknote count map (e.g. { '500': 1, '200': 15 } -> 3500 RON).
+ */
+export function sumCashDenominations(denominations?: CashDenominations | null): number {
+  if (!denominations) return 0;
+  let total = 0;
+  for (const denom of RON_DENOMINATIONS) {
+    const count = denominations[`${denom}`] ?? 0;
+    if (Number.isFinite(count) && count > 0) {
+      total += denom * count;
+    }
+  }
+  return total;
+}
 
 /**
  * Mirrors Excel's ROUNDUP(value, decimals) while guarding against binary floating-point
@@ -33,6 +51,8 @@ export interface ResolvedPricing {
   discountedCardPriceChild: number;
   realPointPriceAdult: number;
   realPointPriceChild: number;
+  realPointPriceAdultRounded: number;
+  realPointPriceChildRounded: number;
   fixedPointPriceAdultRounded: number;
   fixedPointPriceChildRounded: number;
 }
@@ -61,14 +81,28 @@ export function resolvePricing(pricing: CampPricingConfig): ResolvedPricing {
     discountedCardPriceChild,
     realPointPriceAdult,
     realPointPriceChild,
+    realPointPriceAdultRounded: excelRoundUp(realPointPriceAdult, 1),
+    realPointPriceChildRounded: excelRoundUp(realPointPriceChild, 1),
     fixedPointPriceAdultRounded: excelRoundUp(pricing.fixedPointPriceAdult, 1),
     fixedPointPriceChildRounded: excelRoundUp(pricing.fixedPointPriceChild, 1),
   };
 }
 
+export function resolvePersonPricingTier(
+  person: Participant,
+  campCategory: PricingCategory,
+): PricingTier {
+  if (person.isInstructor) return 'real_adult';
+  if (person.pricingTierOverride) return person.pricingTierOverride;
+  const cat = person.pricingCategoryOverride ?? campCategory;
+  return cat === 'C' ? 'fixed_child' : 'fixed_adult';
+}
+
 export interface PersonFinancialSummary {
   participant: Participant;
   effectiveCategory: PricingCategory;
+  effectiveTier: PricingTier;
+  unitPointRateRon: number;
   pointsByDay: Record<string, number>;
   totalPoints: number;
   pointsCostRon: number;
@@ -76,13 +110,17 @@ export interface PersonFinancialSummary {
   directCostRon: number;
   /** Ski touring lifts paid directly by participant (excluded from settlement). */
   paidDirectlyRon: number;
+  /** Manual +/- RON adjustments (e.g. -25 RON helmet credit, +100 RON rental). */
+  adjustmentsRon: number;
   /** Total amount owed by participant to camp (RON). 0 for instructors. */
   totalRon: number;
   depositRon: number;
   paymentsByDay: Record<string, number>;
   additionalPaymentsRon: number;
   totalPaidRon: number;
-  /** (deposit + additionalPayments) - totalRon. >0 = refund due, <0 = owes camp, 0 = settled. */
+  /** Surplus intentionally left by participant as a donation at check-out (RON). */
+  donationRon: number;
+  /** (deposit + additionalPayments) - totalRon - donationRon. >0 = refund due, <0 = owes camp, 0 = settled. */
   balanceRon: number;
 }
 
@@ -124,6 +162,7 @@ export interface MoneyBalanceSummary {
   otherExpensesRon: number;
   privateCarsExpensesRon: number;
   totalExpensesRon: number;
+  totalDonationsRon: number;
   amountRemainingRon: number;
 }
 
@@ -139,6 +178,7 @@ export interface CampFinancialReport {
     totalDepositsRon: number;
     totalAdditionalPaymentsRon: number;
     totalCollectedRon: number;
+    totalDonationsRon: number;
     totalBalanceRon: number;
     settledCount: number;
     unsettledCount: number;
@@ -207,6 +247,7 @@ export function calculateCampFinancialReport(
   let totalDepositsRon = 0;
   let totalAdditionalPaymentsRon = 0;
   let totalCollectedRon = 0;
+  let totalDonationsRon = 0;
   let totalCollectedCashRon = 0;
   let totalCollectedNonCashRon = 0;
   let totalBalanceRon = 0;
@@ -216,9 +257,9 @@ export function calculateCampFinancialReport(
   const sortedPeople = [...participants].sort((a, b) => a.sortOrder - b.sortOrder);
 
   for (const person of sortedPeople) {
-    const effectiveCategory: PricingCategory = person.isInstructor
-      ? 'A'
-      : (person.pricingCategoryOverride ?? camp.pricingCategory);
+    const effectiveTier = resolvePersonPricingTier(person, camp.pricingCategory);
+    const effectiveCategory: PricingCategory =
+      effectiveTier === 'fixed_child' || effectiveTier === 'real_child' ? 'C' : 'A';
 
     const personLifts = liftsByPerson.get(person.id) ?? [];
     const pointsByDay: Record<string, number> = {};
@@ -243,18 +284,26 @@ export function calculateCampFinancialReport(
       }
     }
 
-    const fixedRate =
-      effectiveCategory === 'A'
+    const unitPointRateRon =
+      effectiveTier === 'fixed_adult'
         ? resolved.fixedPointPriceAdultRounded
-        : resolved.fixedPointPriceChildRounded;
+        : effectiveTier === 'fixed_child'
+          ? resolved.fixedPointPriceChildRounded
+          : effectiveTier === 'real_adult'
+            ? resolved.realPointPriceAdultRounded
+            : resolved.realPointPriceChildRounded;
 
     const pointsCostRon = person.isInstructor
       ? 0
       : totalPoints > 0
-        ? excelRoundUp(totalPoints * fixedRate, 0)
+        ? excelRoundUp(totalPoints * unitPointRateRon, 0)
         : 0;
 
-    const totalRon = person.isInstructor ? 0 : pointsCostRon + directCostRon;
+    const adjustmentsRon = person.isInstructor
+      ? 0
+      : (person.adjustments ?? []).reduce((sum, adj) => sum + adj.amountRon, 0);
+
+    const totalRon = person.isInstructor ? 0 : pointsCostRon + directCostRon + adjustmentsRon;
 
     const personPayments = paymentsByPerson.get(person.id) ?? [];
     const paymentsByDay: Record<string, number> = {};
@@ -278,22 +327,27 @@ export function calculateCampFinancialReport(
     }
 
     const depositRon = person.isInstructor ? 0 : person.deposit;
+    const donationRon = person.isInstructor ? 0 : (person.donationRon ?? 0);
     const totalPaidRon = depositRon + additionalPaymentsRon;
-    const balanceRon = totalPaidRon - totalRon;
+    const balanceRon = totalPaidRon - totalRon - donationRon;
 
     const summary: PersonFinancialSummary = {
       participant: person,
       effectiveCategory,
+      effectiveTier,
+      unitPointRateRon,
       pointsByDay,
       totalPoints,
       pointsCostRon,
       directCostRon,
       paidDirectlyRon,
+      adjustmentsRon,
       totalRon,
       depositRon,
       paymentsByDay,
       additionalPaymentsRon,
       totalPaidRon,
+      donationRon,
       balanceRon,
     };
 
@@ -313,6 +367,7 @@ export function calculateCampFinancialReport(
       totalDepositsRon += depositRon;
       totalAdditionalPaymentsRon += additionalPaymentsRon;
       totalCollectedRon += totalPaidRon;
+      totalDonationsRon += donationRon;
       totalCollectedNonCashRon += nonCashForPerson;
       totalCollectedCashRon += totalPaidRon - nonCashForPerson;
       totalBalanceRon += balanceRon;
@@ -435,6 +490,7 @@ export function calculateCampFinancialReport(
       totalDepositsRon,
       totalAdditionalPaymentsRon,
       totalCollectedRon,
+      totalDonationsRon,
       totalBalanceRon,
       settledCount,
       unsettledCount,
@@ -463,6 +519,7 @@ export function calculateCampFinancialReport(
       otherExpensesRon,
       privateCarsExpensesRon,
       totalExpensesRon,
+      totalDonationsRon,
       amountRemainingRon,
     },
   };

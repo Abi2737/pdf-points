@@ -13,6 +13,13 @@ export type CampType =
 /** 'A' = Adult pricing/card, 'C' = Child pricing/card (matches Excel cell J79 & card tables). */
 export type PricingCategory = 'A' | 'C';
 
+/**
+ * Per-participant pricing tier:
+ * - fixed_adult / fixed_child: standard camp rate (e.g. 4.2 / 2.6 RON/pt)
+ * - real_adult / real_child: 20% discounted real card rate for staff/special cases (e.g. Adulti 4 row 4, Adolescenti row 49)
+ */
+export type PricingTier = 'fixed_adult' | 'fixed_child' | 'real_adult' | 'real_child';
+
 export type LocationMode = 'poiana_brasov' | 'multi_location';
 export type CampStatus = 'draft' | 'active' | 'locked' | 'archived';
 
@@ -39,6 +46,18 @@ export type ExpenseKind = 'other' | 'private_car';
 
 export type TrackingMode = 'idle' | 'hybrid' | 'high_accuracy_gpx' | 'search_boost';
 export type AlertType = 'lost_participant' | 'low_points' | 'meetup' | 'emergency';
+
+export const RON_DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 1] as const;
+export type RonDenomination = (typeof RON_DENOMINATIONS)[number];
+export type CashDenominations = Partial<Record<`${RonDenomination}`, number>>;
+
+export interface ParticipantAdjustment {
+  id: string;
+  /** Positive = extra charge (e.g. +100 RON ski rental), negative = credit/offset (e.g. -25 RON helmet not taken). */
+  amountRon: number;
+  reason: string;
+  createdAt: string;
+}
 
 export interface GeoPoint {
   lat: number;
@@ -101,6 +120,7 @@ export interface SeasonCatalog {
 export interface CashierState {
   openingBalance: number;
   realCashCounted: number | null;
+  denominations?: CashDenominations;
   notes?: string;
 }
 
@@ -136,12 +156,18 @@ export interface Participant {
   level?: SkillLevel | null;
   /** Overrides camp-level pricingCategory when e.g. a child attends an adolescents/adult camp. */
   pricingCategoryOverride?: PricingCategory | null;
+  /** Full 4-tier override supporting real discounted rate for staff/special cases. */
+  pricingTierOverride?: PricingTier | null;
   currentGroupId?: string | null;
   currentGroupName?: string | null;
   isInstructor: boolean;
   linkedUserId?: string | null;
   /** Initial deposit paid at camp check-in (RON). */
   deposit: number;
+  /** Optional surplus left by participant as a donation at check-out (RON). Keeps cash in Cashier while settling Balance to 0. */
+  donationRon?: number;
+  /** Optional manual +/- RON adjustments (e.g. -25 RON helmet credit, +100 RON rental). */
+  adjustments?: ParticipantAdjustment[];
   settlementStatus: 'unsettled' | 'settled';
   settledAt?: string | null;
   settledBy?: string | null;

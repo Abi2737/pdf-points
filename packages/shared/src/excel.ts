@@ -355,20 +355,30 @@ export async function importCampFromExcel(
     const comment = commentHeader ? cellText(pointsSheet, r, commentHeader.col) || null : null;
     const balanceVal = balanceHeader ? cellNumber(pointsSheet, r, balanceHeader.col) : 0;
 
-    // Detect per-participant category override if Excel formula references child price explicitly on an adult camp
+    // Detect per-participant pricing tier override (e.g. Adulti 4 row 4 real_adult $J$84, Adolescenti row 49 real_child $J$86)
     let pricingCategoryOverride: PricingCategory | null = null;
+    let pricingTierOverride: 'fixed_adult' | 'fixed_child' | 'real_adult' | 'real_child' | null = null;
     const totalCellVal = pointsSheet.getRow(r).getCell(totalHeader.col).value;
     if (
-      pricingCategory === 'A' &&
       totalCellVal &&
       typeof totalCellVal === 'object' &&
       'formula' in totalCellVal &&
-      typeof totalCellVal.formula === 'string' &&
-      (totalCellVal.formula.includes('$J$85') || totalCellVal.formula.includes('$J$86')) &&
-      !totalCellVal.formula.includes('IF(')
+      typeof totalCellVal.formula === 'string'
     ) {
-      pricingCategoryOverride = 'C';
+      const f = totalCellVal.formula;
+      if (pricingCategory === 'A' && f.includes('$J$84') && !f.includes('$J$83')) {
+        pricingTierOverride = 'real_adult';
+      } else if (pricingCategory === 'A' && f.includes('$J$86') && !f.includes('IF(')) {
+        pricingCategoryOverride = 'C';
+        pricingTierOverride = 'real_child';
+      } else if (pricingCategory === 'A' && f.includes('$J$85') && !f.includes('IF(')) {
+        pricingCategoryOverride = 'C';
+        pricingTierOverride = 'fixed_child';
+      }
     }
+
+    const isDonationRow =
+      comment !== null && comment.toLowerCase().includes('donat') && balanceVal > 0;
 
     const personId = `p-${String(sortOrder).padStart(3, '0')}`;
     participants.push({
@@ -378,9 +388,12 @@ export async function importCampFromExcel(
       lastName,
       currentGroupName: groupName,
       pricingCategoryOverride,
+      pricingTierOverride,
       isInstructor: false,
       deposit,
-      settlementStatus: balanceVal === 0 && deposit > 0 ? 'settled' : 'unsettled',
+      donationRon: isDonationRow ? balanceVal : 0,
+      settlementStatus:
+        (balanceVal === 0 && deposit > 0) || isDonationRow ? 'settled' : 'unsettled',
       comment,
     });
 

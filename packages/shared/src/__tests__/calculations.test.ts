@@ -445,6 +445,99 @@ describe('calculateCampFinancialReport', () => {
     expect(report.cashier.cashClosingBalance).toBe(150); // 50 opening + 100 cash
     expect(report.cashier.cashDifference).toBe(0);
   });
+
+  it('supports real_adult staff pricing, participant adjustments (-25 RON), and check-out donations', () => {
+    const participants: Participant[] = [
+      {
+        id: 'p-staff',
+        sortOrder: 1,
+        firstName: 'Staff',
+        lastName: 'FreeSki',
+        pricingTierOverride: 'real_adult', // matches Adulti 4 row 4: 122 * 2.9 = 353.8 -> 354 RON
+        isInstructor: false,
+        deposit: 354,
+        settlementStatus: 'settled',
+      },
+      {
+        id: 'p-donate',
+        sortOrder: 2,
+        firstName: 'Donor',
+        lastName: 'Test',
+        isInstructor: false,
+        deposit: 150,
+        donationRon: 87, // 15 pts * 4.2 = 63 RON, leaves +87 RON as donation -> balance 0, cash stays 150!
+        settlementStatus: 'settled',
+      },
+      {
+        id: 'p-adj',
+        sortOrder: 3,
+        firstName: 'Casca',
+        lastName: 'Test',
+        isInstructor: false,
+        deposit: 300,
+        adjustments: [
+          { id: 'adj1', amountRon: -25, reason: 'Cască plătită și neluată', createdAt: '2027-01-07T00:00:00Z' },
+        ],
+        settlementStatus: 'unsettled',
+      },
+    ];
+
+    const liftEvents: LiftEvent[] = [
+      {
+        id: 'e1', day: '2027-01-04', timestamp: '2027-01-04T10:00:00Z',
+        personId: 'p-staff', personIsInstructor: false, recordedByUid: 'i1', isGuestLift: false,
+        pricingMode: 'points', liftId: 'g', liftName: 'Gondola', liftType: 'gondola',
+        locationName: POIANA_BRASOV_LOCATION_NAME, points: 122, directCostRon: 0,
+        paidDirectlyByParticipant: false, source: 'mobile_instructor', createdAt: '2027-01-04T10:00:00Z',
+      },
+      {
+        id: 'e2', day: '2027-01-04', timestamp: '2027-01-04T10:00:00Z',
+        personId: 'p-donate', personIsInstructor: false, recordedByUid: 'i1', isGuestLift: false,
+        pricingMode: 'points', liftId: 'g', liftName: 'Gondola', liftType: 'gondola',
+        locationName: POIANA_BRASOV_LOCATION_NAME, points: 15, directCostRon: 0,
+        paidDirectlyByParticipant: false, source: 'mobile_instructor', createdAt: '2027-01-04T10:00:00Z',
+      },
+      {
+        id: 'e3', day: '2027-01-04', timestamp: '2027-01-04T10:00:00Z',
+        personId: 'p-adj', personIsInstructor: false, recordedByUid: 'i1', isGuestLift: false,
+        pricingMode: 'points', liftId: 'g', liftName: 'Gondola', liftType: 'gondola',
+        locationName: POIANA_BRASOV_LOCATION_NAME, points: 85, directCostRon: 0,
+        paidDirectlyByParticipant: false, source: 'mobile_instructor', createdAt: '2027-01-04T10:00:00Z',
+      },
+    ];
+
+    const report = calculateCampFinancialReport({
+      camp: {
+        pricingCategory: 'A',
+        pricing: DEFAULT_PRICING_2024,
+        skiDays,
+        cashier: { openingBalance: 0, realCashCounted: 804 },
+      },
+      participants,
+      liftEvents,
+      payments: [],
+      cards: [],
+      cardTransactions: [],
+      expenses: [],
+    });
+
+    expect(report.participants[0].totalRon).toBe(354);
+    expect(report.participants[0].balanceRon).toBe(0);
+
+    expect(report.participants[1].totalRon).toBe(63);
+    expect(report.participants[1].donationRon).toBe(87);
+    expect(report.participants[1].balanceRon).toBe(0);
+    expect(report.totals.totalDonationsRon).toBe(87);
+
+    // 85 * 4.2 = 357 - 25 adjustment = 332 RON -> deposit 300 -> owes 32 RON
+    expect(report.participants[2].adjustmentsRon).toBe(-25);
+    expect(report.participants[2].totalRon).toBe(332);
+    expect(report.participants[2].balanceRon).toBe(-32);
+
+    // Cash collected includes full 150 deposit from donor (354 + 150 + 300 = 804) -> diff 0!
+    expect(report.cashier.collectedCashRon).toBe(804);
+    expect(report.cashier.cashDifference).toBe(0);
+  });
 });
 
 describe('findDuplicateLiftEvents', () => {
