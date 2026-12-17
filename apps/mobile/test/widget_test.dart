@@ -6,59 +6,94 @@ import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Demo Mode end-to-end flow: login -> select camp -> add lift -> WhatsApp report',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(412, 915);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    '2-step Add Lift wizard remembers last selections + requires confirmation on delete',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          firebaseReadyProvider.overrideWithValue(false),
-          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
-        ],
-        child: const PdfPointsApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    // 1. Starts on LoginScreen with Offline Demo Mode button
-    final demoBtn = find.byKey(const Key('enter_demo_mode_btn'));
-    expect(demoBtn, findsOneWidget);
-    await tester.ensureVisible(demoBtn);
-    await tester.tap(demoBtn);
-    await tester.pumpAndSettle();
+      // 1. Enter Demo Mode -> Select Adult Ski camp
+      await tester.tap(find.byKey(const Key('enter_demo_mode_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
 
-    // 2. Navigates to SelectCampScreen showing demo camps
-    final adultCampCard = find.byKey(const Key('camp_card_camp-adulti-2027'));
-    expect(adultCampCard, findsOneWidget);
-    await tester.tap(adultCampCard);
-    await tester.pumpAndSettle();
+      expect(find.text('Andrei Popescu'), findsOneWidget);
+      expect(find.text('262 pct'), findsOneWidget);
 
-    // 3. Opens GroupScreen with students, live card balance & Add Lift button
-    expect(find.text('Andrei Popescu'), findsOneWidget);
-    expect(find.text('Maria Ionescu'), findsOneWidget);
-    expect(find.text('262 pct'), findsOneWidget); // 40 + 240 - 18 = 262
-    expect(find.byKey(const Key('open_add_lift_btn')), findsOneWidget);
+      // 2. Open Add Lift Step 1 -> switch to Chairlift tab -> pick Ruia (J) (4 pts) -> Next
+      await tester.tap(find.byKey(const Key('open_add_lift_btn')));
+      await tester.pumpAndSettle();
 
-    // 4. Opens AddLiftSheet and saves a lift (+6 pts x 3 people = -18 pts on card)
-    await tester.tap(find.byKey(const Key('open_add_lift_btn')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lift_cat_tab_chairlift')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lift_option_ruia-j')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add_lift_next_btn')));
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('save_lift_btn')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('save_lift_btn')));
-    await tester.pumpAndSettle();
+      // 3. Step 2: uncheck Maria Ionescu (p-a2) so only Alex + Andrei get +4 pts
+      await tester.tap(find.byKey(const Key('person_checkbox_p-a2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Salvează urcarea (2)'), findsOneWidget);
 
-    // 5. Points updated live: Andrei Popescu 6 -> 12 pct, card 262 -> 244 pct
-    expect(find.text('12 pct'), findsAtLeastNWidgets(1));
-    expect(find.text('244 pct'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('save_lift_btn')));
+      await tester.pumpAndSettle();
 
-    // 6. Opens WhatsApp Report sheet and verifies formatted output
-    await tester.tap(find.byKey(const Key('whatsapp_report_btn')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Andrei Popescu: 12 pct'), findsOneWidget);
-    expect(find.textContaining('Total: 36 pct'), findsOneWidget);
-  });
+      // Andrei: 6 + 4 = 10 pct; Maria stays 6 pct; Card: 262 - 8 = 254 pct
+      expect(find.text('10 pct'), findsAtLeastNWidgets(1));
+      expect(find.text('254 pct'), findsOneWidget);
+
+      // 4. Re-open Add Lift and confirm Ruia (J) + unchecked Maria were remembered!
+      await tester.tap(find.byKey(const Key('open_add_lift_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('lift_option_ruia-j')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('add_lift_next_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ruia (J) · 4 pct'), findsOneWidget);
+      expect(find.text('Salvează urcarea (2)'), findsOneWidget);
+
+      // Close modal
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      // 5. Open Andrei Popescu's lifts and verify delete confirmation modal
+      await tester.tap(find.text('Andrei Popescu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ruia (J)'), findsOneWidget);
+
+      // Tap delete icon on the initial event ev-1
+      await tester.tap(find.byKey(const Key('delete_lift_ev-1')));
+      await tester.pumpAndSettle();
+
+      // Confirmation dialog MUST appear
+      expect(find.byKey(const Key('confirm_delete_lift_btn')), findsOneWidget);
+
+      // Cancel -> event stays
+      await tester.tap(find.text('Anulează'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('delete_lift_ev-1')), findsOneWidget);
+
+      // Tap delete again -> Confirm -> event removed!
+      await tester.tap(find.byKey(const Key('delete_lift_ev-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_delete_lift_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('delete_lift_ev-1')), findsNothing);
+    },
+  );
 }

@@ -93,10 +93,37 @@ class SettingsScreen extends ConsumerWidget {
                     leading: const Icon(Icons.restart_alt_rounded, color: AppTheme.amber),
                     title: Text(s.resetDemo),
                     onTap: () async {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dCtx) => AlertDialog(
+                          title: Text(s.resetDemo),
+                          content: Text(
+                            s.isRo
+                                ? 'Sigur vrei să ștergi modificările din Modul Demo și să revii la datele inițiale?'
+                                : 'Are you sure you want to wipe Demo Mode changes and restore initial data?',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(dCtx).pop(false),
+                              child: Text(s.cancel),
+                            ),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppTheme.crimson,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () => Navigator.of(dCtx).pop(true),
+                              child: Text(s.isRo ? 'Resetează' : 'Reset'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true) return;
                       await ref.read(campRepositoryProvider).resetDemoData();
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
+                            behavior: SnackBarBehavior.floating,
                             content: Text(
                               s.isRo ? 'Datele Demo au fost resetate ✓' : 'Demo data reset ✓',
                             ),

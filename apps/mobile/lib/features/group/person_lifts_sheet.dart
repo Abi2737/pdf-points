@@ -153,12 +153,46 @@ class PersonLiftsSheet extends ConsumerWidget {
                           ),
                           if (!liveBundle.camp.isLocked && user != null)
                             IconButton(
+                              key: Key('delete_lift_${ev.id}'),
                               tooltip: s.isRo ? 'Șterge urcarea' : 'Delete lift',
                               icon: const Icon(
                                 Icons.delete_outline,
                                 color: AppTheme.crimson,
                               ),
                               onPressed: () async {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (dCtx) => AlertDialog(
+                                    title: Text(
+                                      s.isRo
+                                          ? 'Confirmă ștergerea urcării'
+                                          : 'Confirm lift deletion',
+                                    ),
+                                    content: Text(
+                                      s.isRo
+                                          ? 'Sigur vrei să ștergi urcarea „${ev.liftName}” ($valueLabel) pentru ${person.fullName}?'
+                                          : 'Are you sure you want to delete "${ev.liftName}" ($valueLabel) for ${person.fullName}?',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(dCtx).pop(false),
+                                        child: Text(s.cancel),
+                                      ),
+                                      FilledButton(
+                                        key: const Key('confirm_delete_lift_btn'),
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: AppTheme.crimson,
+                                          foregroundColor: Colors.white,
+                                        ),
+                                        onPressed: () =>
+                                            Navigator.of(dCtx).pop(true),
+                                        child: Text(s.isRo ? 'Șterge' : 'Delete'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed != true) return;
                                 await ref
                                     .read(campRepositoryProvider)
                                     .softDeleteLiftEvent(

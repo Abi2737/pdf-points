@@ -51,8 +51,14 @@ class AppStrings {
   String get whatsappReport => isRo ? 'Raport WhatsApp' : 'WhatsApp Report';
   String get addStudentToGroup => isRo ? 'Adaugă elev în grupă' : 'Add Student to Group';
   String get searchParticipant => isRo ? 'Caută participant...' : 'Search participant...';
-  String get selectLift => isRo ? '1. Alege instalația' : '1. Select Lift';
-  String get selectParticipants => isRo ? '2. Participanți + Instructor' : '2. Students + Instructor';
+  String get selectLift => isRo ? 'Alege instalația' : 'Select Lift';
+  String get selectParticipants => isRo ? 'Alege participanții' : 'Select Participants';
+  String get next => isRo ? 'Continuă' : 'Next';
+  String get back => isRo ? 'Înapoi' : 'Back';
+  String get liftCatCableCar => isRo ? 'Telecabină' : 'Cable car';
+  String get liftCatGondola => isRo ? 'Gondolă' : 'Gondola';
+  String get liftCatChairlift => isRo ? 'Telescaun' : 'Chairlift';
+  String get liftCatSkilift => isRo ? 'Teleschi' : 'Ski lift';
   String get addGuestTitle => isRo ? '+ Participant din altă grupă (one-off)' : '+ Guest from another group (one-off)';
   String get cardOverride => isRo ? 'Cartelă folosită (override opțional)' : 'Card used (optional override)';
   String get cardAuto => isRo ? 'Automat (cartela mea A / C)' : 'Automatic (my A / C card)';

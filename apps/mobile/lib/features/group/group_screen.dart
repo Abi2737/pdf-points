@@ -65,6 +65,7 @@ class GroupScreen extends ConsumerWidget {
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (ctx) {
         return StatefulBuilder(
@@ -599,6 +600,7 @@ class GroupScreen extends ConsumerWidget {
                   onPressed: () {
                     showModalBottomSheet<void>(
                       context: context,
+                      useRootNavigator: true,
                       isScrollControlled: true,
                       builder: (_) => WhatsAppSummarySheet(
                         bundle: bundle,
@@ -624,6 +626,7 @@ class GroupScreen extends ConsumerWidget {
                         : () async {
                             final added = await showModalBottomSheet<int>(
                               context: context,
+                              useRootNavigator: true,
                               isScrollControlled: true,
                               builder: (_) => AddLiftSheet(
                                 bundle: bundle,
@@ -678,6 +681,7 @@ class GroupScreen extends ConsumerWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (_) => PersonLiftsSheet(
         bundle: bundle,
