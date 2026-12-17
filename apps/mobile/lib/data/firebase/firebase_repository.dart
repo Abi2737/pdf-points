@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/poiana_constants.dart';
@@ -43,38 +45,23 @@ Map<String, dynamic> _normalizeMap(Map<String, dynamic> raw) {
 class FirebaseAuthRepository implements AuthRepository {
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
+  final FirebaseStorage _storage;
   AppUser? _cached;
 
-  FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFirestore? db})
-      : _auth = auth ?? FirebaseAuth.instance,
-        _db = db ?? FirebaseFirestore.instance;
+  FirebaseAuthRepository({
+    FirebaseAuth? auth,
+    FirebaseFirestore? db,
+    FirebaseStorage? storage,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _db = db ?? FirebaseFirestore.instance,
+        _storage = storage ?? FirebaseStorage.instance;
 
   @override
   AppUser? get currentUser => _cached;
 
   @override
   Stream<AppUser?> watchCurrentUser() {
-    return _auth.authStateChanges().asyncMap((fbUser) async {
-      if (fbUser == null) {
-        _cached = null;
-        return null;
-      }
-      final snap = await _db.collection('users').doc(fbUser.uid).get();
-      if (snap.exists && snap.data() != null) {
-        final data = _normalizeMap(snap.data()!);
-        data['uid'] = fbUser.uid;
-        _cached = AppUser.fromJson(data);
-        return _cached;
-      }
-      _cached = AppUser(
-        uid: fbUser.uid,
-        role: UserRole.instructor,
-        firstName: fbUser.displayName ?? fbUser.email?.split('@').first ?? 'Instructor',
-        lastName: '',
-        email: fbUser.email ?? '',
-      );
-      return _cached;
-    });
+    return _auth.authStateChanges().switchMapUser(_db, (u) => _cached = u);
   }
 
   @override
@@ -122,9 +109,72 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String?> updateProfilePhoto({required Uint8List bytes}) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return null;
+    final ref = _storage.ref('users/$uid/avatar.jpg');
+    await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+    final url = await ref.getDownloadURL();
+    await _db.collection('users').doc(uid).set(
+      {'photoUrl': url},
+      SetOptions(merge: true),
+    );
+    if (_cached != null) {
+      _cached = _cached!.copyWith(photoUrl: url);
+    }
+    return url;
+  }
+
+  @override
   Future<void> signOut() async {
     await _auth.signOut();
     _cached = null;
+  }
+}
+
+extension _UserDocStream on Stream<User?> {
+  Stream<AppUser?> switchMapUser(
+    FirebaseFirestore db,
+    void Function(AppUser?) onValue,
+  ) {
+    final ctrl = StreamController<AppUser?>();
+    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? docSub;
+    late final StreamSubscription<User?> authSub;
+
+    authSub = listen((fbUser) {
+      docSub?.cancel();
+      if (fbUser == null) {
+        onValue(null);
+        ctrl.add(null);
+        return;
+      }
+      docSub = db.collection('users').doc(fbUser.uid).snapshots().listen((snap) {
+        if (snap.exists && snap.data() != null) {
+          final data = _normalizeMap(snap.data()!);
+          data['uid'] = fbUser.uid;
+          final u = AppUser.fromJson(data);
+          onValue(u);
+          ctrl.add(u);
+        } else {
+          final u = AppUser(
+            uid: fbUser.uid,
+            role: UserRole.instructor,
+            firstName: fbUser.displayName ?? fbUser.email?.split('@').first ?? 'Instructor',
+            lastName: '',
+            email: fbUser.email ?? '',
+          );
+          onValue(u);
+          ctrl.add(u);
+        }
+      });
+    }, onError: ctrl.addError);
+
+    ctrl.onCancel = () async {
+      await docSub?.cancel();
+      await authSub.cancel();
+      await ctrl.close();
+    };
+    return ctrl.stream;
   }
 }
 
@@ -367,17 +417,98 @@ class FirebaseCampRepository implements CampDataRepository {
   }
 
   @override
-  Future<void> updateParticipantPhone({
+  Future<SkiGroup> createSkiGroup({
+    required String campId,
+    required String name,
+    required String instructorUid,
+    required String instructorName,
+    Uint8List? photoBytes,
+  }) async {
+    final campRef = _db.collection('camps').doc(campId);
+    final groupId = 'grp-${_uuid.v4().substring(0, 8)}';
+    String? photoUrl;
+    if (photoBytes != null) {
+      final storageRef =
+          FirebaseStorage.instance.ref('camps/$campId/groups/$groupId/cover.jpg');
+      await storageRef.putData(photoBytes, SettableMetadata(contentType: 'image/jpeg'));
+      photoUrl = await storageRef.getDownloadURL();
+    }
+    final group = SkiGroup(
+      id: groupId,
+      name: name.trim(),
+      instructorUid: instructorUid,
+      instructorName: instructorName,
+      photoUrl: photoUrl,
+      createdAt: DateTime.now().toUtc().toIso8601String(),
+    );
+    await campRef.collection('groups').doc(groupId).set(group.toJson());
+    return group;
+  }
+
+  @override
+  Future<String?> updateGroupPhoto({
+    required String campId,
+    required String groupId,
+    required Uint8List photoBytes,
+  }) async {
+    final storageRef =
+        FirebaseStorage.instance.ref('camps/$campId/groups/$groupId/cover.jpg');
+    await storageRef.putData(photoBytes, SettableMetadata(contentType: 'image/jpeg'));
+    final url = await storageRef.getDownloadURL();
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('groups')
+        .doc(groupId)
+        .update({'photoUrl': url});
+    return url;
+  }
+
+  @override
+  Future<Participant> addParticipantByInstructor({
+    required String campId,
+    required String firstName,
+    required String lastName,
+    String? phone,
+    String? comment,
+    required String groupId,
+    required String groupName,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    final campRef = _db.collection('camps').doc(campId);
+    final pid = 'p-inst-${_uuid.v4().substring(0, 8)}';
+    final participant = Participant(
+      id: pid,
+      sortOrder: 900,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
+      comment: comment?.trim().isNotEmpty == true ? comment!.trim() : null,
+      currentGroupId: groupId,
+      currentGroupName: groupName,
+      addedByInstructor: true,
+    );
+    await campRef.collection('participants').doc(pid).set(participant.toJson());
+    return participant;
+  }
+
+  @override
+  Future<void> updateParticipantDetails({
     required String campId,
     required String participantId,
-    required String phone,
+    String? phone,
+    String? comment,
   }) async {
     await _db
         .collection('camps')
         .doc(campId)
         .collection('participants')
         .doc(participantId)
-        .update({'phone': phone});
+        .update({
+      'phone': phone?.trim().isNotEmpty == true ? phone!.trim() : null,
+      'comment': comment?.trim().isNotEmpty == true ? comment!.trim() : null,
+    });
   }
 
   @override

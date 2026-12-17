@@ -31,7 +31,6 @@ void main() {
       await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Andrei Popescu'), findsOneWidget);
       expect(find.text('262 pct'), findsOneWidget);
 
       // 1b. Persistent transfer notification banner can be dismissed with "Am înțeles"
@@ -39,6 +38,7 @@ void main() {
       await tester.tap(find.byKey(const Key('ack_transfer_tr-demo-1')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('transfer_notice_tr-demo-1')), findsNothing);
+      expect(find.text('Andrei Popescu'), findsOneWidget);
 
       // 2. Open Add Lift Step 1 (Variant B: bottom category tabs) -> Chairlift -> Ruia (J)
       await tester.tap(find.byKey(const Key('open_add_lift_btn')));
@@ -83,7 +83,11 @@ void main() {
 
       // Andrei: 6 + 5 = 11 pct; Sofia appears in Guest section with 5 pct
       expect(find.text('11 pct'), findsAtLeastNWidgets(1));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -250));
+      await tester.pumpAndSettle();
       expect(find.text('Sofia Marinescu'), findsOneWidget);
+      await tester.drag(find.byType(ListView).last, const Offset(0, 250));
+      await tester.pumpAndSettle();
 
       // 4. Re-open Add Lift and confirm Ruia (J) (with updated 5 pct!) + unchecked Maria remembered
       await tester.tap(find.byKey(const Key('open_add_lift_btn')));
@@ -125,6 +129,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Elevii grupei (1)'), findsOneWidget);
+
+      // 7. Add a missing student from the Add Student modal (flagged addedByInstructor)
+      await tester.tap(find.byKey(const Key('open_add_student_btn')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const Key('add_student_search_input')), 'Dan Ionescu');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_add_missing_student_btn')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const Key('new_student_phone')), '0744999888');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save_missing_student_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dan Ionescu'), findsOneWidget);
+      expect(find.textContaining('Adăugat de instructor'), findsOneWidget);
     },
   );
 }

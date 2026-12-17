@@ -108,6 +108,15 @@ class _AddLiftState extends ChangeNotifier {
     return lifts.where((l) => l.type == cat && l.active).toList();
   }
 
+  int get maxLiftsPerCategory {
+    int maxCount = 1;
+    for (final cat in _kLiftCategories) {
+      final c = liftsForCategory(cat).length;
+      if (c > maxCount) maxCount = c;
+    }
+    return maxCount;
+  }
+
   int effectivePoints(LiftDefinition lift) {
     return sessionPointOverrides[lift.id] ?? lift.defaultPoints;
   }
@@ -274,28 +283,23 @@ class AddLiftModal {
     );
     final pageIndexNotifier = ValueNotifier<int>(0);
 
-    try {
-      return await WoltModalSheet.show<int>(
-        context: context,
-        useRootNavigator: true,
-        pageIndexNotifier: pageIndexNotifier,
-        modalTypeBuilder: appModalTypeBuilder,
-        onModalDismissedWithBarrierTap: () {
-          Navigator.of(context, rootNavigator: true).pop();
-        },
-        pageListBuilder: (modalContext) {
-          final s = ref.read(stringsProvider);
-          return [
-            _buildStep1SelectLiftPage(modalContext, ref, state, pageIndexNotifier, s),
-            _buildStep2ParticipantsPage(modalContext, ref, state, pageIndexNotifier, s),
-            _buildStep3GuestSearchPage(modalContext, ref, state, pageIndexNotifier, s),
-          ];
-        },
-      );
-    } finally {
-      state.dispose();
-      pageIndexNotifier.dispose();
-    }
+    return WoltModalSheet.show<int>(
+      context: context,
+      useRootNavigator: true,
+      pageIndexNotifier: pageIndexNotifier,
+      modalTypeBuilder: appModalTypeBuilder,
+      onModalDismissedWithBarrierTap: () {
+        Navigator.of(context, rootNavigator: true).pop();
+      },
+      pageListBuilder: (modalContext) {
+        final s = ref.read(stringsProvider);
+        return [
+          _buildStep1SelectLiftPage(modalContext, ref, state, pageIndexNotifier, s),
+          _buildStep2ParticipantsPage(modalContext, ref, state, pageIndexNotifier, s),
+          _buildStep3GuestSearchPage(modalContext, ref, state, pageIndexNotifier, s),
+        ];
+      },
+    );
   }
 
   static String _catLabel(LiftType type, AppStrings s) {
@@ -676,43 +680,47 @@ class AddLiftModal {
                 ],
                 if (state.mode == LiftPricingMode.points)
                   Material(
-                    color: accent.withValues(alpha: 0.05),
+                    color: AppTheme.spruceSeed.withValues(alpha: 0.05),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: accent.withValues(alpha: 0.28), width: 1.3),
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(
+                        color: AppTheme.spruceSeed.withValues(alpha: 0.28),
+                        width: 1.2,
+                      ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // 1. Radio Lift List ON TOP (compact natural height, zero empty void!)
-                        ...List.generate(liftsInCat.length, (idx) {
-                          final lift = liftsInCat[idx];
-                          final isSelected = state.selectedLift?.id == lift.id;
-                          final pts = state.effectivePoints(lift);
-                          return Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (idx > 0)
-                                Divider(
-                                  height: 1,
-                                  color: accent.withValues(alpha: 0.14),
-                                ),
-                              ListTile(
+                        // 1. Fixed-height lift list matching the tallest category (zero jump when switching tabs!)
+                        SizedBox(
+                          height: (state.maxLiftsPerCategory * 58.0).clamp(174.0, 348.0),
+                          child: ListView.separated(
+                            padding: EdgeInsets.zero,
+                            itemCount: liftsInCat.length,
+                            separatorBuilder: (_, __) => Divider(
+                              height: 1,
+                              color: AppTheme.spruceSeed.withValues(alpha: 0.14),
+                            ),
+                            itemBuilder: (_, idx) {
+                              final lift = liftsInCat[idx];
+                              final isSelected = state.selectedLift?.id == lift.id;
+                              final pts = state.effectivePoints(lift);
+                              return ListTile(
                                 key: Key('lift_option_${lift.id}'),
-                                dense: false,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14,
-                                  vertical: 2,
+                                  vertical: 1,
                                 ),
                                 selected: isSelected,
-                                selectedTileColor: accent.withValues(alpha: 0.15),
+                                selectedTileColor:
+                                    AppTheme.sprucePrimary.withValues(alpha: 0.14),
                                 leading: Icon(
                                   isSelected
                                       ? Icons.radio_button_checked_rounded
                                       : Icons.radio_button_off_rounded,
                                   color: isSelected
-                                      ? accent
+                                      ? AppTheme.sprucePrimary
                                       : theme.colorScheme.outline,
                                 ),
                                 title: Text(
@@ -744,8 +752,9 @@ class AddLiftModal {
                                     ),
                                     decoration: BoxDecoration(
                                       color: isSelected
-                                          ? accent
-                                          : accent.withValues(alpha: 0.12),
+                                          ? AppTheme.sprucePrimary
+                                          : AppTheme.sprucePrimary
+                                              .withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Row(
@@ -756,7 +765,9 @@ class AddLiftModal {
                                           style: TextStyle(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w800,
-                                            color: isSelected ? Colors.white : accent,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : AppTheme.sprucePrimary,
                                           ),
                                         ),
                                         if (isSelected) ...[
@@ -772,26 +783,27 @@ class AddLiftModal {
                                   ),
                                 ),
                                 onTap: () => state.selectLift(lift),
-                              ),
-                            ],
-                          );
-                        }),
-                        // 2. Thumb-First 4 Lift Category Tabs AT THE BOTTOM (Variant B!)
+                              );
+                            },
+                          ),
+                        ),
+                        // 2. Thumb-First 4 Lift Category Tabs AT THE BOTTOM (original spruce green!)
                         Container(
                           decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.12),
-                            border: Border(
-                              top: BorderSide(color: accent, width: 2),
+                            color: AppTheme.spruceSeed.withValues(alpha: 0.14),
+                            border: const Border(
+                              top: BorderSide(color: AppTheme.sprucePrimary, width: 2),
                             ),
                           ),
                           child: Row(
                             children: _kLiftCategories.map((c) {
                               final active = c == cat;
-                              final tabColor = AppTheme.colorForLiftType(c);
                               final iconPath = kLiftIcons[c]!;
                               return Expanded(
                                 child: Material(
-                                  color: active ? tabColor : Colors.transparent,
+                                  color: active
+                                      ? AppTheme.sprucePrimary
+                                      : Colors.transparent,
                                   child: InkWell(
                                     key: Key('lift_cat_tab_${c.name}'),
                                     onTap: () => state.selectCategory(c),
@@ -806,12 +818,15 @@ class AddLiftModal {
                                           Image.asset(
                                             iconPath,
                                             height: 28,
-                                            color: active ? Colors.white : tabColor,
+                                            color: active
+                                                ? Colors.white
+                                                : AppTheme.sprucePrimary,
                                             errorBuilder: (_, __, ___) => Icon(
                                               Icons.tram_rounded,
                                               size: 24,
-                                              color:
-                                                  active ? Colors.white : tabColor,
+                                              color: active
+                                                  ? Colors.white
+                                                  : AppTheme.sprucePrimary,
                                             ),
                                           ),
                                           const SizedBox(height: 3),
@@ -822,8 +837,9 @@ class AddLiftModal {
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w800,
-                                              color:
-                                                  active ? Colors.white : tabColor,
+                                              color: active
+                                                  ? Colors.white
+                                                  : AppTheme.sprucePrimary,
                                             ),
                                           ),
                                         ],
@@ -1095,7 +1111,7 @@ class AddLiftModal {
                       return InputChip(
                         label: Text('${g.fullName}$grp'),
                         selected: true,
-                        selectedColor: AppTheme.glacialSky.withValues(alpha: 0.16),
+                        selectedColor: AppTheme.sprucePrimary.withValues(alpha: 0.16),
                         onDeleted: () => state.toggleGuest(g.id, false),
                       );
                     }).toList(),
@@ -1180,7 +1196,7 @@ class AddLiftModal {
               style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.glacialSky,
+                color: AppTheme.sprucePrimary,
               ),
             ),
           ],
@@ -1260,7 +1276,7 @@ class AddLiftModal {
                       key: Key('guest_option_${p.id}'),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       value: sel,
-                      activeColor: AppTheme.glacialSky,
+                      activeColor: AppTheme.sprucePrimary,
                       title: Text(
                         p.fullName,
                         style: TextStyle(

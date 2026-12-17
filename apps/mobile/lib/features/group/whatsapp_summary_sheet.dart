@@ -57,7 +57,7 @@ class WhatsAppSummarySheet {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.emerald,
+                  color: AppTheme.sprucePrimary,
                 ),
               ),
             ],
@@ -92,7 +92,7 @@ class WhatsAppSummarySheet {
                 Expanded(
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.emerald,
+                      backgroundColor: AppTheme.sprucePrimary,
                       foregroundColor: Colors.white,
                     ),
                     onPressed: () async {
@@ -111,10 +111,10 @@ class WhatsAppSummarySheet {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.emerald.withValues(alpha: 0.06),
+                color: AppTheme.sprucePrimary.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: AppTheme.emerald.withValues(alpha: 0.25),
+                  color: AppTheme.sprucePrimary.withValues(alpha: 0.25),
                 ),
               ),
               child: SelectableText(

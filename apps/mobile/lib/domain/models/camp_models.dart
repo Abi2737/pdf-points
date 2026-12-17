@@ -67,6 +67,7 @@ abstract class AppUser with _$AppUser {
     required String lastName,
     required String email,
     String? phone,
+    String? photoUrl,
     @Default('ro') String preferredLanguage,
     @Default(true) bool active,
   }) = _AppUser;
@@ -149,6 +150,7 @@ abstract class Participant with _$Participant {
     String? currentGroupId,
     String? currentGroupName,
     @Default(false) bool isInstructor,
+    @Default(false) bool addedByInstructor,
     String? linkedUserId,
     @Default(0) double deposit,
     @Default('unsettled') String settlementStatus,
@@ -175,6 +177,7 @@ abstract class SkiGroup with _$SkiGroup {
     required String instructorName,
     String? discipline,
     String? colorHex,
+    String? photoUrl,
     required String createdAt,
   }) = _SkiGroup;
 

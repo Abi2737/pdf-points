@@ -1,10 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_avatar_image.dart';
 import '../../core/ui/app_modal.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
@@ -46,7 +50,7 @@ class GroupScreen extends ConsumerWidget {
         if (g.id == instructor.currentGroupId) return g;
       }
     }
-    return bundle.groups.isNotEmpty ? bundle.groups.first : null;
+    return null;
   }
 
   Future<void> _callPhone(String phone) async {
@@ -56,6 +60,183 @@ class GroupScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _pickAndUpdateGroupPhoto(
+    BuildContext context,
+    WidgetRef ref, {
+    required String campId,
+    required SkiGroup group,
+  }) async {
+    final s = ref.read(stringsProvider);
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 80,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      await ref.read(campRepositoryProvider).updateGroupPhoto(
+            campId: campId,
+            groupId: group.id,
+            photoBytes: bytes,
+          );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+            content: Text(
+              s.isRo ? 'Poza grupei a fost actualizată ✓' : 'Group photo updated ✓',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(behavior: SnackBarBehavior.floating, content: Text('$e')),
+        );
+      }
+    }
+  }
+
+  /// WoltModalSheet allowing an instructor without a group yet to create their own group
+  /// (name + optional group photo), preserving the v1 workflow.
+  Future<void> _showCreateGroupModal(
+    BuildContext context,
+    WidgetRef ref, {
+    required CampBundle bundle,
+    required AppUser user,
+  }) async {
+    final s = ref.read(stringsProvider);
+    String groupName = user.firstName;
+    final photoBytesNotifier = ValueNotifier<Uint8List?>(null);
+    final busyNotifier = ValueNotifier<bool>(false);
+
+    await WoltModalSheet.show<void>(
+      context: context,
+      useRootNavigator: true,
+      modalTypeBuilder: appModalTypeBuilder,
+      onModalDismissedWithBarrierTap: () {
+        Navigator.of(context, rootNavigator: true).pop();
+      },
+      pageListBuilder: (modalContext) => [
+        WoltModalSheetPage(
+          isTopBarLayerAlwaysVisible: true,
+          topBarTitle: Text(
+            s.createMyGroup,
+            style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          trailingNavBarWidget: IconButton(
+            padding: const EdgeInsets.all(14),
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(modalContext).pop(),
+          ),
+          stickyActionBar: ValueListenableBuilder<bool>(
+            valueListenable: busyNotifier,
+            builder: (_, busy, __) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton.icon(
+                key: const Key('confirm_create_group_btn'),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final name = groupName.trim();
+                        if (name.isEmpty) return;
+                        busyNotifier.value = true;
+                        try {
+                          await ref.read(campRepositoryProvider).createSkiGroup(
+                                campId: bundle.camp.id,
+                                name: name,
+                                instructorUid: user.uid,
+                                instructorName: user.fullName,
+                                photoBytes: photoBytesNotifier.value,
+                              );
+                          if (modalContext.mounted) {
+                            Navigator.of(modalContext).pop();
+                          }
+                        } finally {
+                          busyNotifier.value = false;
+                        }
+                      },
+                icon: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.check_rounded),
+                label: Text(s.createMyGroup),
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('create_group_name_input'),
+                  initialValue: groupName,
+                  autofocus: true,
+                  onChanged: (v) => groupName = v,
+                  decoration: InputDecoration(labelText: s.groupNameLabel),
+                ),
+                const SizedBox(height: 14),
+                ValueListenableBuilder<Uint8List?>(
+                  valueListenable: photoBytesNotifier,
+                  builder: (_, bytes, __) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (bytes != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.memory(
+                            bytes,
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final picker = ImagePicker();
+                          final picked = await picker.pickImage(
+                            source: ImageSource.gallery,
+                            maxWidth: 1024,
+                            imageQuality: 80,
+                          );
+                          if (picked != null) {
+                            photoBytesNotifier.value = await picked.readAsBytes();
+                          }
+                        },
+                        icon: const Icon(Icons.add_a_photo_outlined),
+                        label: Text(s.groupPhotoLabel),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 2-page WoltModalSheet:
+  /// - Page 0: Search existing camp participants (with move confirmation) + "+ Add new student" button
+  /// - Page 1: Create a missing student (marked `addedByInstructor: true` for reception)
   Future<void> _showAddStudentModal(
     BuildContext context,
     WidgetRef ref, {
@@ -63,166 +244,322 @@ class GroupScreen extends ConsumerWidget {
     required SkiGroup group,
   }) async {
     final s = ref.read(stringsProvider);
+    final pageIndexNotifier = ValueNotifier<int>(0);
     final searchNotifier = ValueNotifier<String>('');
+    String firstName = '';
+    String lastName = '';
+    String phone = '';
+    String comment = '';
+    final savingNewNotifier = ValueNotifier<bool>(false);
 
-    try {
-      await WoltModalSheet.show<void>(
-        context: context,
-        useRootNavigator: true,
-        modalTypeBuilder: appModalTypeBuilder,
-        onModalDismissedWithBarrierTap: () {
-          Navigator.of(context, rootNavigator: true).pop();
-        },
-        pageListBuilder: (modalContext) => [
-          WoltModalSheetPage(
-            isTopBarLayerAlwaysVisible: true,
-            forceMaxHeight: true,
-            topBarTitle: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  s.addStudentToGroup,
-                  style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+    await WoltModalSheet.show<void>(
+      context: context,
+      useRootNavigator: true,
+      pageIndexNotifier: pageIndexNotifier,
+      modalTypeBuilder: appModalTypeBuilder,
+      onModalDismissedWithBarrierTap: () {
+        Navigator.of(context, rootNavigator: true).pop();
+      },
+      pageListBuilder: (modalContext) => [
+        // PAGE 0: Search existing students
+        WoltModalSheetPage(
+          isTopBarLayerAlwaysVisible: true,
+          forceMaxHeight: true,
+          topBarTitle: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                s.addStudentToGroup,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              Text(
+                '${s.isRo ? 'Grupa' : 'Group'} ${group.name}',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.sprucePrimary,
                 ),
-                Text(
-                  '${s.isRo ? 'Grupa' : 'Group'} ${group.name}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.glacialSky,
+              ),
+            ],
+          ),
+          trailingNavBarWidget: IconButton(
+            padding: const EdgeInsets.all(14),
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(modalContext).pop(),
+          ),
+          child: ValueListenableBuilder<String>(
+            valueListenable: searchNotifier,
+            builder: (ctx, search, _) {
+              final candidates = bundle.participants.where((p) {
+                if (p.isInstructor || p.currentGroupId == group.id) return false;
+                if (search.trim().isEmpty) return true;
+                return '${p.fullName} ${p.currentGroupName ?? ''}'
+                    .toLowerCase()
+                    .contains(search.trim().toLowerCase());
+              }).toList();
+
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      key: const Key('add_student_search_input'),
+                      autofocus: true,
+                      onChanged: (v) => searchNotifier.value = v,
+                      decoration: InputDecoration(
+                        hintText: s.searchParticipant,
+                        prefixIcon: const Icon(Icons.search),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      key: const Key('open_add_missing_student_btn'),
+                      icon: const Icon(Icons.person_add_alt_1_rounded),
+                      label: Text(s.addMissingStudent),
+                      onPressed: () {
+                        final q = search.trim();
+                        if (q.isNotEmpty) {
+                          final parts = q.split(RegExp(r'\s+'));
+                          firstName = parts.first;
+                          lastName =
+                              parts.length > 1 ? parts.sublist(1).join(' ') : '';
+                        }
+                        pageIndexNotifier.value = 1;
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    if (candidates.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          s.isRo
+                              ? 'Niciun rezultat în lista existentă. Folosește butonul de mai sus pentru a adăuga un elev nou.'
+                              : 'No match in the existing list. Tap the button above to add a new student.',
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    else
+                      ...List.generate(candidates.length, (idx) {
+                        final p = candidates[idx];
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (idx > 0) const Divider(height: 1),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                p.fullName,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: p.currentGroupName != null
+                                  ? Text(
+                                      '${s.isRo ? 'Grupa actuală' : 'Current group'}: ${p.currentGroupName}',
+                                    )
+                                  : Text(s.isRo ? 'Nealocat' : 'Unassigned'),
+                              trailing: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 38),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                ),
+                                onPressed: () async {
+                                  if (p.currentGroupName != null &&
+                                      p.currentGroupName!.isNotEmpty) {
+                                    final ok = await showDialog<bool>(
+                                      context: ctx,
+                                      builder: (dCtx) => AlertDialog(
+                                        title: Text(s.moveFromGroupTitle),
+                                        content: Text(
+                                          s.moveFromGroupBody(
+                                            p.fullName,
+                                            p.currentGroupName!,
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.of(dCtx).pop(false),
+                                            child: Text(s.cancel),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () =>
+                                                Navigator.of(dCtx).pop(true),
+                                            child: Text(s.move),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (ok != true) return;
+                                  }
+                                  final currentUser =
+                                      ref.read(currentUserProvider).valueOrNull;
+                                  await ref
+                                      .read(campRepositoryProvider)
+                                      .assignParticipantToGroup(
+                                        campId: bundle.camp.id,
+                                        participantId: p.id,
+                                        groupId: group.id,
+                                        groupName: group.name,
+                                        actorUid:
+                                            currentUser?.uid ?? group.instructorUid,
+                                        actorName: currentUser?.fullName ??
+                                            group.instructorName,
+                                      );
+                                  if (modalContext.mounted) {
+                                    Navigator.of(modalContext).pop();
+                                  }
+                                },
+                                child: Text(s.isRo ? 'Adaugă' : 'Add'),
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        // PAGE 1: Create missing student (addedByInstructor = true)
+        WoltModalSheetPage(
+          isTopBarLayerAlwaysVisible: true,
+          leadingNavBarWidget: IconButton(
+            padding: const EdgeInsets.all(14),
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => pageIndexNotifier.value = 0,
+          ),
+          topBarTitle: Text(
+            s.isRo ? 'Elev nou în tabără' : 'New Camp Student',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          trailingNavBarWidget: IconButton(
+            padding: const EdgeInsets.all(14),
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(modalContext).pop(),
+          ),
+          stickyActionBar: ValueListenableBuilder<bool>(
+            valueListenable: savingNewNotifier,
+            builder: (_, busy, __) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton.icon(
+                key: const Key('save_missing_student_btn'),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final fn = firstName.trim();
+                        final ln = lastName.trim();
+                        if (fn.isEmpty) return;
+                        savingNewNotifier.value = true;
+                        try {
+                          final currentUser =
+                              ref.read(currentUserProvider).valueOrNull;
+                          await ref
+                              .read(campRepositoryProvider)
+                              .addParticipantByInstructor(
+                                campId: bundle.camp.id,
+                                firstName: fn,
+                                lastName: ln,
+                                phone: phone,
+                                comment: comment,
+                                groupId: group.id,
+                                groupName: group.name,
+                                actorUid: currentUser?.uid ?? group.instructorUid,
+                                actorName:
+                                    currentUser?.fullName ?? group.instructorName,
+                              );
+                          if (modalContext.mounted) {
+                            Navigator.of(modalContext).pop();
+                          }
+                        } finally {
+                          savingNewNotifier.value = false;
+                        }
+                      },
+                icon: const Icon(Icons.check_rounded),
+                label: Text(s.save),
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.amber.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    s.isRo
+                        ? 'Elevul va fi marcat cu „${s.addedByInstructorBadge}” ca recepția să îl vadă imediat în decont.'
+                        : 'This student will be flagged "${s.addedByInstructorBadge}" so reception spots them in settlement.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.amber,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        key: const Key('new_student_first_name'),
+                        initialValue: firstName,
+                        autofocus: true,
+                        onChanged: (v) => firstName = v,
+                        decoration: InputDecoration(labelText: s.firstName),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        key: const Key('new_student_last_name'),
+                        initialValue: lastName,
+                        onChanged: (v) => lastName = v,
+                        decoration: InputDecoration(labelText: s.lastName),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  key: const Key('new_student_phone'),
+                  initialValue: phone,
+                  onChanged: (v) => phone = v,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: s.phoneLabel,
+                    prefixIcon: const Icon(Icons.phone_outlined),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  initialValue: comment,
+                  onChanged: (v) => comment = v,
+                  decoration: InputDecoration(
+                    labelText: s.commentLabel,
+                    prefixIcon: const Icon(Icons.notes_rounded),
                   ),
                 ),
               ],
             ),
-            trailingNavBarWidget: IconButton(
-              padding: const EdgeInsets.all(14),
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.of(modalContext).pop(),
-            ),
-            child: ValueListenableBuilder<String>(
-              valueListenable: searchNotifier,
-              builder: (ctx, search, _) {
-                final candidates = bundle.participants.where((p) {
-                  if (p.isInstructor || p.currentGroupId == group.id) return false;
-                  if (search.trim().isEmpty) return true;
-                  return '${p.fullName} ${p.currentGroupName ?? ''}'
-                      .toLowerCase()
-                      .contains(search.trim().toLowerCase());
-                }).toList();
-
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        autofocus: true,
-                        onChanged: (v) => searchNotifier.value = v,
-                        decoration: InputDecoration(
-                          hintText: s.searchParticipant,
-                          prefixIcon: const Icon(Icons.search),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      if (candidates.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 28),
-                          child: Text(
-                            s.isRo
-                                ? 'Toți participanții sunt deja în grupa ta sau nu s-a găsit nimic.'
-                                : 'No matching participants outside your group.',
-                            textAlign: TextAlign.center,
-                          ),
-                        )
-                      else
-                        ...List.generate(candidates.length, (idx) {
-                          final p = candidates[idx];
-                          return Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (idx > 0) const Divider(height: 1),
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(
-                                  p.fullName,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                subtitle: p.currentGroupName != null
-                                    ? Text(
-                                        '${s.isRo ? 'Grupa actuală' : 'Current group'}: ${p.currentGroupName}',
-                                      )
-                                    : Text(s.isRo ? 'Nealocat' : 'Unassigned'),
-                                trailing: FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size(0, 38),
-                                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                                  ),
-                                  onPressed: () async {
-                                    if (p.currentGroupName != null &&
-                                        p.currentGroupName!.isNotEmpty) {
-                                      final ok = await showDialog<bool>(
-                                        context: ctx,
-                                        builder: (dCtx) => AlertDialog(
-                                          title: Text(s.moveFromGroupTitle),
-                                          content: Text(
-                                            s.moveFromGroupBody(
-                                              p.fullName,
-                                              p.currentGroupName!,
-                                            ),
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.of(dCtx).pop(false),
-                                              child: Text(s.cancel),
-                                            ),
-                                            FilledButton(
-                                              onPressed: () =>
-                                                  Navigator.of(dCtx).pop(true),
-                                              child: Text(s.move),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                      if (ok != true) return;
-                                    }
-                                    final currentUser =
-                                        ref.read(currentUserProvider).valueOrNull;
-                                    await ref
-                                        .read(campRepositoryProvider)
-                                        .assignParticipantToGroup(
-                                          campId: bundle.camp.id,
-                                          participantId: p.id,
-                                          groupId: group.id,
-                                          groupName: group.name,
-                                          actorUid:
-                                              currentUser?.uid ?? group.instructorUid,
-                                          actorName: currentUser?.fullName ??
-                                              group.instructorName,
-                                        );
-                                    if (modalContext.mounted) {
-                                      Navigator.of(modalContext).pop();
-                                    }
-                                  },
-                                  child: Text(s.isRo ? 'Adaugă' : 'Add'),
-                                ),
-                              ),
-                            ],
-                          );
-                        }),
-                    ],
-                  ),
-                );
-              },
-            ),
           ),
-        ],
-      );
-    } finally {
-      searchNotifier.dispose();
-    }
+        ),
+      ],
+    );
   }
 
   String _shortDayLabel(String isoDate) {
@@ -323,7 +660,7 @@ class GroupScreen extends ConsumerWidget {
                       : instructor.fullName,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Colors.white70,
                   ),
                 ),
@@ -337,9 +674,9 @@ class GroupScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: isDemo
-                          ? AppTheme.glacialSky.withValues(alpha: 0.92)
+                          ? Colors.white.withValues(alpha: 0.20)
                           : (isOnline
-                              ? AppTheme.emerald.withValues(alpha: 0.92)
+                              ? AppTheme.emerald.withValues(alpha: 0.90)
                               : AppTheme.amber.withValues(alpha: 0.95)),
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -361,7 +698,7 @@ class GroupScreen extends ConsumerWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -398,7 +735,7 @@ class GroupScreen extends ConsumerWidget {
               // Ski day pills
               if (camp.skiDays.isNotEmpty)
                 Container(
-                  height: 56,
+                  height: 54,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface,
                     border: Border(
@@ -407,7 +744,7 @@ class GroupScreen extends ConsumerWidget {
                   ),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     itemCount: camp.skiDays.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, idx) {
@@ -417,7 +754,7 @@ class GroupScreen extends ConsumerWidget {
                         label: Text(
                           'Z${idx + 1} · ${_shortDayLabel(day)}',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: isSelected ? Colors.white : null,
                           ),
                         ),
@@ -447,18 +784,18 @@ class GroupScreen extends ConsumerWidget {
                                 key: Key('transfer_notice_${notice.id}'),
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.glacialSky.withValues(alpha: 0.12),
+                                  color: AppTheme.sprucePrimary.withValues(alpha: 0.10),
                                   borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
-                                    color: AppTheme.glacialSky.withValues(alpha: 0.40),
+                                    color: AppTheme.sprucePrimary.withValues(alpha: 0.35),
                                   ),
                                 ),
                                 child: Row(
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.all(8),
+                                      padding: const EdgeInsets.all(7),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.glacialSky,
+                                        color: AppTheme.sprucePrimary,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: const Icon(
@@ -482,13 +819,8 @@ class GroupScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     const SizedBox(width: 6),
-                                    FilledButton.tonal(
+                                    TextButton(
                                       key: Key('ack_transfer_${notice.id}'),
-                                      style: FilledButton.styleFrom(
-                                        minimumSize: const Size(0, 36),
-                                        padding:
-                                            const EdgeInsets.symmetric(horizontal: 12),
-                                      ),
                                       onPressed: () {
                                         ref
                                             .read(campRepositoryProvider)
@@ -503,6 +835,107 @@ class GroupScreen extends ConsumerWidget {
                                 ),
                               ),
                             )),
+                    // Create group CTA if instructor doesn't have a group yet
+                    if (group == null && !camp.isLocked) ...[
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                s.isRo
+                                    ? 'Nu ai încă o grupă creată în această tabără.'
+                                    : 'You don\'t have a ski group in this camp yet.',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              FilledButton.icon(
+                                key: const Key('create_my_group_btn'),
+                                onPressed: () => _showCreateGroupModal(
+                                  context,
+                                  ref,
+                                  bundle: bundle,
+                                  user: user,
+                                ),
+                                icon: const Icon(Icons.group_add_rounded),
+                                label: Text(s.createMyGroup),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    // Optional Group Selfie Banner (if uploaded)
+                    if (group != null &&
+                        group.photoUrl != null &&
+                        group.photoUrl!.isNotEmpty) ...[
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: camp.isLocked
+                              ? null
+                              : () => _pickAndUpdateGroupPhoto(
+                                    context,
+                                    ref,
+                                    campId: camp.id,
+                                    group: group,
+                                  ),
+                          child: SizedBox(
+                            height: 124,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                AppPhotoView(
+                                  photoUrl: group.photoUrl,
+                                  width: double.infinity,
+                                  height: 124,
+                                  fallback: Container(color: AppTheme.sprucePrimary),
+                                ),
+                                Positioned(
+                                  right: 10,
+                                  bottom: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.60),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.camera_alt_outlined,
+                                          size: 14,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          s.changeGroupPhoto,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     // My Physical Cards Balance Strip
                     if (myCardBalances.isNotEmpty) ...[
                       Text(
@@ -517,24 +950,20 @@ class GroupScreen extends ConsumerWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: myCardBalances.map((info) {
-                          final isChild =
-                              info.card.cardType == PricingCategory.child;
-                          final typeLabel = isChild ? 'C' : 'A';
-                          final accent = info.isLow
-                              ? AppTheme.amber
-                              : (isChild
-                                  ? AppTheme.glacialSky
-                                  : AppTheme.sprucePrimary);
+                          final typeLabel =
+                              info.card.cardType == PricingCategory.child ? 'C' : 'A';
+                          final accent =
+                              info.isLow ? AppTheme.amber : AppTheme.sprucePrimary;
                           return Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: accent.withValues(alpha: info.isLow ? 0.16 : 0.10),
+                              color: accent.withValues(alpha: info.isLow ? 0.14 : 0.09),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: accent.withValues(alpha: 0.42),
+                                color: accent.withValues(alpha: 0.40),
                               ),
                             ),
                             child: Row(
@@ -542,7 +971,7 @@ class GroupScreen extends ConsumerWidget {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
+                                    horizontal: 6,
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
@@ -589,9 +1018,10 @@ class GroupScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 14),
                     ],
-                    // Instructor own card
+                    // Instructor own card (with profile photo if uploaded!)
                     _PersonTileCard(
                       person: instructor,
+                      photoUrl: user.photoUrl,
                       subtitle: s.instructorRole,
                       categoryBadge: 'A',
                       pointsToday: dayPts[instructor.id] ?? 0,
@@ -606,7 +1036,7 @@ class GroupScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    // Group Students header + Add student button
+                    // Group Students header + Group Photo & Add Student buttons
                     Row(
                       children: [
                         Expanded(
@@ -617,26 +1047,34 @@ class GroupScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        if (group != null &&
+                            !camp.isLocked &&
+                            (group.photoUrl == null || group.photoUrl!.isEmpty))
+                          IconButton(
+                            tooltip: s.groupPhotoLabel,
+                            icon: const Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 20,
+                              color: AppTheme.sprucePrimary,
+                            ),
+                            onPressed: () => _pickAndUpdateGroupPhoto(
+                              context,
+                              ref,
+                              campId: camp.id,
+                              group: group,
+                            ),
+                          ),
                         if (group != null && !camp.isLocked)
                           TextButton.icon(
+                            key: const Key('open_add_student_btn'),
                             onPressed: () => _showAddStudentModal(
                               context,
                               ref,
                               bundle: bundle,
                               group: group,
                             ),
-                            icon: const Icon(
-                              Icons.person_add_outlined,
-                              size: 18,
-                              color: AppTheme.glacialSky,
-                            ),
-                            label: Text(
-                              s.addStudentToGroup,
-                              style: const TextStyle(
-                                color: AppTheme.glacialSky,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                            icon: const Icon(Icons.person_add_outlined, size: 18),
+                            label: Text(s.addStudentToGroup),
                           ),
                       ],
                     ),
@@ -658,11 +1096,18 @@ class GroupScreen extends ConsumerWidget {
                     else
                       ...groupStudents.map((st) {
                         final cat = st.effectiveCategory(camp.pricingCategory);
+                        final subParts = <String>[
+                          if (st.phone != null && st.phone!.trim().isNotEmpty)
+                            st.phone!.trim(),
+                          if (st.addedByInstructor) s.addedByInstructorBadge,
+                          if (st.comment != null && st.comment!.trim().isNotEmpty)
+                            st.comment!.trim(),
+                        ];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: _PersonTileCard(
                             person: st,
-                            subtitle: st.phone,
+                            subtitle: subParts.isNotEmpty ? subParts.join(' · ') : null,
                             categoryBadge: cat == PricingCategory.child ? 'C' : 'A',
                             pointsToday: dayPts[st.id] ?? 0,
                             ronToday: _ronTotal(dayEvents, st.id),
@@ -704,7 +1149,6 @@ class GroupScreen extends ConsumerWidget {
                             pointsToday: dayPts[g.id] ?? 0,
                             ronToday: _ronTotal(dayEvents, g.id),
                             ptsUnit: s.ptsUnit,
-                            isGuest: true,
                             onTap: () => PersonLiftsSheet.show(
                               context: context,
                               bundle: bundle,
@@ -742,21 +1186,11 @@ class GroupScreen extends ConsumerWidget {
                       groupStudents: groupStudents,
                     );
                   },
-                  icon: const Icon(
-                    Icons.chat_outlined,
-                    size: 18,
-                    color: AppTheme.emerald,
-                  ),
-                  label: Text(
-                    s.isRo ? 'Raport' : 'Report',
-                    style: const TextStyle(color: AppTheme.emerald),
-                  ),
+                  icon: const Icon(Icons.chat_outlined, size: 18),
+                  label: Text(s.isRo ? 'Raport' : 'Report'),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 52),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    side: BorderSide(
-                      color: AppTheme.emerald.withValues(alpha: 0.45),
-                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -815,25 +1249,25 @@ class GroupScreen extends ConsumerWidget {
 
 class _PersonTileCard extends StatelessWidget {
   final Participant person;
+  final String? photoUrl;
   final String? subtitle;
   final String categoryBadge;
   final int pointsToday;
   final double ronToday;
   final String ptsUnit;
   final bool isInstructor;
-  final bool isGuest;
   final VoidCallback? onCall;
   final VoidCallback onTap;
 
   const _PersonTileCard({
     required this.person,
+    this.photoUrl,
     this.subtitle,
     required this.categoryBadge,
     required this.pointsToday,
     required this.ronToday,
     required this.ptsUnit,
     this.isInstructor = false,
-    this.isGuest = false,
     this.onCall,
     required this.onTap,
   });
@@ -841,31 +1275,33 @@ class _PersonTileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isChild = categoryBadge == 'C';
-    final accent = isInstructor
-        ? AppTheme.sprucePrimary
-        : (isGuest
-            ? AppTheme.alpineViolet
-            : (isChild ? AppTheme.glacialSky : AppTheme.spruceSeed));
 
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor:
-                    isInstructor ? accent : accent.withValues(alpha: 0.14),
-                child: Text(
-                  isInstructor ? 'IN' : categoryBadge,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: isInstructor ? Colors.white : accent,
+              ClipOval(
+                child: AppPhotoView(
+                  photoUrl: photoUrl,
+                  width: 40,
+                  height: 40,
+                  fallback: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: isInstructor
+                        ? AppTheme.sprucePrimary
+                        : AppTheme.sprucePrimary.withValues(alpha: 0.12),
+                    child: Text(
+                      isInstructor ? 'IN' : categoryBadge,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: isInstructor ? Colors.white : AppTheme.sprucePrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -897,7 +1333,7 @@ class _PersonTileCard extends StatelessWidget {
                   icon: const Icon(
                     Icons.phone_outlined,
                     size: 20,
-                    color: AppTheme.emerald,
+                    color: AppTheme.sprucePrimary,
                   ),
                   onPressed: onCall,
                 ),
@@ -905,10 +1341,10 @@ class _PersonTileCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: pointsToday > 0
-                          ? accent.withValues(alpha: 0.14)
+                          ? AppTheme.sprucePrimary.withValues(alpha: 0.12)
                           : theme.colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -918,7 +1354,7 @@ class _PersonTileCard extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: pointsToday > 0
-                            ? accent
+                            ? AppTheme.sprucePrimary
                             : theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -929,7 +1365,7 @@ class _PersonTileCard extends StatelessWidget {
                       '+${ronToday.toStringAsFixed(0)} RON',
                       style: const TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppTheme.emerald,
                       ),
                     ),

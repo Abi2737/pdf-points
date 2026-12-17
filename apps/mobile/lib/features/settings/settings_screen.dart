@@ -1,15 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_avatar_image.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _uploadingAvatar = false;
+
+  Future<void> _pickProfilePhoto() async {
+    final s = ref.read(stringsProvider);
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) return;
+
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 78,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      setState(() => _uploadingAvatar = true);
+      await repo.updateProfilePhoto(bytes: bytes);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              s.isRo ? 'Poza de profil a fost actualizată ✓' : 'Profile photo updated ✓',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('$e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(appLangProvider);
     final themeMode = ref.watch(themeModeProvider);
@@ -25,21 +75,80 @@ class SettingsScreen extends ConsumerWidget {
           if (user != null)
             Card(
               child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: AppTheme.sprucePrimary,
-                  foregroundColor: Colors.white,
-                  child: Text(
-                    user.firstName.isNotEmpty ? user.firstName[0].toUpperCase() : 'I',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                leading: GestureDetector(
+                  onTap: _uploadingAvatar ? null : _pickProfilePhoto,
+                  child: Stack(
+                    children: [
+                      ClipOval(
+                        child: AppPhotoView(
+                          photoUrl: user.photoUrl,
+                          width: 52,
+                          height: 52,
+                          fallback: CircleAvatar(
+                            radius: 26,
+                            backgroundColor: AppTheme.sprucePrimary,
+                            foregroundColor: Colors.white,
+                            child: Text(
+                              user.firstName.isNotEmpty
+                                  ? user.firstName[0].toUpperCase()
+                                  : 'I',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: AppTheme.sprucePrimary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: _uploadingAvatar
+                              ? const SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 12,
+                                  color: Colors.white,
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 title: Text(
                   user.fullName,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text(
-                  isDemo ? '${user.email} · ${s.demoBanner}' : user.email,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(isDemo ? '${user.email} · ${s.demoBanner}' : user.email),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.changeProfilePhoto,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.sprucePrimary,
+                      ),
+                    ),
+                  ],
                 ),
+                onTap: _uploadingAvatar ? null : _pickProfilePhoto,
               ),
             ),
           const SizedBox(height: 14),

@@ -123,7 +123,7 @@ final campRepositoryProvider = Provider<CampDataRepository>((ref) {
 final currentUserProvider = StreamProvider<AppUser?>((ref) {
   final isDemo = ref.watch(isDemoModeProvider);
   if (isDemo) {
-    return Stream.value(kDemoInstructorUser);
+    return ref.watch(_demoAuthRepoProvider).watchCurrentUser();
   }
   final repo = ref.watch(authRepositoryProvider);
   if (repo == null) {

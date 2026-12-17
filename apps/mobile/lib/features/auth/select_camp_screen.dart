@@ -122,10 +122,10 @@ class SelectCampScreen extends ConsumerWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: AppTheme.glacialSky.withValues(alpha: 0.12),
+              color: AppTheme.sprucePrimary.withValues(alpha: 0.12),
               child: Row(
                 children: [
-                  const Icon(Icons.offline_bolt, size: 18, color: AppTheme.glacialSky),
+                  const Icon(Icons.offline_bolt, size: 18, color: AppTheme.sprucePrimary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -135,7 +135,7 @@ class SelectCampScreen extends ConsumerWidget {
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.glacialSky,
+                        color: AppTheme.sprucePrimary,
                       ),
                     ),
                   ),

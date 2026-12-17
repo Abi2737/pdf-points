@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,7 @@ import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/camp_repository.dart';
 
 const _kDemoStoreKey = 'pdf_points_mobile_demo_v2';
+const _kDemoAvatarKey = 'pdf_points_mobile_demo_avatar_v2';
 
 const kDemoInstructorUser = AppUser(
   uid: 'instr-alex',
@@ -22,14 +24,32 @@ const kDemoInstructorUser = AppUser(
 
 class LocalDemoAuthRepository implements AuthRepository {
   AppUser? _user = kDemoInstructorUser;
+  bool _loadedAvatar = false;
   final _ctrl = StreamController<AppUser?>.broadcast();
 
   @override
   AppUser? get currentUser => _user;
 
+  Future<void> _loadSavedAvatar() async {
+    if (_loadedAvatar) return;
+    _loadedAvatar = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedUrl = prefs.getString(_kDemoAvatarKey);
+      if (savedUrl != null && savedUrl.isNotEmpty && _user != null) {
+        _user = _user!.copyWith(photoUrl: savedUrl);
+      }
+    } catch (_) {}
+  }
+
   @override
   Stream<AppUser?> watchCurrentUser() async* {
     yield _user;
+    final before = _user;
+    await _loadSavedAvatar();
+    if (_user != before) {
+      yield _user;
+    }
     yield* _ctrl.stream;
   }
 
@@ -57,6 +77,18 @@ class LocalDemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String?> updateProfilePhoto({required Uint8List bytes}) async {
+    final dataUri = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+    _user = (_user ?? kDemoInstructorUser).copyWith(photoUrl: dataUri);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kDemoAvatarKey, dataUri);
+    } catch (_) {}
+    _ctrl.add(_user);
+    return dataUri;
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
     _ctrl.add(null);
@@ -69,12 +101,12 @@ class LocalDemoCampRepository implements CampDataRepository {
   bool get isDemoMode => true;
 
   Map<String, CampBundle> _bundles = {};
-  bool _loaded = false;
+  Future<void>? _loadFuture;
   final _ctrl = StreamController<void>.broadcast();
 
-  Future<void> _ensureLoaded() async {
-    if (_loaded) return;
-    _loaded = true;
+  Future<void> _ensureLoaded() => _loadFuture ??= _doLoad();
+
+  Future<void> _doLoad() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_kDemoStoreKey);
@@ -129,6 +161,61 @@ class LocalDemoCampRepository implements CampDataRepository {
     await for (final _ in _ctrl.stream) {
       yield _bundles[campId];
     }
+  }
+
+  @override
+  Future<SkiGroup> createSkiGroup({
+    required String campId,
+    required String name,
+    required String instructorUid,
+    required String instructorName,
+    Uint8List? photoBytes,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId]!;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final id = 'grp-${DateTime.now().microsecondsSinceEpoch}';
+    final photoUrl = photoBytes != null
+        ? 'data:image/jpeg;base64,${base64Encode(photoBytes)}'
+        : null;
+    final group = SkiGroup(
+      id: id,
+      name: name.trim(),
+      instructorUid: instructorUid,
+      instructorName: instructorName,
+      photoUrl: photoUrl,
+      createdAt: now,
+    );
+    final nextParticipants = b.participants.map((p) {
+      if (p.isInstructor && (p.linkedUserId == instructorUid || p.id == instructorUid)) {
+        return p.copyWith(currentGroupId: id, currentGroupName: group.name);
+      }
+      return p;
+    }).toList();
+    _bundles[campId] = b.copyWith(
+      groups: [...b.groups, group],
+      participants: nextParticipants,
+    );
+    await _persist();
+    return group;
+  }
+
+  @override
+  Future<String?> updateGroupPhoto({
+    required String campId,
+    required String groupId,
+    required Uint8List photoBytes,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return null;
+    final dataUri = 'data:image/jpeg;base64,${base64Encode(photoBytes)}';
+    final nextGroups = b.groups
+        .map((g) => g.id == groupId ? g.copyWith(photoUrl: dataUri) : g)
+        .toList();
+    _bundles[campId] = b.copyWith(groups: nextGroups);
+    await _persist();
+    return dataUri;
   }
 
   @override
@@ -212,6 +299,60 @@ class LocalDemoCampRepository implements CampDataRepository {
   }
 
   @override
+  Future<Participant> addParticipantByInstructor({
+    required String campId,
+    required String firstName,
+    required String lastName,
+    String? phone,
+    String? comment,
+    required String groupId,
+    required String groupName,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId]!;
+    final maxSort = b.participants
+        .where((p) => !p.isInstructor)
+        .fold<int>(0, (m, p) => p.sortOrder > m ? p.sortOrder : m);
+    final participant = Participant(
+      id: 'p-inst-${DateTime.now().microsecondsSinceEpoch}',
+      sortOrder: maxSort + 1,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
+      comment: comment?.trim().isNotEmpty == true ? comment!.trim() : null,
+      currentGroupId: groupId,
+      currentGroupName: groupName,
+      addedByInstructor: true,
+    );
+    _bundles[campId] = b.copyWith(participants: [...b.participants, participant]);
+    await _persist();
+    return participant;
+  }
+
+  @override
+  Future<void> updateParticipantDetails({
+    required String campId,
+    required String participantId,
+    String? phone,
+    String? comment,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final nextParticipants = b.participants.map((p) {
+      if (p.id != participantId) return p;
+      return p.copyWith(
+        phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
+        comment: comment?.trim().isNotEmpty == true ? comment!.trim() : null,
+      );
+    }).toList();
+    _bundles[campId] = b.copyWith(participants: nextParticipants);
+    await _persist();
+  }
+
+  @override
   Future<void> acknowledgeTransferNotice({
     required String campId,
     required String noticeId,
@@ -226,22 +367,6 @@ class LocalDemoCampRepository implements CampDataRepository {
             : n)
         .toList();
     _bundles[campId] = b.copyWith(transferNotices: nextNotices);
-    await _persist();
-  }
-
-  @override
-  Future<void> updateParticipantPhone({
-    required String campId,
-    required String participantId,
-    required String phone,
-  }) async {
-    await _ensureLoaded();
-    final b = _bundles[campId];
-    if (b == null) return;
-    final nextParticipants = b.participants
-        .map((p) => p.id == participantId ? p.copyWith(phone: phone) : p)
-        .toList();
-    _bundles[campId] = b.copyWith(participants: nextParticipants);
     await _persist();
   }
 
@@ -319,7 +444,7 @@ class LocalDemoCampRepository implements CampDataRepository {
   @override
   Future<void> resetDemoData() async {
     _bundles = _buildSeedBundles();
-    _loaded = true;
+    _loadFuture = Future.value();
     await _persist();
   }
 

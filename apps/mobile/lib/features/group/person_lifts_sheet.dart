@@ -29,6 +29,8 @@ class PersonLiftsSheet {
           isTopBarLayerAlwaysVisible: true,
           topBarTitle: Text(
             person.fullName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -71,6 +73,70 @@ class _PersonLiftsContent extends ConsumerWidget {
     return '$hh:$mm';
   }
 
+  Future<void> _showEditStudentDialog(
+    BuildContext context,
+    WidgetRef ref,
+    CampBundle liveBundle,
+    Participant livePerson,
+  ) async {
+    final s = ref.read(stringsProvider);
+    final phoneCtrl = TextEditingController(text: livePerson.phone ?? '');
+    final commentCtrl = TextEditingController(text: livePerson.comment ?? '');
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: Text('${s.editStudentDetails} · ${livePerson.fullName}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('edit_student_phone_input'),
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: s.phoneLabel,
+                prefixIcon: const Icon(Icons.phone_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('edit_student_comment_input'),
+              controller: commentCtrl,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: s.commentLabel,
+                prefixIcon: const Icon(Icons.notes_rounded),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            key: const Key('confirm_edit_student_btn'),
+            onPressed: () => Navigator.of(dCtx).pop(true),
+            child: Text(s.save),
+          ),
+        ],
+      ),
+    );
+
+    if (saved == true) {
+      await ref.read(campRepositoryProvider).updateParticipantDetails(
+            campId: liveBundle.camp.id,
+            participantId: livePerson.id,
+            phone: phoneCtrl.text,
+            comment: commentCtrl.text,
+          );
+    }
+    phoneCtrl.dispose();
+    commentCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
@@ -78,8 +144,13 @@ class _PersonLiftsContent extends ConsumerWidget {
     final theme = Theme.of(context);
     final liveBundle = ref.watch(activeCampBundleProvider).valueOrNull ?? bundle;
 
+    final livePerson = liveBundle.participants.firstWhere(
+      (p) => p.id == person.id,
+      orElse: () => person,
+    );
+
     final events = liveBundle.liftEvents
-        .where((e) => !e.deleted && e.day == day && e.personId == person.id)
+        .where((e) => !e.deleted && e.day == day && e.personId == livePerson.id)
         .toList();
     final cardsById = {for (final c in liveBundle.cards) c.id: c};
 
@@ -93,6 +164,50 @@ class _PersonLiftsContent extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (livePerson.addedByInstructor ||
+              (livePerson.comment != null && livePerson.comment!.trim().isNotEmpty)) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (livePerson.addedByInstructor)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.amber.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppTheme.amber.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      s.addedByInstructorBadge,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.amber,
+                      ),
+                    ),
+                  ),
+                if (livePerson.comment != null && livePerson.comment!.trim().isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      livePerson.comment!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
@@ -139,9 +254,6 @@ class _PersonLiftsContent extends ConsumerWidget {
             ...List.generate(events.length, (idx) {
               final ev = events[idx];
               final card = ev.cardId != null ? cardsById[ev.cardId] : null;
-              final liftColor = ev.pricingMode == LiftPricingMode.directRon
-                  ? AppTheme.emerald
-                  : AppTheme.colorForLiftType(ev.liftType);
               final valueLabel = ev.pricingMode == LiftPricingMode.directRon
                   ? '${ev.directCostRon.toStringAsFixed(0)} RON'
                   : '${ev.points} ${s.ptsUnit}';
@@ -163,13 +275,13 @@ class _PersonLiftsContent extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(
                       radius: 18,
-                      backgroundColor: liftColor.withValues(alpha: 0.14),
+                      backgroundColor: AppTheme.sprucePrimary.withValues(alpha: 0.12),
                       child: Icon(
                         ev.pricingMode == LiftPricingMode.directRon
                             ? Icons.payments_outlined
                             : Icons.terrain_rounded,
                         size: 18,
-                        color: liftColor,
+                        color: AppTheme.sprucePrimary,
                       ),
                     ),
                     title: Text(
@@ -186,14 +298,14 @@ class _PersonLiftsContent extends ConsumerWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: liftColor.withValues(alpha: 0.14),
+                            color: AppTheme.sprucePrimary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             valueLabel,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: liftColor,
+                              color: AppTheme.sprucePrimary,
                             ),
                           ),
                         ),
@@ -216,8 +328,8 @@ class _PersonLiftsContent extends ConsumerWidget {
                                   ),
                                   content: Text(
                                     s.isRo
-                                        ? 'Sigur vrei să ștergi urcarea „${ev.liftName}” ($valueLabel) pentru ${person.fullName}?'
-                                        : 'Are you sure you want to delete "${ev.liftName}" ($valueLabel) for ${person.fullName}?',
+                                        ? 'Sigur vrei să ștergi urcarea „${ev.liftName}” ($valueLabel) pentru ${livePerson.fullName}?'
+                                        : 'Are you sure you want to delete "${ev.liftName}" ($valueLabel) for ${livePerson.fullName}?',
                                   ),
                                   actions: [
                                     TextButton(
@@ -255,13 +367,25 @@ class _PersonLiftsContent extends ConsumerWidget {
                 ],
               );
             }),
-          if (canRemoveFromGroup &&
-              !person.isInstructor &&
+          if (!livePerson.isInstructor &&
               !liveBundle.camp.isLocked &&
               user != null) ...[
             const SizedBox(height: 14),
             const Divider(height: 1),
             const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('edit_student_details_btn'),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(s.editStudentDetails),
+              onPressed: () =>
+                  _showEditStudentDialog(context, ref, liveBundle, livePerson),
+            ),
+          ],
+          if (canRemoveFromGroup &&
+              !livePerson.isInstructor &&
+              !liveBundle.camp.isLocked &&
+              user != null) ...[
+            const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('remove_from_group_btn'),
               style: OutlinedButton.styleFrom(
@@ -271,12 +395,12 @@ class _PersonLiftsContent extends ConsumerWidget {
               icon: const Icon(Icons.person_remove_outlined),
               label: Text(s.removeFromGroup),
               onPressed: () async {
-                final grpName = person.currentGroupName ?? '';
+                final grpName = livePerson.currentGroupName ?? '';
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dCtx) => AlertDialog(
                     title: Text(s.removeFromGroupTitle),
-                    content: Text(s.removeFromGroupBody(person.fullName, grpName)),
+                    content: Text(s.removeFromGroupBody(livePerson.fullName, grpName)),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(dCtx).pop(false),
@@ -297,7 +421,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                 if (confirmed != true) return;
                 await ref.read(campRepositoryProvider).removeParticipantFromGroup(
                       campId: liveBundle.camp.id,
-                      participantId: person.id,
+                      participantId: livePerson.id,
                       actorUid: user.uid,
                       actorName: user.fullName,
                     );
@@ -309,8 +433,8 @@ class _PersonLiftsContent extends ConsumerWidget {
                       margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
                       content: Text(
                         s.isRo
-                            ? '${person.fullName} a fost scos din grupă (Nealocat).'
-                            : '${person.fullName} removed from group (Unassigned).',
+                            ? '${livePerson.fullName} a fost scos din grupă (Nealocat).'
+                            : '${livePerson.fullName} removed from group (Unassigned).',
                       ),
                     ),
                   );

@@ -98,6 +98,17 @@ class AppStrings {
   String transferNoticeText(String studentName, String toGroup, String movedBy) => isRo
       ? '$studentName a fost mutat(ă) în grupa $toGroup (de $movedBy).'
       : '$studentName was moved to group $toGroup (by $movedBy).';
+  String get createMyGroup => isRo ? 'Creează grupa mea' : 'Create My Group';
+  String get groupNameLabel => isRo ? 'Nume grupă (ex. Alex Începători)' : 'Group name (e.g. Alex Beginners)';
+  String get groupPhotoLabel => isRo ? 'Poză cu grupa (opțional)' : 'Group photo (optional)';
+  String get changeGroupPhoto => isRo ? 'Poză grupă' : 'Group photo';
+  String get changeProfilePhoto => isRo ? 'Schimbă poza de profil' : 'Change profile photo';
+  String get addMissingStudent => isRo ? '+ Adaugă elev nou (lipsește din listă)' : '+ Add new student (missing from list)';
+  String get addedByInstructorBadge => isRo ? 'Adăugat de instructor' : 'Added by instructor';
+  String get editStudentDetails => isRo ? 'Editează telefon / notițe' : 'Edit phone / notes';
+  String get phoneLabel => isRo ? 'Telefon (opțional)' : 'Phone (optional)';
+  String get commentLabel => isRo ? 'Notițe / nivel (opțional)' : 'Notes / level (optional)';
+  String get save => isRo ? 'Salvează' : 'Save';
 
   // Alerts
   String get sendAlert => isRo ? 'Trimite Alertă 1-Tap' : 'Send 1-Tap Alert';

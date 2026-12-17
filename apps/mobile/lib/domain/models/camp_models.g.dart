@@ -13,6 +13,7 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   lastName: json['lastName'] as String,
   email: json['email'] as String,
   phone: json['phone'] as String?,
+  photoUrl: json['photoUrl'] as String?,
   preferredLanguage: json['preferredLanguage'] as String? ?? 'ro',
   active: json['active'] as bool? ?? true,
 );
@@ -24,6 +25,7 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'lastName': instance.lastName,
   'email': instance.email,
   'phone': instance.phone,
+  'photoUrl': instance.photoUrl,
   'preferredLanguage': instance.preferredLanguage,
   'active': instance.active,
 };
@@ -174,6 +176,7 @@ _Participant _$ParticipantFromJson(Map<String, dynamic> json) => _Participant(
   currentGroupId: json['currentGroupId'] as String?,
   currentGroupName: json['currentGroupName'] as String?,
   isInstructor: json['isInstructor'] as bool? ?? false,
+  addedByInstructor: json['addedByInstructor'] as bool? ?? false,
   linkedUserId: json['linkedUserId'] as String?,
   deposit: (json['deposit'] as num?)?.toDouble() ?? 0,
   settlementStatus: json['settlementStatus'] as String? ?? 'unsettled',
@@ -193,6 +196,7 @@ Map<String, dynamic> _$ParticipantToJson(_Participant instance) =>
       'currentGroupId': instance.currentGroupId,
       'currentGroupName': instance.currentGroupName,
       'isInstructor': instance.isInstructor,
+      'addedByInstructor': instance.addedByInstructor,
       'linkedUserId': instance.linkedUserId,
       'deposit': instance.deposit,
       'settlementStatus': instance.settlementStatus,
@@ -206,6 +210,7 @@ _SkiGroup _$SkiGroupFromJson(Map<String, dynamic> json) => _SkiGroup(
   instructorName: json['instructorName'] as String,
   discipline: json['discipline'] as String?,
   colorHex: json['colorHex'] as String?,
+  photoUrl: json['photoUrl'] as String?,
   createdAt: json['createdAt'] as String,
 );
 
@@ -216,5 +221,6 @@ Map<String, dynamic> _$SkiGroupToJson(_SkiGroup instance) => <String, dynamic>{
   'instructorName': instance.instructorName,
   'discipline': instance.discipline,
   'colorHex': instance.colorHex,
+  'photoUrl': instance.photoUrl,
   'createdAt': instance.createdAt,
 };

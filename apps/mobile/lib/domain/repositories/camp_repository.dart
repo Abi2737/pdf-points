@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../models/camp_models.dart';
 import '../models/lift_models.dart';
 import '../models/tracking_models.dart';
@@ -53,6 +55,7 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+  Future<String?> updateProfilePhoto({required Uint8List bytes});
   Future<void> signOut();
 }
 
@@ -64,6 +67,22 @@ abstract class CampDataRepository {
   Future<Camp?> joinCampByCode({required String joinCode, required AppUser user});
 
   Stream<CampBundle?> watchCampBundle(String campId);
+
+  /// Creates a ski group for an instructor in the camp (with optional group selfie photo).
+  Future<SkiGroup> createSkiGroup({
+    required String campId,
+    required String name,
+    required String instructorUid,
+    required String instructorName,
+    Uint8List? photoBytes,
+  });
+
+  /// Updates an existing ski group's photo.
+  Future<String?> updateGroupPhoto({
+    required String campId,
+    required String groupId,
+    required Uint8List photoBytes,
+  });
 
   /// Moves a participant into [groupId] / [groupName]. If the participant belonged
   /// to another instructor's group, records a [GroupTransferNotice] for the previous instructor.
@@ -85,16 +104,32 @@ abstract class CampDataRepository {
     required String actorName,
   });
 
+  /// Adds a missing student directly from the slope (marked with `addedByInstructor: true`
+  /// so reception spots them in Admin/Excel).
+  Future<Participant> addParticipantByInstructor({
+    required String campId,
+    required String firstName,
+    required String lastName,
+    String? phone,
+    String? comment,
+    required String groupId,
+    required String groupName,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Updates a participant's phone and/or notes.
+  Future<void> updateParticipantDetails({
+    required String campId,
+    required String participantId,
+    String? phone,
+    String? comment,
+  });
+
   /// Marks an in-app group transfer notification as acknowledged ("Am înțeles").
   Future<void> acknowledgeTransferNotice({
     required String campId,
     required String noticeId,
-  });
-
-  Future<void> updateParticipantPhone({
-    required String campId,
-    required String participantId,
-    required String phone,
   });
 
   Future<void> addLiftEvents({
