@@ -1,0 +1,205 @@
+import '../../core/constants/poiana_constants.dart';
+import '../../core/l10n/app_strings.dart';
+import '../models/camp_models.dart';
+import '../models/lift_models.dart';
+
+/// Pure business logic for the mobile instructor app (zero Firebase or Flutter UI deps).
+class CampLogic {
+  /// Computes live estimated remaining points for each physical card.
+  static List<CardBalanceInfo> computeCardBalances({
+    required List<SkiCard> cards,
+    required List<LiftEvent> liftEvents,
+    int lowThreshold = kLowCardPointsThreshold,
+  }) {
+    final usedByCard = <String, int>{};
+    for (final ev in liftEvents) {
+      if (ev.deleted || ev.pricingMode != LiftPricingMode.points) continue;
+      final cid = ev.cardId;
+      if (cid != null) {
+        usedByCard[cid] = (usedByCard[cid] ?? 0) + ev.points;
+      }
+    }
+
+    return cards.map((card) {
+      final used = usedByCard[card.id] ?? 0;
+      final remaining = card.pointsBeforeCamp + card.pointsLoadedInCamp - used;
+      return CardBalanceInfo(
+        card: card,
+        pointsUsedTracked: used,
+        estimatedRemaining: remaining,
+        isLow: remaining <= lowThreshold,
+      );
+    }).toList();
+  }
+
+  /// Automatically picks the best card for [person] (Adult for instructors, Child/Adult for students)
+  /// unless [explicitCardOverrideId] is provided.
+  static ({String? cardId, PricingCategory cardType}) resolveCardForPerson({
+    required Participant person,
+    required Camp camp,
+    required List<CardBalanceInfo> instructorCards,
+    required List<SkiCard> allCampCards,
+    String? explicitCardOverrideId,
+  }) {
+    final neededType = person.effectiveCategory(camp.pricingCategory);
+
+    if (explicitCardOverrideId != null && explicitCardOverrideId.isNotEmpty) {
+      for (final card in allCampCards) {
+        if (card.id == explicitCardOverrideId) {
+          return (cardId: card.id, cardType: card.cardType);
+        }
+      }
+    }
+
+    // Prefer an instructor card of the right type with positive balance
+    for (final info in instructorCards) {
+      if (info.card.cardType == neededType && info.estimatedRemaining > 0) {
+        return (cardId: info.card.id, cardType: neededType);
+      }
+    }
+    for (final info in instructorCards) {
+      if (info.card.cardType == neededType) {
+        return (cardId: info.card.id, cardType: neededType);
+      }
+    }
+    return (cardId: null, cardType: neededType);
+  }
+
+  /// Returns participant full names who already have an identical lift within [window] (default 3 min).
+  static List<String> findRecentDuplicateNames({
+    required List<LiftEvent> existingEvents,
+    required List<Participant> allParticipants,
+    required List<String> candidatePersonIds,
+    required String liftName,
+    required DateTime now,
+    Duration window = kDuplicateLiftWindow,
+  }) {
+    final normalizedLift = liftName.trim().toLowerCase();
+    final peopleById = {for (final p in allParticipants) p.id: p};
+    final result = <String>[];
+
+    for (final pid in candidatePersonIds) {
+      final hasDup = existingEvents.any((ev) {
+        if (ev.deleted || ev.personId != pid) return false;
+        if (ev.liftName.trim().toLowerCase() != normalizedLift) return false;
+        final evTime = DateTime.tryParse(ev.timestamp);
+        if (evTime == null) return false;
+        return now.difference(evTime).abs() <= window;
+      });
+      if (hasDup) {
+        final person = peopleById[pid];
+        result.add(person?.fullName ?? pid);
+      }
+    }
+
+    return result;
+  }
+
+  /// Sums points for each person on [day] (excluding deleted & direct RON lifts).
+  static Map<String, int> pointsByPersonForDay({
+    required List<LiftEvent> liftEvents,
+    required String day,
+  }) {
+    final map = <String, int>{};
+    for (final ev in liftEvents) {
+      if (ev.deleted || ev.day != day || ev.pricingMode != LiftPricingMode.points) {
+        continue;
+      }
+      map[ev.personId] = (map[ev.personId] ?? 0) + ev.points;
+    }
+    return map;
+  }
+
+  /// Formats a clean WhatsApp daily report compatible with reception's Excel workflow.
+  /// Includes group students, instructor, Guest Lifts recorded by this instructor,
+  /// and any Ski Touring RON lifts.
+  static String formatWhatsAppDailyReport({
+    required Camp camp,
+    required String day,
+    required Participant instructor,
+    required List<Participant> groupStudents,
+    required List<Participant> allParticipants,
+    required List<LiftEvent> liftEvents,
+    required AppLang lang,
+  }) {
+    final isRo = lang == AppLang.ro;
+    final dayEvents = liftEvents.where((e) => !e.deleted && e.day == day).toList();
+    final ptsMap = pointsByPersonForDay(liftEvents: dayEvents, day: day);
+
+    final buf = StringBuffer();
+    buf.writeln('${camp.name} — ${instructor.firstName} ($day)');
+    buf.writeln('');
+
+    int groupTotalPts = 0;
+    for (final s in groupStudents) {
+      final pts = ptsMap[s.id] ?? 0;
+      groupTotalPts += pts;
+      final ronLifts = dayEvents
+          .where((e) => e.personId == s.id && e.pricingMode == LiftPricingMode.directRon)
+          .toList();
+      final ronSuffix = _formatRonSuffix(ronLifts, isRo);
+      buf.writeln('${s.fullName}: $pts ${isRo ? 'pct' : 'pts'}$ronSuffix');
+    }
+
+    final instrPts = ptsMap[instructor.id] ?? 0;
+    groupTotalPts += instrPts;
+    buf.writeln(
+      '${instructor.fullName} (Instructor): $instrPts ${isRo ? 'pct' : 'pts'}',
+    );
+
+    // Include guest lifts recorded by this instructor for participants from other groups
+    final studentIds = groupStudents.map((s) => s.id).toSet();
+    final guestEventsByPerson = <String, List<LiftEvent>>{};
+    for (final ev in dayEvents) {
+      if ((ev.isGuestLift ||
+              (!ev.personIsInstructor && !studentIds.contains(ev.personId))) &&
+          (ev.recordedByUid == instructor.id ||
+              ev.recordedByUid == instructor.linkedUserId)) {
+        guestEventsByPerson.putIfAbsent(ev.personId, () => []).add(ev);
+      }
+    }
+
+    if (guestEventsByPerson.isNotEmpty) {
+      final peopleById = {for (final p in allParticipants) p.id: p};
+      buf.writeln('');
+      buf.writeln(
+        isRo ? 'Participanți din alte grupe (pe cartela mea):' : 'Guest participants (on my card):',
+      );
+      for (final entry in guestEventsByPerson.entries) {
+        final person = peopleById[entry.key];
+        final pts = entry.value
+            .where((e) => e.pricingMode == LiftPricingMode.points)
+            .fold<int>(0, (s, e) => s + e.points);
+        groupTotalPts += pts;
+        final grp = person?.currentGroupName != null ? ' (${person!.currentGroupName})' : '';
+        buf.writeln(
+          '• ${person?.fullName ?? entry.key}$grp: $pts ${isRo ? 'pct' : 'pts'}',
+        );
+      }
+    }
+
+    buf.writeln('');
+    buf.writeln('Total: $groupTotalPts ${isRo ? 'pct' : 'pts'}');
+    return buf.toString().trimRight();
+  }
+
+  static String _formatRonSuffix(List<LiftEvent> ronLifts, bool isRo) {
+    if (ronLifts.isEmpty) return '';
+    final billed = ronLifts
+        .where((e) => !e.paidDirectlyByParticipant)
+        .fold<double>(0, (s, e) => s + e.directCostRon);
+    final direct = ronLifts
+        .where((e) => e.paidDirectlyByParticipant)
+        .fold<double>(0, (s, e) => s + e.directCostRon);
+    final parts = <String>[];
+    if (billed > 0) {
+      parts.add('+${billed.toStringAsFixed(0)} RON');
+    }
+    if (direct > 0) {
+      parts.add(
+        '${direct.toStringAsFixed(0)} RON ${isRo ? 'plătit direct' : 'paid directly'}',
+      );
+    }
+    return parts.isEmpty ? '' : ' (${parts.join(', ')})';
+  }
+}

@@ -1,0 +1,373 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/constants/poiana_constants.dart';
+import '../../domain/models/camp_models.dart';
+import '../../domain/models/lift_models.dart';
+import '../../domain/models/tracking_models.dart';
+import '../../domain/repositories/camp_repository.dart';
+
+const _kDemoStoreKey = 'pdf_points_mobile_demo_v2';
+
+const kDemoInstructorUser = AppUser(
+  uid: 'instr-alex',
+  role: UserRole.instructor,
+  firstName: 'Alex',
+  lastName: 'Munteanu',
+  email: 'alex.demo@pdf-camps.ro',
+  phone: '0744100200',
+);
+
+class LocalDemoAuthRepository implements AuthRepository {
+  AppUser? _user = kDemoInstructorUser;
+  final _ctrl = StreamController<AppUser?>.broadcast();
+
+  @override
+  AppUser? get currentUser => _user;
+
+  @override
+  Stream<AppUser?> watchCurrentUser() async* {
+    yield _user;
+    yield* _ctrl.stream;
+  }
+
+  @override
+  Future<AppUser> signInWithEmail({required String email, required String password}) async {
+    _user = kDemoInstructorUser.copyWith(email: email);
+    _ctrl.add(_user);
+    return _user!;
+  }
+
+  @override
+  Future<AppUser> registerInstructor({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) async {
+    _user = kDemoInstructorUser.copyWith(
+      firstName: firstName,
+      lastName: lastName,
+      email: email,
+    );
+    _ctrl.add(_user);
+    return _user!;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _user = null;
+    _ctrl.add(null);
+  }
+}
+
+/// Offline-first demo repository persisted in SharedPreferences for immediate phone/simulator testing.
+class LocalDemoCampRepository implements CampDataRepository {
+  @override
+  bool get isDemoMode => true;
+
+  Map<String, CampBundle> _bundles = {};
+  bool _loaded = false;
+  final _ctrl = StreamController<void>.broadcast();
+
+  Future<void> _ensureLoaded() async {
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kDemoStoreKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        _bundles = decoded.map((k, v) => MapEntry(k, _bundleFromJson(v as Map<String, dynamic>)));
+        return;
+      }
+    } catch (_) {
+      // Fall back to fresh seed
+    }
+    _bundles = _buildSeedBundles();
+    await _persist();
+  }
+
+  Future<void> _persist() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode(_bundles.map((k, v) => MapEntry(k, _bundleToJson(v))));
+      await prefs.setString(_kDemoStoreKey, encoded);
+    } catch (_) {
+      // Ignore in unit tests without platform channel
+    }
+    _ctrl.add(null);
+  }
+
+  @override
+  Stream<List<Camp>> watchEnrolledCamps(String userUid) async* {
+    await _ensureLoaded();
+    yield _bundles.values.map((b) => b.camp).toList();
+    await for (final _ in _ctrl.stream) {
+      yield _bundles.values.map((b) => b.camp).toList();
+    }
+  }
+
+  @override
+  Future<Camp?> joinCampByCode({required String joinCode, required AppUser user}) async {
+    await _ensureLoaded();
+    final code = joinCode.trim().toLowerCase();
+    for (final b in _bundles.values) {
+      if (b.camp.joinCode.toLowerCase() == code) {
+        return b.camp;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Stream<CampBundle?> watchCampBundle(String campId) async* {
+    await _ensureLoaded();
+    yield _bundles[campId];
+    await for (final _ in _ctrl.stream) {
+      yield _bundles[campId];
+    }
+  }
+
+  @override
+  Future<void> assignParticipantToGroup({
+    required String campId,
+    required String participantId,
+    required String groupId,
+    required String groupName,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final nextParticipants = b.participants.map((p) {
+      if (p.id != participantId) return p;
+      return p.copyWith(currentGroupId: groupId, currentGroupName: groupName);
+    }).toList();
+    _bundles[campId] = b.copyWith(participants: nextParticipants);
+    await _persist();
+  }
+
+  @override
+  Future<void> updateParticipantPhone({
+    required String campId,
+    required String participantId,
+    required String phone,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final nextParticipants = b.participants
+        .map((p) => p.id == participantId ? p.copyWith(phone: phone) : p)
+        .toList();
+    _bundles[campId] = b.copyWith(participants: nextParticipants);
+    await _persist();
+  }
+
+  @override
+  Future<void> addLiftEvents({
+    required String campId,
+    required List<LiftEvent> events,
+    required String actorName,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    _bundles[campId] = b.copyWith(liftEvents: [...events, ...b.liftEvents]);
+    await _persist();
+  }
+
+  @override
+  Future<void> softDeleteLiftEvent({
+    required String campId,
+    required String eventId,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final now = DateTime.now().toIso8601String();
+    final next = b.liftEvents
+        .map((e) => e.id == eventId ? e.copyWith(deleted: true, updatedAt: now) : e)
+        .toList();
+    _bundles[campId] = b.copyWith(liftEvents: next);
+    await _persist();
+  }
+
+  @override
+  Future<void> addAlert({required String campId, required CampAlert alert}) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    _bundles[campId] = b.copyWith(alerts: [alert, ...b.alerts]);
+    await _persist();
+  }
+
+  @override
+  Future<void> resolveAlert({required String campId, required String alertId}) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final now = DateTime.now().toIso8601String();
+    final next = b.alerts
+        .map((a) => a.id == alertId ? a.copyWith(status: 'resolved', resolvedAt: now) : a)
+        .toList();
+    _bundles[campId] = b.copyWith(alerts: next);
+    await _persist();
+  }
+
+  @override
+  Future<void> resetDemoData() async {
+    _bundles = _buildSeedBundles();
+    _loaded = true;
+    await _persist();
+  }
+
+  Map<String, dynamic> _bundleToJson(CampBundle b) => {
+        'camp': b.camp.toJson(),
+        'participants': b.participants.map((p) => p.toJson()).toList(),
+        'groups': b.groups.map((g) => g.toJson()).toList(),
+        'liftEvents': b.liftEvents.map((e) => e.toJson()).toList(),
+        'cards': b.cards.map((c) => c.toJson()).toList(),
+        'alerts': b.alerts.map((a) => a.toJson()).toList(),
+      };
+
+  CampBundle _bundleFromJson(Map<String, dynamic> j) => CampBundle(
+        camp: Camp.fromJson(j['camp'] as Map<String, dynamic>),
+        participants: (j['participants'] as List)
+            .map((e) => Participant.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        groups: (j['groups'] as List)
+            .map((e) => SkiGroup.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        liftEvents: (j['liftEvents'] as List)
+            .map((e) => LiftEvent.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        cards: (j['cards'] as List)
+            .map((e) => SkiCard.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        alerts: (j['alerts'] as List)
+            .map((e) => CampAlert.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+
+  Map<String, CampBundle> _buildSeedBundles() {
+    final now = DateTime.now().toIso8601String();
+    return {
+      'camp-adulti-2027': CampBundle(
+        camp: const Camp(
+          id: 'camp-adulti-2027',
+          name: 'Schi Adulți 1 — Poiana Brașov',
+          campCode: 'adulti1-2027',
+          joinCode: 'pdfiarna',
+          campType: CampType.adultSki,
+          pricingCategory: PricingCategory.adult,
+          skiDays: ['2027-01-14', '2027-01-15', '2027-01-16', '2027-01-17'],
+          lifts: kPoianaDefaultLifts,
+          instructorIds: ['instr-alex', 'instr-elena'],
+        ),
+        groups: [
+          SkiGroup(
+            id: 'grp-alex',
+            name: 'Alex',
+            instructorUid: 'instr-alex',
+            instructorName: 'Alex Munteanu',
+            discipline: 'ski',
+            createdAt: now,
+          ),
+          SkiGroup(
+            id: 'grp-elena',
+            name: 'Elena',
+            instructorUid: 'instr-elena',
+            instructorName: 'Elena Radu',
+            discipline: 'ski',
+            createdAt: now,
+          ),
+        ],
+        participants: const [
+          Participant(id: 'p-a1', sortOrder: 1, firstName: 'Andrei', lastName: 'Popescu', phone: '0722111222', currentGroupId: 'grp-alex', currentGroupName: 'Alex', deposit: 400),
+          Participant(id: 'p-a2', sortOrder: 2, firstName: 'Maria', lastName: 'Ionescu', phone: '0722333444', currentGroupId: 'grp-alex', currentGroupName: 'Alex', deposit: 300),
+          Participant(id: 'p-a3', sortOrder: 3, firstName: 'Radu', lastName: 'Dumitrescu', phone: '0722555666', currentGroupId: 'grp-elena', currentGroupName: 'Elena', deposit: 300),
+          Participant(id: 'p-a4', sortOrder: 4, firstName: 'Sofia', lastName: 'Marinescu', phone: '0722777888', pricingCategoryOverride: PricingCategory.child, currentGroupId: 'grp-elena', currentGroupName: 'Elena', deposit: 200),
+          Participant(id: 'instr-alex', sortOrder: 1001, firstName: 'Alex', lastName: 'Munteanu', phone: '0744100200', isInstructor: true, linkedUserId: 'instr-alex', currentGroupId: 'grp-alex', currentGroupName: 'Alex'),
+          Participant(id: 'instr-elena', sortOrder: 1002, firstName: 'Elena', lastName: 'Radu', phone: '0744300400', isInstructor: true, linkedUserId: 'instr-elena', currentGroupId: 'grp-elena', currentGroupName: 'Elena'),
+        ],
+        liftEvents: [
+          LiftEvent(id: 'ev-1', day: '2027-01-14', timestamp: '2027-01-14T09:30:00Z', personId: 'p-a1', recordedByUid: 'instr-alex', liftId: 'postavaru-express-c', liftName: 'Postăvarul Express (C)', liftType: LiftType.gondola, locationName: kPoianaBrasovLocation, points: 6, cardId: 'card-a1', cardType: PricingCategory.adult, createdAt: now),
+          LiftEvent(id: 'ev-2', day: '2027-01-14', timestamp: '2027-01-14T09:30:00Z', personId: 'p-a2', recordedByUid: 'instr-alex', liftId: 'postavaru-express-c', liftName: 'Postăvarul Express (C)', liftType: LiftType.gondola, locationName: kPoianaBrasovLocation, points: 6, cardId: 'card-a1', cardType: PricingCategory.adult, createdAt: now),
+          LiftEvent(id: 'ev-3', day: '2027-01-14', timestamp: '2027-01-14T09:30:00Z', personId: 'instr-alex', personIsInstructor: true, recordedByUid: 'instr-alex', liftId: 'postavaru-express-c', liftName: 'Postăvarul Express (C)', liftType: LiftType.gondola, locationName: kPoianaBrasovLocation, points: 6, cardId: 'card-a1', cardType: PricingCategory.adult, createdAt: now),
+        ],
+        cards: const [
+          SkiCard(id: 'card-a1', serialNumber: '1640-1', cardType: PricingCategory.adult, assignedInstructorUid: 'instr-alex', assignedInstructorName: 'Alex Munteanu', pointsBeforeCamp: 40, pointsLoadedInCamp: 240),
+          SkiCard(id: 'card-a2', serialNumber: '1639-3', cardType: PricingCategory.adult, assignedInstructorUid: 'instr-elena', assignedInstructorName: 'Elena Radu', pointsBeforeCamp: 0, pointsLoadedInCamp: 240),
+        ],
+        alerts: [
+          CampAlert(id: 'al-1', type: AlertType.meetup, createdByUid: 'instr-elena', createdByName: 'Elena Radu', message: 'Ne vedem la 13:00 la Cabana Postăvarul pentru prânz!', createdAt: now),
+        ],
+      ),
+      'camp-copii-2027': CampBundle(
+        camp: const Camp(
+          id: 'camp-copii-2027',
+          name: 'Copii 1 — Poiana Brașov (A + C)',
+          campCode: 'copii1-2027',
+          joinCode: 'pdfcopii',
+          campType: CampType.kids,
+          pricingCategory: PricingCategory.child,
+          skiDays: ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07'],
+          lifts: kPoianaDefaultLifts,
+          instructorIds: ['instr-alex'],
+        ),
+        groups: [
+          SkiGroup(id: 'grp-kids-alex', name: 'Alex (Copii)', instructorUid: 'instr-alex', instructorName: 'Alex Munteanu', createdAt: now),
+        ],
+        participants: const [
+          Participant(id: 'p-c1', sortOrder: 1, firstName: 'Luca', lastName: 'Stan', phone: '0733111222', currentGroupId: 'grp-kids-alex', currentGroupName: 'Alex (Copii)', deposit: 150),
+          Participant(id: 'p-c2', sortOrder: 2, firstName: 'Emma', lastName: 'Stan', phone: '0733111222', currentGroupId: 'grp-kids-alex', currentGroupName: 'Alex (Copii)', deposit: 200),
+          Participant(id: 'p-c3', sortOrder: 3, firstName: 'Teodor', lastName: 'Roșu', phone: '0733444555', currentGroupId: 'grp-other', currentGroupName: 'Florin', deposit: 150),
+          Participant(id: 'instr-alex', sortOrder: 1001, firstName: 'Alex', lastName: 'Munteanu', isInstructor: true, linkedUserId: 'instr-alex', currentGroupId: 'grp-kids-alex', currentGroupName: 'Alex (Copii)'),
+        ],
+        liftEvents: [
+          LiftEvent(id: 'evc-1', day: '2027-01-04', timestamp: '2027-01-04T10:00:00Z', personId: 'p-c1', recordedByUid: 'instr-alex', liftId: 'bradul-d', liftName: 'Bradul (D)', liftType: LiftType.skilift, locationName: kPoianaBrasovLocation, points: 24, cardId: 'card-kc1', cardType: PricingCategory.child, createdAt: now),
+          LiftEvent(id: 'evc-2', day: '2027-01-04', timestamp: '2027-01-04T10:00:00Z', personId: 'p-c2', recordedByUid: 'instr-alex', liftId: 'postavaru-express-c', liftName: 'Postăvarul Express (C)', liftType: LiftType.gondola, locationName: kPoianaBrasovLocation, points: 42, cardId: 'card-kc1', cardType: PricingCategory.child, createdAt: now),
+          LiftEvent(id: 'evc-3', day: '2027-01-04', timestamp: '2027-01-04T10:00:00Z', personId: 'instr-alex', personIsInstructor: true, recordedByUid: 'instr-alex', liftId: 'postavaru-express-c', liftName: 'Postăvarul Express (C)', liftType: LiftType.gondola, locationName: kPoianaBrasovLocation, points: 36, cardId: 'card-ka1', cardType: PricingCategory.adult, createdAt: now),
+        ],
+        cards: const [
+          SkiCard(id: 'card-ka1', serialNumber: '0403-5', cardType: PricingCategory.adult, assignedInstructorUid: 'instr-alex', assignedInstructorName: 'Alex Munteanu', pointsBeforeCamp: 0, pointsLoadedInCamp: 240),
+          SkiCard(id: 'card-kc1', serialNumber: '6090-8', cardType: PricingCategory.child, assignedInstructorUid: 'instr-alex', assignedInstructorName: 'Alex Munteanu', pointsBeforeCamp: 0, pointsLoadedInCamp: 80),
+        ],
+        alerts: const [],
+      ),
+      'camp-tura-2027': CampBundle(
+        camp: const Camp(
+          id: 'camp-tura-2027',
+          name: 'Ski de Tură — Postăvarul & Bucegi',
+          campCode: 'skitura-2027',
+          joinCode: 'pdftura',
+          campType: CampType.skiTouring,
+          pricingCategory: PricingCategory.adult,
+          locationMode: 'multi_location',
+          skiDays: ['2027-02-20', '2027-02-21', '2027-02-22'],
+          lifts: kPoianaDefaultLifts,
+          instructorIds: ['instr-alex'],
+        ),
+        groups: [
+          SkiGroup(id: 'grp-tour', name: 'Echipa Tură', instructorUid: 'instr-alex', instructorName: 'Alex Munteanu', createdAt: now),
+        ],
+        participants: const [
+          Participant(id: 'p-t1', sortOrder: 1, firstName: 'Cristian', lastName: 'Vasile', phone: '0755123456', currentGroupId: 'grp-tour', currentGroupName: 'Echipa Tură', deposit: 150),
+          Participant(id: 'p-t2', sortOrder: 2, firstName: 'Ioana', lastName: 'Neagu', phone: '0755654321', currentGroupId: 'grp-tour', currentGroupName: 'Echipa Tură', deposit: 150),
+          Participant(id: 'instr-alex', sortOrder: 1001, firstName: 'Alex', lastName: 'Munteanu', isInstructor: true, linkedUserId: 'instr-alex', currentGroupId: 'grp-tour', currentGroupName: 'Echipa Tură'),
+        ],
+        liftEvents: [
+          LiftEvent(id: 'evt-1', day: '2027-02-20', timestamp: '2027-02-20T09:00:00Z', personId: 'p-t1', recordedByUid: 'instr-alex', liftId: 'postavaru-express-c', liftName: 'Postăvarul Express (C)', liftType: LiftType.gondola, locationName: kPoianaBrasovLocation, points: 6, createdAt: now),
+          LiftEvent(id: 'evt-2', day: '2027-02-21', timestamp: '2027-02-21T08:45:00Z', personId: 'p-t1', recordedByUid: 'instr-alex', pricingMode: LiftPricingMode.directRon, liftId: 'sinaia-gondola', liftName: 'Telegondola Sinaia', liftType: LiftType.gondola, locationName: 'Sinaia', directCostRon: 85, paidDirectlyByParticipant: false, createdAt: now),
+          LiftEvent(id: 'evt-3', day: '2027-02-22', timestamp: '2027-02-22T09:15:00Z', personId: 'p-t1', recordedByUid: 'instr-alex', pricingMode: LiftPricingMode.directRon, liftId: 'balea-telecabina', liftName: 'Telecabina Bâlea Lac', liftType: LiftType.cableCar, locationName: 'Bâlea Lac', directCostRon: 120, paidDirectlyByParticipant: true, createdAt: now),
+        ],
+        cards: const [],
+        alerts: const [],
+      ),
+    };
+  }
+}

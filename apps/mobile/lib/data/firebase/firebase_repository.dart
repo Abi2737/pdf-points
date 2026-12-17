@@ -1,0 +1,361 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/constants/poiana_constants.dart';
+import '../../domain/models/camp_models.dart';
+import '../../domain/models/lift_models.dart';
+import '../../domain/models/tracking_models.dart';
+import '../../domain/repositories/camp_repository.dart';
+
+/// Normalizes Firestore Timestamp values to ISO-8601 strings before Freezed JSON parsing
+/// so domain models stay 100% Firebase-free (NAS/Docker portable).
+Map<String, dynamic> _normalizeDoc(String id, Map<String, dynamic> raw) {
+  final out = <String, dynamic>{'id': id};
+  raw.forEach((key, value) {
+    if (value is Timestamp) {
+      out[key] = value.toDate().toUtc().toIso8601String();
+    } else if (value is Map<String, dynamic>) {
+      out[key] = _normalizeMap(value);
+    } else {
+      out[key] = value;
+    }
+  });
+  return out;
+}
+
+Map<String, dynamic> _normalizeMap(Map<String, dynamic> raw) {
+  final out = <String, dynamic>{};
+  raw.forEach((key, value) {
+    if (value is Timestamp) {
+      out[key] = value.toDate().toUtc().toIso8601String();
+    } else if (value is Map<String, dynamic>) {
+      out[key] = _normalizeMap(value);
+    } else {
+      out[key] = value;
+    }
+  });
+  return out;
+}
+
+class FirebaseAuthRepository implements AuthRepository {
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _db;
+  AppUser? _cached;
+
+  FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFirestore? db})
+      : _auth = auth ?? FirebaseAuth.instance,
+        _db = db ?? FirebaseFirestore.instance;
+
+  @override
+  AppUser? get currentUser => _cached;
+
+  @override
+  Stream<AppUser?> watchCurrentUser() {
+    return _auth.authStateChanges().asyncMap((fbUser) async {
+      if (fbUser == null) {
+        _cached = null;
+        return null;
+      }
+      final snap = await _db.collection('users').doc(fbUser.uid).get();
+      if (snap.exists && snap.data() != null) {
+        final data = _normalizeMap(snap.data()!);
+        data['uid'] = fbUser.uid;
+        _cached = AppUser.fromJson(data);
+        return _cached;
+      }
+      _cached = AppUser(
+        uid: fbUser.uid,
+        role: UserRole.instructor,
+        firstName: fbUser.displayName ?? fbUser.email?.split('@').first ?? 'Instructor',
+        lastName: '',
+        email: fbUser.email ?? '',
+      );
+      return _cached;
+    });
+  }
+
+  @override
+  Future<AppUser> signInWithEmail({required String email, required String password}) async {
+    final cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+    final uid = cred.user!.uid;
+    final snap = await _db.collection('users').doc(uid).get();
+    if (snap.exists && snap.data() != null) {
+      final data = _normalizeMap(snap.data()!);
+      data['uid'] = uid;
+      _cached = AppUser.fromJson(data);
+      return _cached!;
+    }
+    _cached = AppUser(
+      uid: uid,
+      role: UserRole.instructor,
+      firstName: email.split('@').first,
+      lastName: '',
+      email: email.trim(),
+    );
+    return _cached!;
+  }
+
+  @override
+  Future<AppUser> registerInstructor({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) async {
+    final cred = await _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = AppUser(
+      uid: cred.user!.uid,
+      role: UserRole.instructor,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.trim(),
+    );
+    await _db.collection('users').doc(user.uid).set(user.toJson());
+    _cached = user;
+    return user;
+  }
+
+  @override
+  Future<void> signOut() async {
+    await _auth.signOut();
+    _cached = null;
+  }
+}
+
+/// Offline-first Firestore implementation of CampDataRepository.
+class FirebaseCampRepository implements CampDataRepository {
+  final FirebaseFirestore _db;
+  static const _uuid = Uuid();
+
+  FirebaseCampRepository({FirebaseFirestore? db})
+      : _db = db ?? FirebaseFirestore.instance;
+
+  @override
+  bool get isDemoMode => false;
+
+  @override
+  Stream<List<Camp>> watchEnrolledCamps(String userUid) {
+    return _db
+        .collection('camps')
+        .where('instructorIds', arrayContains: userUid)
+        .snapshots()
+        .map((snap) => snap.docs.map((d) {
+              final camp = Camp.fromJson(_normalizeDoc(d.id, d.data()));
+              return camp.lifts.isEmpty ? camp.copyWith(lifts: kPoianaDefaultLifts) : camp;
+            }).toList());
+  }
+
+  @override
+  Future<Camp?> joinCampByCode({required String joinCode, required AppUser user}) async {
+    final snap = await _db
+        .collection('camps')
+        .where('joinCode', isEqualTo: joinCode.trim())
+        .limit(1)
+        .get();
+    if (snap.docs.isEmpty) return null;
+    final doc = snap.docs.first;
+    await doc.reference.update({
+      'instructorIds': FieldValue.arrayUnion([user.uid]),
+    });
+    final camp = Camp.fromJson(_normalizeDoc(doc.id, doc.data()));
+    return camp.lifts.isEmpty ? camp.copyWith(lifts: kPoianaDefaultLifts) : camp;
+  }
+
+  @override
+  Stream<CampBundle?> watchCampBundle(String campId) {
+    final campRef = _db.collection('camps').doc(campId);
+    final ctrl = StreamController<CampBundle?>();
+
+    Camp? camp;
+    List<Participant> participants = const [];
+    List<SkiGroup> groups = const [];
+    List<LiftEvent> lifts = const [];
+    List<SkiCard> cards = const [];
+    List<CampAlert> alerts = const [];
+
+    void emit() {
+      if (camp == null || ctrl.isClosed) return;
+      ctrl.add(CampBundle(
+        camp: camp!,
+        participants: participants,
+        groups: groups,
+        liftEvents: lifts,
+        cards: cards,
+        alerts: alerts,
+      ));
+    }
+
+    final subs = <StreamSubscription<dynamic>>[
+      campRef.snapshots().listen((snap) {
+        if (!snap.exists || snap.data() == null) {
+          ctrl.add(null);
+          return;
+        }
+        final parsed = Camp.fromJson(_normalizeDoc(snap.id, snap.data()!));
+        camp = parsed.lifts.isEmpty ? parsed.copyWith(lifts: kPoianaDefaultLifts) : parsed;
+        emit();
+      }),
+      campRef.collection('participants').snapshots().listen((snap) {
+        participants = snap.docs
+            .map((d) => Participant.fromJson(_normalizeDoc(d.id, d.data())))
+            .toList()
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+        emit();
+      }),
+      campRef.collection('groups').snapshots().listen((snap) {
+        groups = snap.docs
+            .map((d) => SkiGroup.fromJson(_normalizeDoc(d.id, d.data())))
+            .toList();
+        emit();
+      }),
+      campRef.collection('liftEvents').snapshots().listen((snap) {
+        lifts = snap.docs
+            .map((d) => LiftEvent.fromJson(_normalizeDoc(d.id, d.data())))
+            .toList()
+          ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+        emit();
+      }),
+      campRef.collection('cards').snapshots().listen((snap) {
+        cards = snap.docs
+            .map((d) => SkiCard.fromJson(_normalizeDoc(d.id, d.data())))
+            .toList();
+        emit();
+      }),
+      campRef.collection('alerts').snapshots().listen((snap) {
+        alerts = snap.docs
+            .map((d) => CampAlert.fromJson(_normalizeDoc(d.id, d.data())))
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        emit();
+      }),
+    ];
+
+    ctrl.onCancel = () async {
+      for (final s in subs) {
+        await s.cancel();
+      }
+      await ctrl.close();
+    };
+
+    return ctrl.stream;
+  }
+
+  @override
+  Future<void> assignParticipantToGroup({
+    required String campId,
+    required String participantId,
+    required String groupId,
+    required String groupName,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('participants')
+        .doc(participantId)
+        .update({
+      'currentGroupId': groupId,
+      'currentGroupName': groupName,
+    });
+  }
+
+  @override
+  Future<void> updateParticipantPhone({
+    required String campId,
+    required String participantId,
+    required String phone,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('participants')
+        .doc(participantId)
+        .update({'phone': phone});
+  }
+
+  @override
+  Future<void> addLiftEvents({
+    required String campId,
+    required List<LiftEvent> events,
+    required String actorName,
+  }) async {
+    final batch = _db.batch();
+    final campRef = _db.collection('camps').doc(campId);
+    for (final ev in events) {
+      batch.set(campRef.collection('liftEvents').doc(ev.id), ev.toJson());
+    }
+    final logId = 'aud-${_uuid.v4().substring(0, 8)}';
+    batch.set(campRef.collection('auditLogs').doc(logId), {
+      'id': logId,
+      'actorUid': events.isNotEmpty ? events.first.recordedByUid : 'instructor',
+      'actorName': actorName,
+      'actorRole': 'instructor',
+      'action': 'LIFTS_ADDED',
+      'entityType': 'liftEvent',
+      'entityId': events.isNotEmpty ? events.first.id : 'batch',
+      'after': {'count': events.length, 'lift': events.isNotEmpty ? events.first.liftName : null},
+      'timestamp': DateTime.now().toUtc().toIso8601String(),
+    });
+    await batch.commit();
+  }
+
+  @override
+  Future<void> softDeleteLiftEvent({
+    required String campId,
+    required String eventId,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    final campRef = _db.collection('camps').doc(campId);
+    final now = DateTime.now().toUtc().toIso8601String();
+    await campRef.collection('liftEvents').doc(eventId).update({
+      'deleted': true,
+      'updatedAt': now,
+      'updatedByUid': actorUid,
+    });
+    final logId = 'aud-${_uuid.v4().substring(0, 8)}';
+    await campRef.collection('auditLogs').doc(logId).set({
+      'id': logId,
+      'actorUid': actorUid,
+      'actorName': actorName,
+      'actorRole': 'instructor',
+      'action': 'LIFT_DELETED',
+      'entityType': 'liftEvent',
+      'entityId': eventId,
+      'timestamp': now,
+    });
+  }
+
+  @override
+  Future<void> addAlert({required String campId, required CampAlert alert}) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('alerts')
+        .doc(alert.id)
+        .set(alert.toJson());
+  }
+
+  @override
+  Future<void> resolveAlert({required String campId, required String alertId}) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('alerts')
+        .doc(alertId)
+        .update({
+      'status': 'resolved',
+      'resolvedAt': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  @override
+  Future<void> resetDemoData() async {
+    // No-op in Firebase mode
+  }
+}
