@@ -151,6 +151,15 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
+      // Dynamic lift point overrides (e.g. weekday/weather tariff changes during the camp)
+      match /liftOverrides/{liftId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create, update: if isAdmin() || (
+          isEnrolledInstructor(campId) && isCampEditable(campId)
+        );
+        allow delete: if isAdmin();
+      }
+
       // GPX tracks
       match /gpxTracks/{trackId} {
         allow read: if isAdmin() || isEnrolledInstructor(campId);

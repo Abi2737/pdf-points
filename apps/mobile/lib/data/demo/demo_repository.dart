@@ -299,6 +299,24 @@ class LocalDemoCampRepository implements CampDataRepository {
   }
 
   @override
+  Future<void> updateLiftDefaultPoints({
+    required String campId,
+    required String liftId,
+    required int newPoints,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final nextLifts = b.camp.lifts
+        .map((l) => l.id == liftId ? l.copyWith(defaultPoints: newPoints) : l)
+        .toList();
+    _bundles[campId] = b.copyWith(camp: b.camp.copyWith(lifts: nextLifts));
+    await _persist();
+  }
+
+  @override
   Future<void> resetDemoData() async {
     _bundles = _buildSeedBundles();
     _loaded = true;

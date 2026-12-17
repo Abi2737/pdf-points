@@ -120,5 +120,14 @@ abstract class CampDataRepository {
     required String alertId,
   });
 
+  /// Updates a lift's default point value for the camp (e.g. weekday/conditions tariff change).
+  Future<void> updateLiftDefaultPoints({
+    required String campId,
+    required String liftId,
+    required int newPoints,
+    required String actorUid,
+    required String actorName,
+  });
+
   Future<void> resetDemoData();
 }

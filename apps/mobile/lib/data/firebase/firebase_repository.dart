@@ -179,11 +179,16 @@ class FirebaseCampRepository implements CampDataRepository {
     List<SkiCard> cards = const [];
     List<CampAlert> alerts = const [];
     List<GroupTransferNotice> transferNotices = const [];
+    Map<String, int> liftPointOverrides = const {};
 
     void emit() {
       if (camp == null || ctrl.isClosed) return;
+      final effectiveLifts = camp!.lifts.map((l) {
+        final ov = liftPointOverrides[l.id];
+        return ov != null ? l.copyWith(defaultPoints: ov) : l;
+      }).toList();
       ctrl.add(CampBundle(
-        camp: camp!,
+        camp: camp!.copyWith(lifts: effectiveLifts),
         participants: participants,
         groups: groups,
         liftEvents: lifts,
@@ -241,6 +246,17 @@ class FirebaseCampRepository implements CampDataRepository {
             .map((d) => GroupTransferNotice.fromJson(_normalizeDoc(d.id, d.data())))
             .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        emit();
+      }),
+      campRef.collection('liftOverrides').snapshots().listen((snap) {
+        final next = <String, int>{};
+        for (final d in snap.docs) {
+          final pts = d.data()['defaultPoints'];
+          if (pts is num && pts.toInt() > 0) {
+            next[d.id] = pts.toInt();
+          }
+        }
+        liftPointOverrides = next;
         emit();
       }),
     ];
@@ -437,6 +453,28 @@ class FirebaseCampRepository implements CampDataRepository {
         .update({
       'status': 'resolved',
       'resolvedAt': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  @override
+  Future<void> updateLiftDefaultPoints({
+    required String campId,
+    required String liftId,
+    required int newPoints,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('liftOverrides')
+        .doc(liftId)
+        .set({
+      'liftId': liftId,
+      'defaultPoints': newPoints,
+      'updatedByUid': actorUid,
+      'updatedByName': actorName,
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
     });
   }
 

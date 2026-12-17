@@ -99,6 +99,9 @@ class SelectCampScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+        ),
         title: Text(s.selectCamp),
         actions: [
           IconButton(
@@ -119,10 +122,10 @@ class SelectCampScreen extends ConsumerWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: AppTheme.sprucePrimary.withValues(alpha: 0.12),
+              color: AppTheme.glacialSky.withValues(alpha: 0.12),
               child: Row(
                 children: [
-                  const Icon(Icons.offline_bolt, size: 18, color: AppTheme.sprucePrimary),
+                  const Icon(Icons.offline_bolt, size: 18, color: AppTheme.glacialSky),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -131,8 +134,8 @@ class SelectCampScreen extends ConsumerWidget {
                           : '${s.demoBanner} · Instructor: ${user?.fullName ?? 'Alex'} · Codes: pdfiarna, pdfcopii, pdftura',
                       style: const TextStyle(
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.sprucePrimary,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.glacialSky,
                       ),
                     ),
                   ),
@@ -181,6 +184,7 @@ class SelectCampScreen extends ConsumerWidget {
                   itemBuilder: (context, idx) {
                     final camp = camps[idx];
                     final cover = kCampCoverImages[camp.campType];
+                    final typeColor = AppTheme.colorForCampType(camp.campType);
                     return Card(
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -194,7 +198,7 @@ class SelectCampScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             SizedBox(
-                              height: 118,
+                              height: 124,
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
@@ -203,19 +207,19 @@ class SelectCampScreen extends ConsumerWidget {
                                       cover,
                                       fit: BoxFit.cover,
                                       errorBuilder: (_, __, ___) => Container(
-                                        color: AppTheme.sprucePrimary,
+                                        color: typeColor,
                                       ),
                                     )
                                   else
-                                    Container(color: AppTheme.sprucePrimary),
+                                    Container(color: typeColor),
                                   Container(
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
                                         colors: [
-                                          Colors.black.withValues(alpha: 0.15),
-                                          Colors.black.withValues(alpha: 0.72),
+                                          Colors.black.withValues(alpha: 0.12),
+                                          Colors.black.withValues(alpha: 0.74),
                                         ],
                                       ),
                                     ),
@@ -226,18 +230,18 @@ class SelectCampScreen extends ConsumerWidget {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
-                                        vertical: 4,
+                                        vertical: 5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.92),
+                                        color: typeColor,
                                         borderRadius: BorderRadius.circular(20),
                                       ),
                                       child: Text(
                                         _campTypeLabel(camp, s.isRo),
                                         style: const TextStyle(
                                           fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppTheme.sprucePrimary,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
                                         ),
                                       ),
                                     ),

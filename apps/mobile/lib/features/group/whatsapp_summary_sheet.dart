@@ -2,32 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/providers/app_providers.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_modal.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/repositories/camp_repository.dart';
 
-class WhatsAppSummarySheet extends ConsumerWidget {
-  final CampBundle bundle;
-  final String day;
-  final Participant instructor;
-  final List<Participant> groupStudents;
-
-  const WhatsAppSummarySheet({
-    super.key,
-    required this.bundle,
-    required this.day,
-    required this.instructor,
-    required this.groupStudents,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(stringsProvider);
-    final lang = ref.watch(appLangProvider);
-    final theme = Theme.of(context);
-
+class WhatsAppSummarySheet {
+  static Future<void> show({
+    required BuildContext context,
+    required WidgetRef ref,
+    required CampBundle bundle,
+    required String day,
+    required Participant instructor,
+    required List<Participant> groupStudents,
+  }) {
+    final s = ref.read(stringsProvider);
+    final lang = ref.read(appLangProvider);
     final reportText = CampLogic.formatWhatsAppDailyReport(
       camp: bundle.camp,
       day: day,
@@ -38,75 +32,55 @@ class WhatsAppSummarySheet extends ConsumerWidget {
       lang: lang,
     );
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const Icon(Icons.share_rounded),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${s.whatsappReport} · $day',
-                    style: theme.textTheme.titleMedium?.copyWith(
+    return WoltModalSheet.show<void>(
+      context: context,
+      useRootNavigator: true,
+      modalTypeBuilder: appModalTypeBuilder,
+      onModalDismissedWithBarrierTap: () {
+        Navigator.of(context, rootNavigator: true).pop();
+      },
+      pageListBuilder: (modalContext) => [
+        WoltModalSheetPage(
+          isTopBarLayerAlwaysVisible: true,
+          hasSabGradient: true,
+          topBarTitle: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                s.whatsappReport,
+                style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 320),
-              child: SingleChildScrollView(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                  ),
-                  child: SelectableText(
-                    reportText,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 13.5,
-                      height: 1.45,
-                    ),
-                  ),
+              ),
+              Text(
+                day,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.emerald,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
+            ],
+          ),
+          trailingNavBarWidget: IconButton(
+            padding: const EdgeInsets.all(14),
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(modalContext).pop(),
+          ),
+          stickyActionBar: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: reportText));
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(s.copied)),
+                      if (modalContext.mounted) {
+                        ScaffoldMessenger.of(modalContext).showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            content: Text(s.copied),
+                          ),
                         );
                       }
                     },
@@ -117,6 +91,10 @@ class WhatsAppSummarySheet extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.emerald,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () async {
                       await Share.share(reportText);
                     },
@@ -126,9 +104,31 @@ class WhatsAppSummarySheet extends ConsumerWidget {
                 ),
               ],
             ),
-          ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.emerald.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppTheme.emerald.withValues(alpha: 0.25),
+                ),
+              ),
+              child: SelectableText(
+                reportText,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 13.5,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
