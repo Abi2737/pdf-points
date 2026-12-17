@@ -9,6 +9,7 @@ class CampBundle {
   final List<LiftEvent> liftEvents;
   final List<SkiCard> cards;
   final List<CampAlert> alerts;
+  final List<GroupTransferNotice> transferNotices;
 
   const CampBundle({
     required this.camp,
@@ -17,6 +18,7 @@ class CampBundle {
     required this.liftEvents,
     required this.cards,
     required this.alerts,
+    this.transferNotices = const [],
   });
 
   CampBundle copyWith({
@@ -26,6 +28,7 @@ class CampBundle {
     List<LiftEvent>? liftEvents,
     List<SkiCard>? cards,
     List<CampAlert>? alerts,
+    List<GroupTransferNotice>? transferNotices,
   }) {
     return CampBundle(
       camp: camp ?? this.camp,
@@ -34,6 +37,7 @@ class CampBundle {
       liftEvents: liftEvents ?? this.liftEvents,
       cards: cards ?? this.cards,
       alerts: alerts ?? this.alerts,
+      transferNotices: transferNotices ?? this.transferNotices,
     );
   }
 }
@@ -61,11 +65,30 @@ abstract class CampDataRepository {
 
   Stream<CampBundle?> watchCampBundle(String campId);
 
+  /// Moves a participant into [groupId] / [groupName]. If the participant belonged
+  /// to another instructor's group, records a [GroupTransferNotice] for the previous instructor.
   Future<void> assignParticipantToGroup({
     required String campId,
     required String participantId,
     required String groupId,
     required String groupName,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Removes a participant from their current group (marks them Unassigned so another
+  /// instructor can pick them up, even when offline).
+  Future<void> removeParticipantFromGroup({
+    required String campId,
+    required String participantId,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Marks an in-app group transfer notification as acknowledged ("Am înțeles").
+  Future<void> acknowledgeTransferNotice({
+    required String campId,
+    required String noticeId,
   });
 
   Future<void> updateParticipantPhone({

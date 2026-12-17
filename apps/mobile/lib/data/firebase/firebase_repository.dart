@@ -178,6 +178,7 @@ class FirebaseCampRepository implements CampDataRepository {
     List<LiftEvent> lifts = const [];
     List<SkiCard> cards = const [];
     List<CampAlert> alerts = const [];
+    List<GroupTransferNotice> transferNotices = const [];
 
     void emit() {
       if (camp == null || ctrl.isClosed) return;
@@ -188,6 +189,7 @@ class FirebaseCampRepository implements CampDataRepository {
         liftEvents: lifts,
         cards: cards,
         alerts: alerts,
+        transferNotices: transferNotices,
       ));
     }
 
@@ -234,6 +236,13 @@ class FirebaseCampRepository implements CampDataRepository {
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         emit();
       }),
+      campRef.collection('groupTransfers').snapshots().listen((snap) {
+        transferNotices = snap.docs
+            .map((d) => GroupTransferNotice.fromJson(_normalizeDoc(d.id, d.data())))
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        emit();
+      }),
     ];
 
     ctrl.onCancel = () async {
@@ -252,6 +261,67 @@ class FirebaseCampRepository implements CampDataRepository {
     required String participantId,
     required String groupId,
     required String groupName,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    final campRef = _db.collection('camps').doc(campId);
+    final participantRef = campRef.collection('participants').doc(participantId);
+    final now = DateTime.now().toUtc().toIso8601String();
+
+    String? oldGroupId;
+    String? oldGroupName;
+    String? oldInstructorUid;
+    String participantName = participantId;
+
+    try {
+      final pSnap = await participantRef.get();
+      if (pSnap.exists && pSnap.data() != null) {
+        final p = Participant.fromJson(_normalizeDoc(pSnap.id, pSnap.data()!));
+        oldGroupId = p.currentGroupId;
+        oldGroupName = p.currentGroupName;
+        participantName = p.fullName;
+        if (oldGroupId != null && oldGroupId != groupId) {
+          final gSnap = await campRef.collection('groups').doc(oldGroupId).get();
+          if (gSnap.exists && gSnap.data() != null) {
+            oldInstructorUid = gSnap.data()!['instructorUid'] as String?;
+          }
+        }
+      }
+    } catch (_) {}
+
+    final batch = _db.batch();
+    batch.update(participantRef, {
+      'currentGroupId': groupId,
+      'currentGroupName': groupName,
+    });
+
+    if (oldGroupId != null && oldGroupId != groupId) {
+      final noticeId = 'tr-${_uuid.v4().substring(0, 8)}';
+      final notice = GroupTransferNotice(
+        id: noticeId,
+        participantId: participantId,
+        participantName: participantName,
+        fromGroupId: oldGroupId,
+        fromGroupName: oldGroupName,
+        fromInstructorUid: oldInstructorUid,
+        toGroupId: groupId,
+        toGroupName: groupName,
+        movedByUid: actorUid,
+        movedByName: actorName,
+        createdAt: now,
+      );
+      batch.set(campRef.collection('groupTransfers').doc(noticeId), notice.toJson());
+    }
+
+    await batch.commit();
+  }
+
+  @override
+  Future<void> removeParticipantFromGroup({
+    required String campId,
+    required String participantId,
+    required String actorUid,
+    required String actorName,
   }) async {
     await _db
         .collection('camps')
@@ -259,8 +329,24 @@ class FirebaseCampRepository implements CampDataRepository {
         .collection('participants')
         .doc(participantId)
         .update({
-      'currentGroupId': groupId,
-      'currentGroupName': groupName,
+      'currentGroupId': null,
+      'currentGroupName': null,
+    });
+  }
+
+  @override
+  Future<void> acknowledgeTransferNotice({
+    required String campId,
+    required String noticeId,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('groupTransfers')
+        .doc(noticeId)
+        .update({
+      'acknowledged': true,
+      'acknowledgedAt': DateTime.now().toUtc().toIso8601String(),
     });
   }
 

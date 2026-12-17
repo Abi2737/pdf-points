@@ -7,26 +7,26 @@ part of 'camp_models.dart';
 // **************************************************************************
 
 _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
-      uid: json['uid'] as String,
-      role: $enumDecode(_$UserRoleEnumMap, json['role']),
-      firstName: json['firstName'] as String,
-      lastName: json['lastName'] as String,
-      email: json['email'] as String,
-      phone: json['phone'] as String?,
-      preferredLanguage: json['preferredLanguage'] as String? ?? 'ro',
-      active: json['active'] as bool? ?? true,
-    );
+  uid: json['uid'] as String,
+  role: $enumDecode(_$UserRoleEnumMap, json['role']),
+  firstName: json['firstName'] as String,
+  lastName: json['lastName'] as String,
+  email: json['email'] as String,
+  phone: json['phone'] as String?,
+  preferredLanguage: json['preferredLanguage'] as String? ?? 'ro',
+  active: json['active'] as bool? ?? true,
+);
 
 Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
-      'uid': instance.uid,
-      'role': _$UserRoleEnumMap[instance.role]!,
-      'firstName': instance.firstName,
-      'lastName': instance.lastName,
-      'email': instance.email,
-      'phone': instance.phone,
-      'preferredLanguage': instance.preferredLanguage,
-      'active': instance.active,
-    };
+  'uid': instance.uid,
+  'role': _$UserRoleEnumMap[instance.role]!,
+  'firstName': instance.firstName,
+  'lastName': instance.lastName,
+  'email': instance.email,
+  'phone': instance.phone,
+  'preferredLanguage': instance.preferredLanguage,
+  'active': instance.active,
+};
 
 const _$UserRoleEnumMap = {
   UserRole.admin: 'admin',
@@ -94,48 +94,50 @@ Map<String, dynamic> _$CampPricingConfigToJson(_CampPricingConfig instance) =>
     };
 
 _Camp _$CampFromJson(Map<String, dynamic> json) => _Camp(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      campCode: json['campCode'] as String,
-      joinCode: json['joinCode'] as String,
-      campType: $enumDecode(_$CampTypeEnumMap, json['campType']),
-      pricingCategory: $enumDecodeNullable(
-              _$PricingCategoryEnumMap, json['pricingCategory']) ??
-          PricingCategory.adult,
-      locationMode: json['locationMode'] as String? ?? 'poiana_brasov',
-      skiDays: (json['skiDays'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const <String>[],
-      status: $enumDecodeNullable(_$CampStatusEnumMap, json['status']) ??
-          CampStatus.active,
-      pricing: json['pricing'] == null
-          ? const CampPricingConfig()
-          : CampPricingConfig.fromJson(json['pricing'] as Map<String, dynamic>),
-      lifts: (json['lifts'] as List<dynamic>?)
-              ?.map((e) => LiftDefinition.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const <LiftDefinition>[],
-      instructorIds: (json['instructorIds'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const <String>[],
-    );
+  id: json['id'] as String,
+  name: json['name'] as String,
+  campCode: json['campCode'] as String,
+  joinCode: json['joinCode'] as String,
+  campType: $enumDecode(_$CampTypeEnumMap, json['campType']),
+  pricingCategory:
+      $enumDecodeNullable(_$PricingCategoryEnumMap, json['pricingCategory']) ??
+      PricingCategory.adult,
+  locationMode: json['locationMode'] as String? ?? 'poiana_brasov',
+  skiDays:
+      (json['skiDays'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const <String>[],
+  status:
+      $enumDecodeNullable(_$CampStatusEnumMap, json['status']) ??
+      CampStatus.active,
+  pricing: json['pricing'] == null
+      ? const CampPricingConfig()
+      : CampPricingConfig.fromJson(json['pricing'] as Map<String, dynamic>),
+  lifts:
+      (json['lifts'] as List<dynamic>?)
+          ?.map((e) => LiftDefinition.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <LiftDefinition>[],
+  instructorIds:
+      (json['instructorIds'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+);
 
 Map<String, dynamic> _$CampToJson(_Camp instance) => <String, dynamic>{
-      'id': instance.id,
-      'name': instance.name,
-      'campCode': instance.campCode,
-      'joinCode': instance.joinCode,
-      'campType': _$CampTypeEnumMap[instance.campType]!,
-      'pricingCategory': _$PricingCategoryEnumMap[instance.pricingCategory]!,
-      'locationMode': instance.locationMode,
-      'skiDays': instance.skiDays,
-      'status': _$CampStatusEnumMap[instance.status]!,
-      'pricing': instance.pricing,
-      'lifts': instance.lifts,
-      'instructorIds': instance.instructorIds,
-    };
+  'id': instance.id,
+  'name': instance.name,
+  'campCode': instance.campCode,
+  'joinCode': instance.joinCode,
+  'campType': _$CampTypeEnumMap[instance.campType]!,
+  'pricingCategory': _$PricingCategoryEnumMap[instance.pricingCategory]!,
+  'locationMode': instance.locationMode,
+  'skiDays': instance.skiDays,
+  'status': _$CampStatusEnumMap[instance.status]!,
+  'pricing': instance.pricing,
+  'lifts': instance.lifts,
+  'instructorIds': instance.instructorIds,
+};
 
 const _$CampTypeEnumMap = {
   CampType.adultSki: 'adult_ski',
@@ -159,22 +161,24 @@ const _$CampStatusEnumMap = {
 };
 
 _Participant _$ParticipantFromJson(Map<String, dynamic> json) => _Participant(
-      id: json['id'] as String,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-      firstName: json['firstName'] as String,
-      lastName: json['lastName'] as String,
-      phone: json['phone'] as String?,
-      email: json['email'] as String?,
-      pricingCategoryOverride: $enumDecodeNullable(
-          _$PricingCategoryEnumMap, json['pricingCategoryOverride']),
-      currentGroupId: json['currentGroupId'] as String?,
-      currentGroupName: json['currentGroupName'] as String?,
-      isInstructor: json['isInstructor'] as bool? ?? false,
-      linkedUserId: json['linkedUserId'] as String?,
-      deposit: (json['deposit'] as num?)?.toDouble() ?? 0,
-      settlementStatus: json['settlementStatus'] as String? ?? 'unsettled',
-      comment: json['comment'] as String?,
-    );
+  id: json['id'] as String,
+  sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+  firstName: json['firstName'] as String,
+  lastName: json['lastName'] as String,
+  phone: json['phone'] as String?,
+  email: json['email'] as String?,
+  pricingCategoryOverride: $enumDecodeNullable(
+    _$PricingCategoryEnumMap,
+    json['pricingCategoryOverride'],
+  ),
+  currentGroupId: json['currentGroupId'] as String?,
+  currentGroupName: json['currentGroupName'] as String?,
+  isInstructor: json['isInstructor'] as bool? ?? false,
+  linkedUserId: json['linkedUserId'] as String?,
+  deposit: (json['deposit'] as num?)?.toDouble() ?? 0,
+  settlementStatus: json['settlementStatus'] as String? ?? 'unsettled',
+  comment: json['comment'] as String?,
+);
 
 Map<String, dynamic> _$ParticipantToJson(_Participant instance) =>
     <String, dynamic>{
@@ -196,21 +200,21 @@ Map<String, dynamic> _$ParticipantToJson(_Participant instance) =>
     };
 
 _SkiGroup _$SkiGroupFromJson(Map<String, dynamic> json) => _SkiGroup(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      instructorUid: json['instructorUid'] as String,
-      instructorName: json['instructorName'] as String,
-      discipline: json['discipline'] as String?,
-      colorHex: json['colorHex'] as String?,
-      createdAt: json['createdAt'] as String,
-    );
+  id: json['id'] as String,
+  name: json['name'] as String,
+  instructorUid: json['instructorUid'] as String,
+  instructorName: json['instructorName'] as String,
+  discipline: json['discipline'] as String?,
+  colorHex: json['colorHex'] as String?,
+  createdAt: json['createdAt'] as String,
+);
 
 Map<String, dynamic> _$SkiGroupToJson(_SkiGroup instance) => <String, dynamic>{
-      'id': instance.id,
-      'name': instance.name,
-      'instructorUid': instance.instructorUid,
-      'instructorName': instance.instructorName,
-      'discipline': instance.discipline,
-      'colorHex': instance.colorHex,
-      'createdAt': instance.createdAt,
-    };
+  'id': instance.id,
+  'name': instance.name,
+  'instructorUid': instance.instructorUid,
+  'instructorName': instance.instructorName,
+  'discipline': instance.discipline,
+  'colorHex': instance.colorHex,
+  'createdAt': instance.createdAt,
+};

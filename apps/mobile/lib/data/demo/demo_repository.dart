@@ -137,15 +137,95 @@ class LocalDemoCampRepository implements CampDataRepository {
     required String participantId,
     required String groupId,
     required String groupName,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+
+    Participant? moving;
+    for (final p in b.participants) {
+      if (p.id == participantId) {
+        moving = p;
+        break;
+      }
+    }
+
+    final nextNotices = List<GroupTransferNotice>.from(b.transferNotices);
+    if (moving != null &&
+        moving.currentGroupId != null &&
+        moving.currentGroupId != groupId) {
+      String? fromInstructorUid;
+      for (final g in b.groups) {
+        if (g.id == moving.currentGroupId) {
+          fromInstructorUid = g.instructorUid;
+          break;
+        }
+      }
+      final now = DateTime.now().toUtc().toIso8601String();
+      nextNotices.insert(
+        0,
+        GroupTransferNotice(
+          id: 'tr-${DateTime.now().microsecondsSinceEpoch}',
+          participantId: moving.id,
+          participantName: moving.fullName,
+          fromGroupId: moving.currentGroupId,
+          fromGroupName: moving.currentGroupName,
+          fromInstructorUid: fromInstructorUid,
+          toGroupId: groupId,
+          toGroupName: groupName,
+          movedByUid: actorUid,
+          movedByName: actorName,
+          createdAt: now,
+        ),
+      );
+    }
+
+    final nextParticipants = b.participants.map((p) {
+      if (p.id != participantId) return p;
+      return p.copyWith(currentGroupId: groupId, currentGroupName: groupName);
+    }).toList();
+    _bundles[campId] = b.copyWith(
+      participants: nextParticipants,
+      transferNotices: nextNotices,
+    );
+    await _persist();
+  }
+
+  @override
+  Future<void> removeParticipantFromGroup({
+    required String campId,
+    required String participantId,
+    required String actorUid,
+    required String actorName,
   }) async {
     await _ensureLoaded();
     final b = _bundles[campId];
     if (b == null) return;
     final nextParticipants = b.participants.map((p) {
       if (p.id != participantId) return p;
-      return p.copyWith(currentGroupId: groupId, currentGroupName: groupName);
+      return p.copyWith(currentGroupId: null, currentGroupName: null);
     }).toList();
     _bundles[campId] = b.copyWith(participants: nextParticipants);
+    await _persist();
+  }
+
+  @override
+  Future<void> acknowledgeTransferNotice({
+    required String campId,
+    required String noticeId,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final nextNotices = b.transferNotices
+        .map((n) => n.id == noticeId
+            ? n.copyWith(acknowledged: true, acknowledgedAt: now)
+            : n)
+        .toList();
+    _bundles[campId] = b.copyWith(transferNotices: nextNotices);
     await _persist();
   }
 
@@ -232,6 +312,7 @@ class LocalDemoCampRepository implements CampDataRepository {
         'liftEvents': b.liftEvents.map((e) => e.toJson()).toList(),
         'cards': b.cards.map((c) => c.toJson()).toList(),
         'alerts': b.alerts.map((a) => a.toJson()).toList(),
+        'transferNotices': b.transferNotices.map((t) => t.toJson()).toList(),
       };
 
   CampBundle _bundleFromJson(Map<String, dynamic> j) => CampBundle(
@@ -251,6 +332,11 @@ class LocalDemoCampRepository implements CampDataRepository {
         alerts: (j['alerts'] as List)
             .map((e) => CampAlert.fromJson(e as Map<String, dynamic>))
             .toList(),
+        transferNotices: j['transferNotices'] is List
+            ? (j['transferNotices'] as List)
+                .map((e) => GroupTransferNotice.fromJson(e as Map<String, dynamic>))
+                .toList()
+            : const [],
       );
 
   Map<String, CampBundle> _buildSeedBundles() {
@@ -305,6 +391,21 @@ class LocalDemoCampRepository implements CampDataRepository {
         ],
         alerts: [
           CampAlert(id: 'al-1', type: AlertType.meetup, createdByUid: 'instr-elena', createdByName: 'Elena Radu', message: 'Ne vedem la 13:00 la Cabana Postăvarul pentru prânz!', createdAt: now),
+        ],
+        transferNotices: [
+          GroupTransferNotice(
+            id: 'tr-demo-1',
+            participantId: 'p-a3',
+            participantName: 'Radu Dumitrescu',
+            fromGroupId: 'grp-alex',
+            fromGroupName: 'Alex',
+            fromInstructorUid: 'instr-alex',
+            toGroupId: 'grp-elena',
+            toGroupName: 'Elena',
+            movedByUid: 'instr-elena',
+            movedByName: 'Elena Radu',
+            createdAt: now,
+          ),
         ],
       ),
       'camp-copii-2027': CampBundle(

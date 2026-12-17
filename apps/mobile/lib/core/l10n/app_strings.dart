@@ -86,9 +86,18 @@ class AppStrings {
   String get instructorRole => isRo ? 'Instructor (Cartelă Adult A)' : 'Instructor (Adult A Card)';
   String get moveFromGroupTitle => isRo ? 'Participant în altă grupă' : 'Participant in another group';
   String moveFromGroupBody(String name, String oldGroup) => isRo
-      ? '$name este deja în grupa $oldGroup. Vrei să îl muți în grupa ta?'
-      : '$name is already in group $oldGroup. Move them to your group?';
+      ? '$name este deja în grupa $oldGroup. Vrei să îl muți în grupa ta? Fostul instructor va primi o notificare în aplicație.'
+      : '$name is already in group $oldGroup. Move them to your group? The previous instructor will receive an in-app notice.';
   String get move => isRo ? 'Mută' : 'Move';
+  String get removeFromGroup => isRo ? 'Scoate din grupa mea' : 'Remove from my group';
+  String get removeFromGroupTitle => isRo ? 'Scoate elevul din grupă?' : 'Remove student from group?';
+  String removeFromGroupBody(String name, String groupName) => isRo
+      ? 'Sigur vrei să îl scoți pe $name din grupa $groupName? Punctele deja înregistrate rămân salvate, iar elevul devine „Nealocat” și poate fi preluat de alt instructor.'
+      : 'Are you sure you want to remove $name from group $groupName? Recorded points stay saved and the student becomes Unassigned so another instructor can add them.';
+  String get acknowledgeNotice => isRo ? 'Am înțeles' : 'Got it';
+  String transferNoticeText(String studentName, String toGroup, String movedBy) => isRo
+      ? '$studentName a fost mutat(ă) în grupa $toGroup (de $movedBy).'
+      : '$studentName was moved to group $toGroup (by $movedBy).';
 
   // Alerts
   String get sendAlert => isRo ? 'Trimite Alertă 1-Tap' : 'Send 1-Tap Alert';

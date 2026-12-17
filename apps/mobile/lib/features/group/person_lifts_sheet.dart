@@ -11,12 +11,14 @@ class PersonLiftsSheet extends ConsumerWidget {
   final CampBundle bundle;
   final Participant person;
   final String day;
+  final bool canRemoveFromGroup;
 
   const PersonLiftsSheet({
     super.key,
     required this.bundle,
     required this.person,
     required this.day,
+    this.canRemoveFromGroup = false,
   });
 
   String _formatTime(String iso) {
@@ -209,6 +211,69 @@ class PersonLiftsSheet extends ConsumerWidget {
                   },
                 ),
               ),
+            if (canRemoveFromGroup &&
+                !person.isInstructor &&
+                !liveBundle.camp.isLocked &&
+                user != null) ...[
+              const SizedBox(height: 14),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('remove_from_group_btn'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.crimson,
+                  side: BorderSide(color: AppTheme.crimson.withValues(alpha: 0.45)),
+                ),
+                icon: const Icon(Icons.person_remove_outlined),
+                label: Text(s.removeFromGroup),
+                onPressed: () async {
+                  final grpName = person.currentGroupName ?? '';
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dCtx) => AlertDialog(
+                      title: Text(s.removeFromGroupTitle),
+                      content: Text(s.removeFromGroupBody(person.fullName, grpName)),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(dCtx).pop(false),
+                          child: Text(s.cancel),
+                        ),
+                        FilledButton(
+                          key: const Key('confirm_remove_from_group_btn'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppTheme.crimson,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => Navigator.of(dCtx).pop(true),
+                          child: Text(s.isRo ? 'Scoate' : 'Remove'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
+                  await ref.read(campRepositoryProvider).removeParticipantFromGroup(
+                        campId: liveBundle.camp.id,
+                        participantId: person.id,
+                        actorUid: user.uid,
+                        actorName: user.fullName,
+                      );
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+                        content: Text(
+                          s.isRo
+                              ? '${person.fullName} a fost scos din grupă (Nealocat).'
+                              : '${person.fullName} removed from group (Unassigned).',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
           ],
         ),
       ),

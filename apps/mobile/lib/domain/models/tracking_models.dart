@@ -102,3 +102,25 @@ abstract class GpxTrack with _$GpxTrack {
   factory GpxTrack.fromJson(Map<String, dynamic> json) =>
       _$GpxTrackFromJson(json);
 }
+
+@freezed
+abstract class GroupTransferNotice with _$GroupTransferNotice {
+  const factory GroupTransferNotice({
+    required String id,
+    required String participantId,
+    required String participantName,
+    String? fromGroupId,
+    String? fromGroupName,
+    String? fromInstructorUid,
+    String? toGroupId,
+    String? toGroupName,
+    required String movedByUid,
+    required String movedByName,
+    @Default(false) bool acknowledged,
+    required String createdAt,
+    String? acknowledgedAt,
+  }) = _GroupTransferNotice;
+
+  factory GroupTransferNotice.fromJson(Map<String, dynamic> json) =>
+      _$GroupTransferNoticeFromJson(json);
+}

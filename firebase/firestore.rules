@@ -141,6 +141,16 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
+      // In-app notifications when a participant is transferred between ski groups
+      match /groupTransfers/{transferId} {
+        allow read: if isAdmin() || isEnrolledInstructor(campId);
+        allow create: if isAdmin() || (
+          isEnrolledInstructor(campId) && isCampEditable(campId)
+        );
+        allow update: if isAdmin() || isEnrolledInstructor(campId);
+        allow delete: if isAdmin();
+      }
+
       // GPX tracks
       match /gpxTracks/{trackId} {
         allow read: if isAdmin() || isEnrolledInstructor(campId);

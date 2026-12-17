@@ -34,6 +34,12 @@ void main() {
       expect(find.text('Andrei Popescu'), findsOneWidget);
       expect(find.text('262 pct'), findsOneWidget);
 
+      // 1b. Persistent transfer notification banner is shown and can be dismissed with "Am înțeles"
+      expect(find.byKey(const Key('transfer_notice_tr-demo-1')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ack_transfer_tr-demo-1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('transfer_notice_tr-demo-1')), findsNothing);
+
       // 2. Open Add Lift Step 1 -> switch to Chairlift tab -> pick Ruia (J) (4 pts) -> Next
       await tester.tap(find.byKey(const Key('open_add_lift_btn')));
       await tester.pumpAndSettle();
@@ -83,7 +89,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
-      // 5. Open Andrei Popescu's lifts and verify delete confirmation modal
+      // 5. Open Andrei Popescu's lifts -> verify delete confirmation modal -> then Remove from Group confirmation
       await tester.tap(find.text('Andrei Popescu'));
       await tester.pumpAndSettle();
       expect(find.text('Ruia (J)'), findsOneWidget);
@@ -103,6 +109,16 @@ void main() {
       await tester.tap(find.byKey(const Key('confirm_delete_lift_btn')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('delete_lift_ev-1')), findsNothing);
+
+      // 6. Remove Andrei from group with mandatory confirmation modal
+      await tester.tap(find.byKey(const Key('remove_from_group_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('confirm_remove_from_group_btn')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm_remove_from_group_btn')));
+      await tester.pumpAndSettle();
+
+      // Andrei is now removed from Alex's group (appears only in Guests/others if he has lifts today)
+      expect(find.text('Elevii grupei (1)'), findsOneWidget);
     },
   );
 }

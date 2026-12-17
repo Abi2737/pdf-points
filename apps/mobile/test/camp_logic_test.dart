@@ -290,9 +290,85 @@ void main() {
 
       expect(reportRo, contains('Luca Stan: 12 pct (+85 RON, 120 RON plătit direct)'));
       expect(reportRo, contains('Alex Munteanu (Instructor): 12 pct'));
-      expect(reportRo, contains('Participanți din alte grupe (pe cartela mea):'));
+      expect(reportRo, contains('Alți participanți / mutați (pe cartela mea):'));
       expect(reportRo, contains('• Teodor Roșu (Florin): 4 pct'));
       expect(reportRo, contains('Total: 28 pct'));
+    });
+
+    test('reconciles mid-day group transfer across two instructors without double-counting physical cards', () {
+      const instructorB = Participant(
+        id: 'instr-elena',
+        firstName: 'Elena',
+        lastName: 'Radu',
+        isInstructor: true,
+        linkedUserId: 'instr-elena',
+        currentGroupId: 'grp-2',
+        currentGroupName: 'Elena',
+      );
+      // Student moved to Elena's group at lunch
+      const movedStudent = Participant(
+        id: 'p-1',
+        firstName: 'Luca',
+        lastName: 'Stan',
+        currentGroupId: 'grp-2',
+        currentGroupName: 'Elena',
+      );
+
+      final events = [
+        // Morning with Alex: 12 pts
+        const LiftEvent(
+          id: 'e-am',
+          day: '2027-01-04',
+          timestamp: '2027-01-04T09:30:00Z',
+          personId: 'p-1',
+          recordedByUid: 'instr-alex',
+          liftId: 'postavaru-express-c',
+          liftName: 'Postăvarul Express (C)',
+          locationName: kPoianaBrasovLocation,
+          points: 12,
+          createdAt: '2027-01-04T09:30:00Z',
+        ),
+        // Afternoon with Elena: 6 pts
+        const LiftEvent(
+          id: 'e-pm',
+          day: '2027-01-04',
+          timestamp: '2027-01-04T14:00:00Z',
+          personId: 'p-1',
+          recordedByUid: 'instr-elena',
+          liftId: 'postavaru-express-c',
+          liftName: 'Postăvarul Express (C)',
+          locationName: kPoianaBrasovLocation,
+          points: 6,
+          createdAt: '2027-01-04T14:00:00Z',
+        ),
+      ];
+
+      final reportAlex = CampLogic.formatWhatsAppDailyReport(
+        camp: kidsCamp,
+        day: '2027-01-04',
+        instructor: instructor,
+        groupStudents: const [], // Luca already moved out of Alex's group
+        allParticipants: const [movedStudent, instructor, instructorB],
+        liftEvents: events,
+        lang: AppLang.ro,
+      );
+      final reportElena = CampLogic.formatWhatsAppDailyReport(
+        camp: kidsCamp,
+        day: '2027-01-04',
+        instructor: instructorB,
+        groupStudents: const [movedStudent],
+        allParticipants: const [movedStudent, instructor, instructorB],
+        liftEvents: events,
+        lang: AppLang.ro,
+      );
+
+      // Alex's physical card accounts for 12 pts
+      expect(reportAlex, contains('• Luca Stan (Elena): 12 pct'));
+      expect(reportAlex, contains('Total: 12 pct'));
+
+      // Elena's physical card accounts for 6 pts (and clearly notes day total 18 pct)
+      expect(reportElena, contains('Luca Stan: 6 pct (total zi: 18 pct)'));
+      expect(reportElena, contains('Total: 6 pct'));
     });
   });
 }

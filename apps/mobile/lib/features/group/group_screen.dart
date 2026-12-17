@@ -187,6 +187,8 @@ class GroupScreen extends ConsumerWidget {
                                         );
                                         if (ok != true) return;
                                       }
+                                      final currentUser =
+                                          ref.read(currentUserProvider).valueOrNull;
                                       await ref
                                           .read(campRepositoryProvider)
                                           .assignParticipantToGroup(
@@ -194,6 +196,8 @@ class GroupScreen extends ConsumerWidget {
                                             participantId: p.id,
                                             groupId: group.id,
                                             groupName: group.name,
+                                            actorUid: currentUser?.uid ?? group.instructorUid,
+                                            actorName: currentUser?.fullName ?? group.instructorName,
                                           );
                                       if (ctx.mounted) Navigator.of(ctx).pop();
                                     },
@@ -417,6 +421,63 @@ class GroupScreen extends ConsumerWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
                   children: [
+                    // Persistent in-app transfer notices when another instructor moves a student out
+                    ...bundle.transferNotices
+                        .where((n) =>
+                            !n.acknowledged &&
+                            (n.fromInstructorUid == user.uid ||
+                                n.fromInstructorUid == instructor.id))
+                        .map((notice) => Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Container(
+                                key: Key('transfer_notice_${notice.id}'),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0284C7).withValues(alpha: 0.11),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: const Color(0xFF0284C7).withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.swap_horiz_rounded,
+                                      color: Color(0xFF0369A1),
+                                      size: 24,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        s.transferNoticeText(
+                                          notice.participantName,
+                                          notice.toGroupName ?? '-',
+                                          notice.movedByName,
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    TextButton(
+                                      key: Key('ack_transfer_${notice.id}'),
+                                      onPressed: () {
+                                        ref
+                                            .read(campRepositoryProvider)
+                                            .acknowledgeTransferNotice(
+                                              campId: camp.id,
+                                              noticeId: notice.id,
+                                            );
+                                      },
+                                      child: Text(s.acknowledgeNotice),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )),
                     // My Physical Cards Balance Strip
                     if (myCardBalances.isNotEmpty) ...[
                       Text(
@@ -565,8 +626,13 @@ class GroupScreen extends ConsumerWidget {
                             onCall: st.phone != null && st.phone!.trim().isNotEmpty
                                 ? () => _callPhone(st.phone!)
                                 : null,
-                            onTap: () =>
-                                _openPersonLifts(context, bundle, st, selectedDay),
+                            onTap: () => _openPersonLifts(
+                              context,
+                              bundle,
+                              st,
+                              selectedDay,
+                              canRemoveFromGroup: true,
+                            ),
                           ),
                         );
                       }),
@@ -697,8 +763,9 @@ class GroupScreen extends ConsumerWidget {
     BuildContext context,
     CampBundle bundle,
     Participant person,
-    String day,
-  ) {
+    String day, {
+    bool canRemoveFromGroup = false,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -707,6 +774,7 @@ class GroupScreen extends ConsumerWidget {
         bundle: bundle,
         person: person,
         day: day,
+        canRemoveFromGroup: canRemoveFromGroup,
       ),
     );
   }

@@ -111,8 +111,8 @@ class CampLogic {
   }
 
   /// Formats a clean WhatsApp daily report compatible with reception's Excel workflow.
-  /// Includes group students, instructor, Guest Lifts recorded by this instructor,
-  /// and any Ski Touring RON lifts.
+  /// Reports lifts recorded by [instructor] so physical card totals reconcile 1-to-1
+  /// without double-counting when a student switches groups mid-day.
   static String formatWhatsAppDailyReport({
     required Camp camp,
     required String day,
@@ -124,62 +124,77 @@ class CampLogic {
   }) {
     final isRo = lang == AppLang.ro;
     final dayEvents = liftEvents.where((e) => !e.deleted && e.day == day).toList();
-    final ptsMap = pointsByPersonForDay(liftEvents: dayEvents, day: day);
+    bool isRecordedByMe(LiftEvent e) =>
+        e.recordedByUid == instructor.id ||
+        (instructor.linkedUserId != null &&
+            e.recordedByUid == instructor.linkedUserId);
+
+    final myDayEvents = dayEvents.where(isRecordedByMe).toList();
+    final allPtsMap = pointsByPersonForDay(liftEvents: dayEvents, day: day);
+    final myPtsMap = pointsByPersonForDay(liftEvents: myDayEvents, day: day);
 
     final buf = StringBuffer();
     buf.writeln('${camp.name} — ${instructor.firstName} ($day)');
     buf.writeln('');
 
-    int groupTotalPts = 0;
+    int myCardTotalPts = 0;
     for (final s in groupStudents) {
-      final pts = ptsMap[s.id] ?? 0;
-      groupTotalPts += pts;
-      final ronLifts = dayEvents
+      final myPts = myPtsMap[s.id] ?? 0;
+      final allPts = allPtsMap[s.id] ?? 0;
+      myCardTotalPts += myPts;
+      final ronLifts = myDayEvents
           .where((e) => e.personId == s.id && e.pricingMode == LiftPricingMode.directRon)
           .toList();
       final ronSuffix = _formatRonSuffix(ronLifts, isRo);
-      buf.writeln('${s.fullName}: $pts ${isRo ? 'pct' : 'pts'}$ronSuffix');
+      final splitNote = allPts != myPts
+          ? ' (${isRo ? 'total zi' : 'day total'}: $allPts ${isRo ? 'pct' : 'pts'})'
+          : '';
+      buf.writeln('${s.fullName}: $myPts ${isRo ? 'pct' : 'pts'}$ronSuffix$splitNote');
     }
 
-    final instrPts = ptsMap[instructor.id] ?? 0;
-    groupTotalPts += instrPts;
+    final instrPts = myPtsMap[instructor.id] ?? allPtsMap[instructor.id] ?? 0;
+    myCardTotalPts += instrPts;
     buf.writeln(
       '${instructor.fullName} (Instructor): $instrPts ${isRo ? 'pct' : 'pts'}',
     );
 
-    // Include guest lifts recorded by this instructor for participants from other groups
+    // Include guest lifts & students transferred away mid-day whose morning lifts were on my card
     final studentIds = groupStudents.map((s) => s.id).toSet();
-    final guestEventsByPerson = <String, List<LiftEvent>>{};
-    for (final ev in dayEvents) {
-      if ((ev.isGuestLift ||
-              (!ev.personIsInstructor && !studentIds.contains(ev.personId))) &&
-          (ev.recordedByUid == instructor.id ||
-              ev.recordedByUid == instructor.linkedUserId)) {
-        guestEventsByPerson.putIfAbsent(ev.personId, () => []).add(ev);
+    final otherEventsByPerson = <String, List<LiftEvent>>{};
+    for (final ev in myDayEvents) {
+      if (!ev.personIsInstructor && !studentIds.contains(ev.personId)) {
+        otherEventsByPerson.putIfAbsent(ev.personId, () => []).add(ev);
       }
     }
 
-    if (guestEventsByPerson.isNotEmpty) {
+    if (otherEventsByPerson.isNotEmpty) {
       final peopleById = {for (final p in allParticipants) p.id: p};
       buf.writeln('');
       buf.writeln(
-        isRo ? 'Participanți din alte grupe (pe cartela mea):' : 'Guest participants (on my card):',
+        isRo
+            ? 'Alți participanți / mutați (pe cartela mea):'
+            : 'Guests / transferred students (on my card):',
       );
-      for (final entry in guestEventsByPerson.entries) {
+      for (final entry in otherEventsByPerson.entries) {
         final person = peopleById[entry.key];
         final pts = entry.value
             .where((e) => e.pricingMode == LiftPricingMode.points)
             .fold<int>(0, (s, e) => s + e.points);
-        groupTotalPts += pts;
-        final grp = person?.currentGroupName != null ? ' (${person!.currentGroupName})' : '';
+        myCardTotalPts += pts;
+        final ronLifts = entry.value
+            .where((e) => e.pricingMode == LiftPricingMode.directRon)
+            .toList();
+        final ronSuffix = _formatRonSuffix(ronLifts, isRo);
+        final grp =
+            person?.currentGroupName != null ? ' (${person!.currentGroupName})' : '';
         buf.writeln(
-          '• ${person?.fullName ?? entry.key}$grp: $pts ${isRo ? 'pct' : 'pts'}',
+          '• ${person?.fullName ?? entry.key}$grp: $pts ${isRo ? 'pct' : 'pts'}$ronSuffix',
         );
       }
     }
 
     buf.writeln('');
-    buf.writeln('Total: $groupTotalPts ${isRo ? 'pct' : 'pts'}');
+    buf.writeln('Total: $myCardTotalPts ${isRo ? 'pct' : 'pts'}');
     return buf.toString().trimRight();
   }
 
