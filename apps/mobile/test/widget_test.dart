@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets(
-    '2-step Add Lift wizard remembers last selections + requires confirmation on delete',
+    '2-step Add Lift wizard + dedicated Guest Search + saved defaults + delete confirmation',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(412, 915);
@@ -45,17 +45,28 @@ void main() {
       await tester.tap(find.byKey(const Key('add_lift_next_btn')));
       await tester.pumpAndSettle();
 
-      // 3. Step 2: uncheck Maria Ionescu (p-a2) so only Alex + Andrei get +4 pts
+      // 3. Step 2: uncheck Maria (p-a2), then open dedicated Guest Search and pick Sofia (p-a4)
       await tester.tap(find.byKey(const Key('person_checkbox_p-a2')));
       await tester.pumpAndSettle();
-      expect(find.text('Salvează urcarea (2)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('open_guest_search_btn')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('guest_search_input')), 'Sofia');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('guest_option_p-a4')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('guest_search_done_btn')));
+      await tester.pumpAndSettle();
+
+      // Now 3 selected: Alex (instructor) + Andrei + Sofia (guest)
+      expect(find.text('Salvează urcarea (3)'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('save_lift_btn')));
       await tester.pumpAndSettle();
 
-      // Andrei: 6 + 4 = 10 pct; Maria stays 6 pct; Card: 262 - 8 = 254 pct
+      // Andrei: 6 + 4 = 10 pct; Sofia appears in Guest section with 4 pct
       expect(find.text('10 pct'), findsAtLeastNWidgets(1));
-      expect(find.text('254 pct'), findsOneWidget);
+      expect(find.text('Sofia Marinescu'), findsOneWidget);
 
       // 4. Re-open Add Lift and confirm Ruia (J) + unchecked Maria were remembered!
       await tester.tap(find.byKey(const Key('open_add_lift_btn')));
@@ -65,6 +76,7 @@ void main() {
       await tester.tap(find.byKey(const Key('add_lift_next_btn')));
       await tester.pumpAndSettle();
       expect(find.text('Ruia (J) · 4 pct'), findsOneWidget);
+      // Guests are one-off (not persisted), so only Alex + Andrei = 2!
       expect(find.text('Salvează urcarea (2)'), findsOneWidget);
 
       // Close modal
@@ -76,19 +88,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ruia (J)'), findsOneWidget);
 
-      // Tap delete icon on the initial event ev-1
       await tester.tap(find.byKey(const Key('delete_lift_ev-1')));
       await tester.pumpAndSettle();
-
-      // Confirmation dialog MUST appear
       expect(find.byKey(const Key('confirm_delete_lift_btn')), findsOneWidget);
 
-      // Cancel -> event stays
+      // Cancel -> stays
       await tester.tap(find.text('Anulează'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('delete_lift_ev-1')), findsOneWidget);
 
-      // Tap delete again -> Confirm -> event removed!
+      // Confirm -> deleted
       await tester.tap(find.byKey(const Key('delete_lift_ev-1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm_delete_lift_btn')));

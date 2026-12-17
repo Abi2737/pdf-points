@@ -76,52 +76,71 @@ class GroupScreen extends ConsumerWidget {
               return p.fullName.toLowerCase().contains(search.trim().toLowerCase());
             }).toList();
 
+            final mq = MediaQuery.of(ctx);
+            final sheetHeight = (mq.size.height - mq.padding.top - 20)
+                .clamp(440.0, mq.size.height * 0.90);
+
             return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  18,
-                  14,
-                  18,
-                  18 + MediaQuery.of(ctx).viewInsets.bottom,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '${s.addStudentToGroup} (${group.name})',
-                      style: Theme.of(ctx)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      autofocus: true,
-                      onChanged: (v) => setState(() => search = v),
-                      decoration: InputDecoration(
-                        hintText: s.searchParticipant,
-                        prefixIcon: const Icon(Icons.search),
+              top: false,
+              child: SizedBox(
+                height: sheetHeight,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    14,
+                    18,
+                    14 + mq.viewInsets.bottom,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${s.addStudentToGroup} (${group.name})',
+                              style: Theme.of(ctx)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 320),
-                      child: candidates.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Text(
-                                s.isRo
-                                    ? 'Toți participanții sunt deja în grupa ta sau nu s-a găsit nimic.'
-                                    : 'No matching participants outside your group.',
-                                textAlign: TextAlign.center,
-                              ),
-                            )
-                          : ListView.separated(
-                              shrinkWrap: true,
-                              itemCount: candidates.length,
-                              separatorBuilder: (_, __) => const Divider(height: 1),
-                              itemBuilder: (_, idx) {
+                      const SizedBox(height: 8),
+                      TextField(
+                        autofocus: true,
+                        onChanged: (v) => setState(() => search = v),
+                        decoration: InputDecoration(
+                          hintText: s.searchParticipant,
+                          prefixIcon: const Icon(Icons.search),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Expanded(
+                        child: candidates.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
+                                  child: Text(
+                                    s.isRo
+                                        ? 'Toți participanții sunt deja în grupa ta sau nu s-a găsit nimic.'
+                                        : 'No matching participants outside your group.',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                itemCount: candidates.length,
+                                separatorBuilder: (_, __) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (_, idx) {
                                 final p = candidates[idx];
                                 return ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -186,6 +205,7 @@ class GroupScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+              ),
               ),
             );
           },

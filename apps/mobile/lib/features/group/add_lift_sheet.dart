@@ -19,12 +19,14 @@ const _kLiftCategories = [
   LiftType.skilift,
 ];
 
-/// Two-step Add Lift modal preserving the v1 instructor workflow:
-/// Step 1: Select Lift grouped by lift type tabs (Cable Car / Gondola / Chairlift / Ski Lift)
-///         + Ski Touring RON option when applicable.
-/// Step 2: Select Participants (Instructor + group students as CheckboxListTile)
-///         + optional one-off Guest Lift & card override.
-/// Automatically remembers the instructor's last selected lift & participant checkboxes per camp.
+/// Tall, glove-friendly 2-step Add Lift modal preserving the v1 instructor workflow:
+/// - Step 0: Select Lift grouped by 4 category tabs (Cable Car / Gondola / Chairlift / Ski Lift)
+///           + Ski Touring RON option when applicable.
+/// - Step 1: Select Participants (Instructor + group students as CheckboxListTile)
+///           + one-off Guest Lift button + optional card override.
+/// - Step 2 (sub-view): Dedicated full-height Guest Participant Search so results stay
+///           completely visible even with the mobile keyboard open.
+/// Automatically remembers last selected lift & participant checkboxes per camp.
 class AddLiftSheet extends ConsumerStatefulWidget {
   final CampBundle bundle;
   final String day;
@@ -50,14 +52,14 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
   static const _uuid = Uuid();
 
   late TabController _tabController;
-  int _step = 0; // 0 = Select Lift, 1 = Select Participants
+  int _step = 0; // 0 = Select Lift, 1 = Select Participants, 2 = Search Guests
 
   LiftPricingMode _mode = LiftPricingMode.points;
   LiftDefinition? _selectedLift;
   late List<Participant> _groupMembers; // [instructor, ...students]
   late Set<String> _selectedPersonIds;
   final Set<String> _guestPersonIds = {};
-  bool _showGuestPicker = false;
+  final _guestSearchCtrl = TextEditingController();
   String _guestSearch = '';
   String? _cardOverrideId;
   bool _saving = false;
@@ -146,8 +148,6 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
         }
       }
 
-      // Restore exact checked/unchecked state for current group members
-      // (new students added to the group default to checked)
       if (saved.unselectedPersonIds.isNotEmpty) {
         _selectedPersonIds = _groupMembers
             .map((p) => p.id)
@@ -180,6 +180,7 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
   void dispose() {
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
+    _guestSearchCtrl.dispose();
     _locationCtrl.dispose();
     _customLiftCtrl.dispose();
     _costRonCtrl.dispose();
@@ -264,7 +265,6 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
     await _persistPrefs();
     final now = DateTime.now().toUtc();
 
-    // Check for < 3 min duplicate lifts
     final dupNames = CampLogic.findRecentDuplicateNames(
       existingEvents: widget.bundle.liftEvents,
       allParticipants: widget.bundle.participants,
@@ -377,17 +377,20 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
     final s = ref.watch(stringsProvider);
     final theme = Theme.of(context);
     final camp = widget.bundle.camp;
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
+    final mq = MediaQuery.of(context);
+    // Tall modal (~92% of viewport) so full lift list and group students fit without scrolling,
+    // and Guest Search stays completely readable even with the mobile keyboard open.
+    final sheetHeight = (mq.size.height - mq.padding.top - 16)
+        .clamp(460.0, mq.size.height * 0.94);
     final selectedCount = _selectedPersonIds.length + _guestPersonIds.length;
 
     return SafeArea(
       top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SizedBox(
+        height: sheetHeight,
         child: Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 8),
               Container(
@@ -398,9 +401,9 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
-              // Wizard Top Bar (mirrors v1 WoltModalSheetPage header)
+              // Wizard Top Bar
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                 child: Row(
                   children: [
                     if (_step == 1)
@@ -410,6 +413,16 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
                         onPressed: () => setState(() => _step = 0),
                         icon: const Icon(Icons.arrow_back_rounded),
                       )
+                    else if (_step == 2)
+                      IconButton(
+                        key: const Key('guest_search_back_btn'),
+                        tooltip: s.back,
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          setState(() => _step = 1);
+                        },
+                        icon: const Icon(Icons.arrow_back_rounded),
+                      )
                     else
                       const SizedBox(width: 12),
                     Expanded(
@@ -417,7 +430,13 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _step == 0 ? s.selectLift : s.selectParticipants,
+                            _step == 0
+                                ? s.selectLift
+                                : (_step == 1
+                                    ? s.selectParticipants
+                                    : (s.isRo
+                                        ? 'Participant din altă grupă'
+                                        : 'Guest from another group')),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
@@ -425,7 +444,11 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
                           Text(
                             _step == 0
                                 ? '${s.isRo ? 'Pasul 1 din 2' : 'Step 1 of 2'} · ${widget.day}'
-                                : _selectedLiftSummary(s),
+                                : (_step == 1
+                                    ? _selectedLiftSummary(s)
+                                    : (s.isRo
+                                        ? '${_guestPersonIds.length} selectați (fără mutare de grupă)'
+                                        : '${_guestPersonIds.length} selected (one-off, no group move)')),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -436,62 +459,79 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
-                    ),
+                    if (_step == 2)
+                      FilledButton(
+                        key: const Key('guest_search_done_btn'),
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          setState(() => _step = 1);
+                        },
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 38),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        child: Text(s.isRo ? 'Gata' : 'Done'),
+                      )
+                    else
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close),
+                      ),
                   ],
                 ),
               ),
               const Divider(height: 1),
-              // Step Body
-              Flexible(
+              // Step Body fills full available height
+              Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
+                  duration: const Duration(milliseconds: 160),
                   child: _step == 0
                       ? _buildStep1SelectLift(context, s, camp, theme)
-                      : _buildStep2SelectParticipants(context, s, theme),
+                      : (_step == 1
+                          ? _buildStep2SelectParticipants(context, s, theme)
+                          : _buildStep3GuestSearch(context, s, theme)),
                 ),
               ),
-              // Sticky Bottom Action Bar
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  border: Border(
-                    top: BorderSide(color: theme.colorScheme.outlineVariant),
+              // Sticky Bottom Action Bar (hidden during Guest Search so keyboard never squeezes results!)
+              if (_step != 2)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    border: Border(
+                      top: BorderSide(color: theme.colorScheme.outlineVariant),
+                    ),
                   ),
+                  child: _step == 0
+                      ? FilledButton.icon(
+                          key: const Key('add_lift_next_btn'),
+                          onPressed: _goToStep2,
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          iconAlignment: IconAlignment.end,
+                          label: Text(s.next),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 54),
+                          ),
+                        )
+                      : FilledButton.icon(
+                          key: const Key('save_lift_btn'),
+                          onPressed: (_saving || selectedCount == 0) ? null : _save,
+                          icon: _saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.check_rounded),
+                          label: Text('${s.saveLift} ($selectedCount)'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 54),
+                          ),
+                        ),
                 ),
-                child: _step == 0
-                    ? FilledButton.icon(
-                        key: const Key('add_lift_next_btn'),
-                        onPressed: _goToStep2,
-                        icon: const Icon(Icons.arrow_forward_rounded),
-                        iconAlignment: IconAlignment.end,
-                        label: Text(s.next),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 54),
-                        ),
-                      )
-                    : FilledButton.icon(
-                        key: const Key('save_lift_btn'),
-                        onPressed: (_saving || selectedCount == 0) ? null : _save,
-                        icon: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.check_rounded),
-                        label: Text('${s.saveLift} ($selectedCount)'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 54),
-                        ),
-                      ),
-              ),
             ],
           ),
         ),
@@ -509,7 +549,6 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
       key: const ValueKey('step_1_lift'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (camp.isSkiTouring) ...[
@@ -536,8 +575,7 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
             const SizedBox(height: 12),
           ],
           if (_mode == LiftPricingMode.points)
-            SizedBox(
-              height: 340,
+            Expanded(
               child: Material(
                 color: AppTheme.spruceSeed.withValues(alpha: 0.05),
                 shape: RoundedRectangleBorder(
@@ -549,193 +587,196 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    // Grouped Lift Type Tabs (exact v1 LiftsSelectorWidget style)
                     Material(
                       color: AppTheme.spruceSeed.withValues(alpha: 0.16),
                       child: TabBar(
-                      controller: _tabController,
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      dividerHeight: 2,
-                      dividerColor: AppTheme.sprucePrimary,
-                      indicator: const BoxDecoration(
-                        color: AppTheme.sprucePrimary,
-                      ),
-                      labelColor: Colors.white,
-                      unselectedLabelColor: AppTheme.sprucePrimary,
-                      tabs: _kLiftCategories.map((cat) {
-                        final isActive =
-                            _kLiftCategories[_tabController.index] == cat;
-                        final iconPath = kLiftIcons[cat]!;
-                        return Tab(
-                          key: Key('lift_cat_tab_${cat.name}'),
-                          height: 62,
-                          child: AnimatedBuilder(
-                            animation: _tabController,
-                            builder: (_, __) {
-                              final selected =
-                                  _kLiftCategories[_tabController.index] == cat;
-                              return Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Image.asset(
-                                    iconPath,
-                                    height: 32,
-                                    color: selected
-                                        ? Colors.white
-                                        : AppTheme.sprucePrimary,
-                                    errorBuilder: (_, __, ___) => Icon(
-                                      Icons.tram_rounded,
-                                      size: 26,
-                                      color: selected || isActive
-                                          ? Colors.white
-                                          : AppTheme.sprucePrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    _categoryLabel(cat, s),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
+                        controller: _tabController,
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        dividerHeight: 2,
+                        dividerColor: AppTheme.sprucePrimary,
+                        indicator: const BoxDecoration(
+                          color: AppTheme.sprucePrimary,
+                        ),
+                        labelColor: Colors.white,
+                        unselectedLabelColor: AppTheme.sprucePrimary,
+                        tabs: _kLiftCategories.map((cat) {
+                          final iconPath = kLiftIcons[cat]!;
+                          return Tab(
+                            key: Key('lift_cat_tab_${cat.name}'),
+                            height: 64,
+                            child: AnimatedBuilder(
+                              animation: _tabController,
+                              builder: (_, __) {
+                                final selected =
+                                    _kLiftCategories[_tabController.index] == cat;
+                                return Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Image.asset(
+                                      iconPath,
+                                      height: 32,
                                       color: selected
                                           ? Colors.white
                                           : AppTheme.sprucePrimary,
+                                      errorBuilder: (_, __, ___) => Icon(
+                                        Icons.tram_rounded,
+                                        size: 26,
+                                        color: selected
+                                            ? Colors.white
+                                            : AppTheme.sprucePrimary,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        );
-                      }).toList(),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _categoryLabel(cat, s),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: selected
+                                            ? Colors.white
+                                            : AppTheme.sprucePrimary,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: _kLiftCategories.map((cat) {
-                        final lifts = _liftsForCategory(cat);
-                        return ListView.separated(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          itemCount: lifts.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
-                          itemBuilder: (_, idx) {
-                            final lift = lifts[idx];
-                            final isSelected = _selectedLift?.id == lift.id;
-                            return ListTile(
-                              key: Key('lift_option_${lift.id}'),
-                              selected: isSelected,
-                              selectedTileColor:
-                                  AppTheme.sprucePrimary.withValues(alpha: 0.14),
-                              leading: Icon(
-                                isSelected
-                                    ? Icons.radio_button_checked_rounded
-                                    : Icons.radio_button_off_rounded,
-                                color: isSelected
-                                    ? AppTheme.sprucePrimary
-                                    : theme.colorScheme.outline,
-                              ),
-                              title: Text(
-                                lift.name,
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: _kLiftCategories.map((cat) {
+                          final lifts = _liftsForCategory(cat);
+                          return ListView.separated(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            itemCount: lifts.length,
+                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            itemBuilder: (_, idx) {
+                              final lift = lifts[idx];
+                              final isSelected = _selectedLift?.id == lift.id;
+                              return ListTile(
+                                key: Key('lift_option_${lift.id}'),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 4,
                                 ),
-                              ),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
+                                selected: isSelected,
+                                selectedTileColor:
+                                    AppTheme.sprucePrimary.withValues(alpha: 0.14),
+                                leading: Icon(
+                                  isSelected
+                                      ? Icons.radio_button_checked_rounded
+                                      : Icons.radio_button_off_rounded,
                                   color: isSelected
                                       ? AppTheme.sprucePrimary
-                                      : AppTheme.sprucePrimary
-                                          .withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(10),
+                                      : theme.colorScheme.outline,
                                 ),
-                                child: Text(
-                                  '${lift.defaultPoints} ${s.ptsUnit}',
+                                title: Text(
+                                  lift.name,
                                   style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : AppTheme.sprucePrimary,
+                                    fontSize: 16,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                              onTap: () {
-                                setState(() {
-                                  _applyLiftSelection(lift, savePrefs: true);
-                                });
-                              },
-                            );
-                          },
-                        );
-                      }).toList(),
+                                trailing: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppTheme.sprucePrimary
+                                        : AppTheme.sprucePrimary
+                                            .withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '${lift.defaultPoints} ${s.ptsUnit}',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : AppTheme.sprucePrimary,
+                                    ),
+                                  ),
+                                ),
+                                onTap: () {
+                                  setState(() {
+                                    _applyLiftSelection(lift, savePrefs: true);
+                                  });
+                                },
+                              );
+                            },
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               ),
             )
           else
-            SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _locationCtrl,
-                    decoration: InputDecoration(labelText: s.locationLabel),
-                    onChanged: (_) => _persistPrefs(),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          controller: _customLiftCtrl,
-                          decoration: InputDecoration(labelText: s.liftNameLabel),
-                          onChanged: (_) => _persistPrefs(),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _costRonCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(labelText: s.costRonLabel),
-                          onChanged: (_) => _persistPrefs(),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _paidDirectly,
-                    onChanged: (v) {
-                      setState(() => _paidDirectly = v ?? false);
-                      _persistPrefs();
-                    },
-                    title: Text(
-                      s.paidDirectlyLabel,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _locationCtrl,
+                      decoration: InputDecoration(labelText: s.locationLabel),
+                      onChanged: (_) => _persistPrefs(),
                     ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: _customLiftCtrl,
+                            decoration: InputDecoration(labelText: s.liftNameLabel),
+                            onChanged: (_) => _persistPrefs(),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: _costRonCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(labelText: s.costRonLabel),
+                            onChanged: (_) => _persistPrefs(),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _paidDirectly,
+                      onChanged: (v) {
+                        setState(() => _paidDirectly = v ?? false);
+                        _persistPrefs();
+                      },
+                      title: Text(
+                        s.paidDirectlyLabel,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -748,19 +789,17 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
     AppStrings s,
     ThemeData theme,
   ) {
-    final groupStudentIds = widget.groupStudents.map((e) => e.id).toSet();
-    final guestCandidates = widget.bundle.participants.where((p) {
-      if (p.isInstructor || groupStudentIds.contains(p.id)) return false;
-      if (_guestSearch.trim().isEmpty) return true;
-      return p.fullName.toLowerCase().contains(_guestSearch.trim().toLowerCase());
-    }).toList();
+    final peopleById = {for (final p in widget.bundle.participants) p.id: p};
+    final selectedGuests = _guestPersonIds
+        .map((id) => peopleById[id])
+        .whereType<Participant>()
+        .toList();
 
     final allGroupSelected = _selectedPersonIds.length == _groupMembers.length;
 
     return ListView(
       key: const ValueKey('step_2_participants'),
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
         // Quick Select All / Clear row
         Row(
@@ -847,68 +886,44 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
             }),
           ),
         ),
-        const SizedBox(height: 12),
-        // Guest from another group (one-off)
+        const SizedBox(height: 14),
+        // Guest from another group button -> opens dedicated full-height search view
         OutlinedButton.icon(
-          onPressed: () => setState(() => _showGuestPicker = !_showGuestPicker),
-          icon: Icon(
-            _showGuestPicker
-                ? Icons.expand_less_rounded
-                : Icons.person_add_alt_1_outlined,
-          ),
+          key: const Key('open_guest_search_btn'),
+          onPressed: () {
+            setState(() {
+              _guestSearch = '';
+              _guestSearchCtrl.clear();
+              _step = 2;
+            });
+          },
+          icon: const Icon(Icons.person_search_outlined),
           label: Text(
             _guestPersonIds.isEmpty
                 ? s.addGuestTitle
                 : '${s.addGuestTitle} (${_guestPersonIds.length})',
           ),
         ),
-        if (_showGuestPicker) ...[
-          const SizedBox(height: 8),
-          TextField(
-            onChanged: (v) => setState(() => _guestSearch = v),
-            decoration: InputDecoration(
-              hintText: s.searchParticipant,
-              prefixIcon: const Icon(Icons.search),
-            ),
+        if (selectedGuests.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: selectedGuests.map((g) {
+              final grp =
+                  g.currentGroupName != null ? ' · ${g.currentGroupName}' : '';
+              return InputChip(
+                label: Text('${g.fullName}$grp'),
+                selected: true,
+                onDeleted: () {
+                  setState(() => _guestPersonIds.remove(g.id));
+                },
+              );
+            }).toList(),
           ),
-          const SizedBox(height: 8),
-          if (guestCandidates.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                s.isRo
-                    ? 'Nu există alți participanți disponibili.'
-                    : 'No other participants found.',
-                style: theme.textTheme.bodySmall,
-              ),
-            )
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: guestCandidates.take(12).map((p) {
-                final sel = _guestPersonIds.contains(p.id);
-                final grp = p.currentGroupName != null
-                    ? ' · ${p.currentGroupName}'
-                    : '';
-                return FilterChip(
-                  label: Text('${p.fullName}$grp'),
-                  selected: sel,
-                  onSelected: (v) {
-                    setState(() {
-                      if (v) {
-                        _guestPersonIds.add(p.id);
-                      } else {
-                        _guestPersonIds.remove(p.id);
-                      }
-                    });
-                  },
-                );
-              }).toList(),
-            ),
         ],
         if (_mode == LiftPricingMode.points && widget.bundle.cards.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           DropdownButtonFormField<String?>(
             isExpanded: true,
             initialValue: _cardOverrideId,
@@ -935,6 +950,105 @@ class _AddLiftSheetState extends ConsumerState<AddLiftSheet>
             onChanged: (v) => setState(() => _cardOverrideId = v),
           ),
         ],
+      ],
+    );
+  }
+
+  /// Dedicated full-height Guest Search view so results remain spacious and scrollable
+  /// right below the search bar even when the mobile keyboard is open.
+  Widget _buildStep3GuestSearch(
+    BuildContext context,
+    AppStrings s,
+    ThemeData theme,
+  ) {
+    final groupStudentIds = widget.groupStudents.map((e) => e.id).toSet();
+    final query = _guestSearch.trim().toLowerCase();
+    final guestCandidates = widget.bundle.participants.where((p) {
+      if (p.isInstructor || groupStudentIds.contains(p.id)) return false;
+      if (query.isEmpty) return true;
+      final hay =
+          '${p.fullName} ${p.currentGroupName ?? ''}'.toLowerCase();
+      return hay.contains(query);
+    }).toList();
+
+    return Column(
+      key: const ValueKey('step_3_guest_search'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            key: const Key('guest_search_input'),
+            controller: _guestSearchCtrl,
+            autofocus: true,
+            onChanged: (v) => setState(() => _guestSearch = v),
+            decoration: InputDecoration(
+              hintText: s.searchParticipant,
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _guestSearch.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _guestSearchCtrl.clear();
+                        setState(() => _guestSearch = '');
+                      },
+                    )
+                  : null,
+            ),
+          ),
+        ),
+        Expanded(
+          child: guestCandidates.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      s.isRo
+                          ? 'Nu s-a găsit niciun participant din altă grupă.'
+                          : 'No matching participants from other groups.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                  itemCount: guestCandidates.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (_, idx) {
+                    final p = guestCandidates[idx];
+                    final sel = _guestPersonIds.contains(p.id);
+                    return CheckboxListTile(
+                      key: Key('guest_option_${p.id}'),
+                      value: sel,
+                      activeColor: AppTheme.sprucePrimary,
+                      title: Text(
+                        p.fullName,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: sel ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        p.currentGroupName != null
+                            ? '${s.isRo ? 'Grupa' : 'Group'}: ${p.currentGroupName}'
+                            : (s.isRo ? 'Nealocat' : 'Unassigned'),
+                      ),
+                      onChanged: (v) {
+                        setState(() {
+                          if (v == true) {
+                            _guestPersonIds.add(p.id);
+                          } else {
+                            _guestPersonIds.remove(p.id);
+                          }
+                        });
+                      },
+                    );
+                  },
+                ),
+        ),
       ],
     );
   }
