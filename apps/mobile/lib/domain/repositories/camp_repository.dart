@@ -12,6 +12,8 @@ class CampBundle {
   final List<SkiCard> cards;
   final List<CampAlert> alerts;
   final List<GroupTransferNotice> transferNotices;
+  final List<LiveLocation> liveLocations;
+  final List<GpxTrack> gpxTracks;
 
   const CampBundle({
     required this.camp,
@@ -21,6 +23,8 @@ class CampBundle {
     required this.cards,
     required this.alerts,
     this.transferNotices = const [],
+    this.liveLocations = const [],
+    this.gpxTracks = const [],
   });
 
   CampBundle copyWith({
@@ -31,6 +35,8 @@ class CampBundle {
     List<SkiCard>? cards,
     List<CampAlert>? alerts,
     List<GroupTransferNotice>? transferNotices,
+    List<LiveLocation>? liveLocations,
+    List<GpxTrack>? gpxTracks,
   }) {
     return CampBundle(
       camp: camp ?? this.camp,
@@ -40,6 +46,8 @@ class CampBundle {
       cards: cards ?? this.cards,
       alerts: alerts ?? this.alerts,
       transferNotices: transferNotices ?? this.transferNotices,
+      liveLocations: liveLocations ?? this.liveLocations,
+      gpxTracks: gpxTracks ?? this.gpxTracks,
     );
   }
 }
@@ -162,6 +170,19 @@ abstract class CampDataRepository {
     required int newPoints,
     required String actorUid,
     required String actorName,
+  });
+
+  /// Publishes an instructor's latest location pin (throttled every ~3 min, or 30s in Search Boost).
+  Future<void> upsertLiveLocation({
+    required String campId,
+    required LiveLocation location,
+  });
+
+  /// Uploads a GPX 1.1 track to Firebase Storage and saves its metadata & simplified polyline.
+  Future<void> saveGpxTrack({
+    required String campId,
+    required GpxTrack track,
+    required String gpxXmlContent,
   });
 
   Future<void> resetDemoData();

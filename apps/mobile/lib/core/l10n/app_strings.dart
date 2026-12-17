@@ -33,8 +33,8 @@ class AppStrings {
 
   // Navigation
   String get tabGroup => isRo ? 'Grupa Mea' : 'My Group';
-  String get tabMap => isRo ? 'Hartă & Alerte' : 'Map & Alerts';
-  String get tabGpx => isRo ? 'GPX / Traseu' : 'GPX / Track';
+  String get tabMap => isRo ? 'Hartă & GPX' : 'Map & GPX';
+  String get tabGpx => isRo ? 'Trasee GPX' : 'GPX Tracks';
   String get tabSettings => isRo ? 'Setări' : 'Settings';
 
   // Sync & Status

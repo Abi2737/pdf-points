@@ -649,7 +649,6 @@ class AddLiftModal {
           final theme = Theme.of(ctx);
           final camp = state.bundle.camp;
           final cat = state.selectedCategory;
-          final accent = AppTheme.colorForLiftType(cat);
           final liftsInCat = state.liftsForCategory(cat);
 
           return Padding(

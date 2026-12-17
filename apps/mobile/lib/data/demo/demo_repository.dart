@@ -10,7 +10,7 @@ import '../../domain/models/lift_models.dart';
 import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/camp_repository.dart';
 
-const _kDemoStoreKey = 'pdf_points_mobile_demo_v2';
+const _kDemoStoreKey = 'pdf_points_mobile_demo_v3';
 const _kDemoAvatarKey = 'pdf_points_mobile_demo_avatar_v2';
 
 const kDemoInstructorUser = AppUser(
@@ -442,6 +442,36 @@ class LocalDemoCampRepository implements CampDataRepository {
   }
 
   @override
+  Future<void> upsertLiveLocation({
+    required String campId,
+    required LiveLocation location,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final next = b.liveLocations
+        .where((l) => l.instructorUid != location.instructorUid)
+        .toList()
+      ..insert(0, location);
+    _bundles[campId] = b.copyWith(liveLocations: next);
+    await _persist();
+  }
+
+  @override
+  Future<void> saveGpxTrack({
+    required String campId,
+    required GpxTrack track,
+    required String gpxXmlContent,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[campId];
+    if (b == null) return;
+    final next = [track, ...b.gpxTracks.where((t) => t.id != track.id)];
+    _bundles[campId] = b.copyWith(gpxTracks: next);
+    await _persist();
+  }
+
+  @override
   Future<void> resetDemoData() async {
     _bundles = _buildSeedBundles();
     _loadFuture = Future.value();
@@ -456,6 +486,8 @@ class LocalDemoCampRepository implements CampDataRepository {
         'cards': b.cards.map((c) => c.toJson()).toList(),
         'alerts': b.alerts.map((a) => a.toJson()).toList(),
         'transferNotices': b.transferNotices.map((t) => t.toJson()).toList(),
+        'liveLocations': b.liveLocations.map((l) => l.toJson()).toList(),
+        'gpxTracks': b.gpxTracks.map((g) => g.toJson()).toList(),
       };
 
   CampBundle _bundleFromJson(Map<String, dynamic> j) => CampBundle(
@@ -480,10 +512,26 @@ class LocalDemoCampRepository implements CampDataRepository {
                 .map((e) => GroupTransferNotice.fromJson(e as Map<String, dynamic>))
                 .toList()
             : const [],
+        liveLocations: j['liveLocations'] is List
+            ? (j['liveLocations'] as List)
+                .map((e) => LiveLocation.fromJson(e as Map<String, dynamic>))
+                .toList()
+            : const [],
+        gpxTracks: j['gpxTracks'] is List
+            ? (j['gpxTracks'] as List)
+                .map((e) => GpxTrack.fromJson(e as Map<String, dynamic>))
+                .toList()
+            : const [],
       );
 
+  static const _kDemoPoianaPolyline =
+      '[[45.59140,25.55220],[45.58610,25.55610],[45.57920,25.56120],[45.57010,25.56730],[45.57380,25.56980],[45.57780,25.57050],[45.58150,25.56650],[45.58440,25.56120],[45.58720,25.55780],[45.58980,25.55420],[45.59140,25.55220]]';
+
   Map<String, CampBundle> _buildSeedBundles() {
-    final now = DateTime.now().toIso8601String();
+    final nowDt = DateTime.now().toUtc();
+    final now = nowDt.toIso8601String();
+    final twoMinAgo = nowDt.subtract(const Duration(minutes: 2)).toIso8601String();
+    final fiveMinAgo = nowDt.subtract(const Duration(minutes: 5)).toIso8601String();
     return {
       'camp-adulti-2027': CampBundle(
         camp: const Camp(
@@ -533,7 +581,16 @@ class LocalDemoCampRepository implements CampDataRepository {
           SkiCard(id: 'card-a2', serialNumber: '1639-3', cardType: PricingCategory.adult, assignedInstructorUid: 'instr-elena', assignedInstructorName: 'Elena Radu', pointsBeforeCamp: 0, pointsLoadedInCamp: 240),
         ],
         alerts: [
-          CampAlert(id: 'al-1', type: AlertType.meetup, createdByUid: 'instr-elena', createdByName: 'Elena Radu', message: 'Ne vedem la 13:00 la Cabana Postăvarul pentru prânz!', createdAt: now),
+          CampAlert(
+            id: 'al-1',
+            type: AlertType.meetup,
+            createdByUid: 'instr-elena',
+            createdByName: 'Elena Radu',
+            message: 'Ne vedem la 13:00 la Cabana Postăvarul pentru prânz!',
+            lat: 45.5701,
+            lng: 25.5673,
+            createdAt: now,
+          ),
         ],
         transferNotices: [
           GroupTransferNotice(
@@ -548,6 +605,56 @@ class LocalDemoCampRepository implements CampDataRepository {
             movedByUid: 'instr-elena',
             movedByName: 'Elena Radu',
             createdAt: now,
+          ),
+        ],
+        liveLocations: [
+          LiveLocation(
+            instructorUid: 'instr-elena',
+            instructorName: 'Elena Radu',
+            groupName: 'Elena',
+            lat: 45.5701,
+            lng: 25.5673,
+            altitudeMeters: 1604,
+            batteryPercent: 78,
+            mode: TrackingMode.hybrid,
+            lastLiftName: 'Postăvarul Express (C)',
+            updatedAt: twoMinAgo,
+          ),
+          LiveLocation(
+            instructorUid: 'instr-florin',
+            instructorName: 'Florin Ionescu',
+            groupName: 'Florin',
+            lat: 45.5815,
+            lng: 25.5665,
+            altitudeMeters: 1340,
+            batteryPercent: 64,
+            mode: TrackingMode.highAccuracyGpx,
+            lastLiftName: 'Ruia (J)',
+            updatedAt: fiveMinAgo,
+          ),
+        ],
+        gpxTracks: [
+          GpxTrack(
+            id: 'gpx-demo-1',
+            instructorUid: 'instr-alex',
+            instructorName: 'Alex Munteanu',
+            groupId: 'grp-alex',
+            groupName: 'Alex',
+            day: '2027-01-14',
+            storagePath: 'camps/camp-adulti-2027/gpx/2027-01-14/gpx-demo-1.gpx',
+            simplifiedPolyline: _kDemoPoianaPolyline,
+            stats: const GpxTrackStats(
+              distanceKm: 7.4,
+              verticalDropM: 584,
+              verticalAscentM: 584,
+              maxSpeedKmh: 48.2,
+              durationMinutes: 42,
+              liftCount: 1,
+            ),
+            associatedParticipantIds: const ['p-a1', 'p-a2'],
+            startedAt: '2027-01-14T09:15:00Z',
+            endedAt: '2027-01-14T09:57:00Z',
+            uploadedAt: now,
           ),
         ],
       ),

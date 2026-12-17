@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/select_camp_screen.dart';
-import '../../features/gpx/gpx_screen.dart';
 import '../../features/group/group_screen.dart';
 import '../../features/map/map_alerts_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../providers/app_providers.dart';
+import '../providers/tracking_controller.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
@@ -79,14 +79,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/gpx',
-                builder: (context, state) => const GpxScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: '/settings',
                 builder: (context, state) => const SettingsScreen(),
               ),
@@ -107,8 +99,26 @@ class _InstructorShellScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
+    final tracking = ref.watch(trackingControllerProvider);
     final openAlertsCount =
         bundle?.alerts.where((a) => a.status == 'open').length ?? 0;
+
+    Widget mapIcon(IconData icon) {
+      if (openAlertsCount > 0) {
+        return Badge(
+          label: Text('$openAlertsCount'),
+          child: Icon(icon),
+        );
+      }
+      if (tracking.isRecordingGpx) {
+        return Badge(
+          backgroundColor: const Color(0xFFC23B22),
+          smallSize: 9,
+          child: Icon(icon),
+        );
+      }
+      return Icon(icon);
+    }
 
     return Scaffold(
       body: navigationShell,
@@ -127,22 +137,9 @@ class _InstructorShellScaffold extends ConsumerWidget {
             label: s.tabGroup,
           ),
           NavigationDestination(
-            icon: Badge(
-              isLabelVisible: openAlertsCount > 0,
-              label: Text('$openAlertsCount'),
-              child: const Icon(Icons.map_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: openAlertsCount > 0,
-              label: Text('$openAlertsCount'),
-              child: const Icon(Icons.map),
-            ),
+            icon: mapIcon(Icons.map_outlined),
+            selectedIcon: mapIcon(Icons.map),
             label: s.tabMap,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.route_outlined),
-            selectedIcon: const Icon(Icons.route),
-            label: s.tabGpx,
           ),
           NavigationDestination(
             icon: const Icon(Icons.settings_outlined),

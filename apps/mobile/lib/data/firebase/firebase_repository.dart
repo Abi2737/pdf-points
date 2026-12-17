@@ -229,6 +229,8 @@ class FirebaseCampRepository implements CampDataRepository {
     List<SkiCard> cards = const [];
     List<CampAlert> alerts = const [];
     List<GroupTransferNotice> transferNotices = const [];
+    List<LiveLocation> liveLocations = const [];
+    List<GpxTrack> gpxTracks = const [];
     Map<String, int> liftPointOverrides = const {};
 
     void emit() {
@@ -245,6 +247,8 @@ class FirebaseCampRepository implements CampDataRepository {
         cards: cards,
         alerts: alerts,
         transferNotices: transferNotices,
+        liveLocations: liveLocations,
+        gpxTracks: gpxTracks,
       ));
     }
 
@@ -296,6 +300,22 @@ class FirebaseCampRepository implements CampDataRepository {
             .map((d) => GroupTransferNotice.fromJson(_normalizeDoc(d.id, d.data())))
             .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        emit();
+      }),
+      campRef.collection('liveLocations').snapshots().listen((snap) {
+        liveLocations = snap.docs.map((d) {
+          final m = _normalizeDoc(d.id, d.data());
+          m['instructorUid'] ??= d.id;
+          return LiveLocation.fromJson(m);
+        }).toList()
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        emit();
+      }),
+      campRef.collection('gpxTracks').snapshots().listen((snap) {
+        gpxTracks = snap.docs
+            .map((d) => GpxTrack.fromJson(_normalizeDoc(d.id, d.data())))
+            .toList()
+          ..sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
         emit();
       }),
       campRef.collection('liftOverrides').snapshots().listen((snap) {
@@ -607,6 +627,38 @@ class FirebaseCampRepository implements CampDataRepository {
       'updatedByName': actorName,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
     });
+  }
+
+  @override
+  Future<void> upsertLiveLocation({
+    required String campId,
+    required LiveLocation location,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('liveLocations')
+        .doc(location.instructorUid)
+        .set(location.toJson(), SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> saveGpxTrack({
+    required String campId,
+    required GpxTrack track,
+    required String gpxXmlContent,
+  }) async {
+    final storageRef = FirebaseStorage.instance.ref(track.storagePath);
+    await storageRef.putString(
+      gpxXmlContent,
+      metadata: SettableMetadata(contentType: 'application/gpx+xml'),
+    );
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('gpxTracks')
+        .doc(track.id)
+        .set(track.toJson());
   }
 
   @override
