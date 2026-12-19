@@ -257,19 +257,30 @@ void main() {
       await tester.tap(find.byKey(const Key('toggle_gpx_record_btn')));
       await tester.pumpAndSettle();
 
-      // Verify visual Trim & Save modal with RangeSlider, title input, Strava activity type & buttons
-      expect(find.byKey(const Key('gpx_trim_range_slider')), findsOneWidget);
+      // Verify audio-style visual elevation trim scrubber + draggable handles + Strava export buttons
+      expect(find.byKey(const Key('gpx_elevation_trim_scrubber')), findsOneWidget);
+      expect(find.byKey(const Key('trim_handle_start')), findsOneWidget);
+      expect(find.byKey(const Key('trim_handle_end')), findsOneWidget);
       expect(find.byKey(const Key('gpx_track_name_input')), findsOneWidget);
       expect(find.byKey(const Key('gpx_activity_type_dropdown')), findsOneWidget);
       expect(find.byKey(const Key('trim_save_and_share_btn')), findsOneWidget);
       expect(find.byKey(const Key('trim_download_gpx_btn')), findsOneWidget);
+
+      // Drag right trim handle left and confirm track trims live
+      expect(find.text('4/4 pct'), findsOneWidget);
+      await tester.drag(
+        find.byKey(const Key('trim_handle_end')),
+        const Offset(-120, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('4/4 pct'), findsNothing);
 
       // Save trimmed track and confirm modal closes cleanly
       await tester.ensureVisible(find.byKey(const Key('trim_save_only_btn')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('trim_save_only_btn')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('gpx_trim_range_slider')), findsNothing);
+      expect(find.byKey(const Key('gpx_elevation_trim_scrubber')), findsNothing);
     },
   );
 }

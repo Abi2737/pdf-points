@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:share_plus/share_plus.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
@@ -501,43 +501,46 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             const SizedBox(height: 8),
           ],
 
-          // 3. Interactive Dual-Thumb Range Slider (Start / End trim)
+          // 3. Audio-style Interactive Elevation Trim Scrubber (Start / End handles)
           Row(
             children: [
               Flexible(
                 child: Text(
-                  'S: ${timeFmt.format(startPt.timestamp.toLocal())}',
+                  startPt.altitudeM != 0
+                      ? 'S: ${timeFmt.format(startPt.timestamp.toLocal())} · ${startPt.altitudeM.round()}m'
+                      : 'S: ${timeFmt.format(startPt.timestamp.toLocal())}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.sprucePrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '${kept.length}/${pts.length} ${s.isRo ? 'pct' : 'pts'}',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                '${kept.length}/${pts.length} ${s.isRo ? 'pct' : 'pts'}',
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11.5,
                 ),
               ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  'F: ${timeFmt.format(endPt.timestamp.toLocal())}',
+                  endPt.altitudeM != 0
+                      ? 'F: ${timeFmt.format(endPt.timestamp.toLocal())} · ${endPt.altitudeM.round()}m'
+                      : 'F: ${timeFmt.format(endPt.timestamp.toLocal())}',
                   textAlign: TextAlign.right,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.crimson,
                   ),
@@ -545,31 +548,22 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
               ),
             ],
           ),
-          if (maxIdx >= 2)
-            RangeSlider(
-              key: const Key('gpx_trim_range_slider'),
-              min: 0,
-              max: maxIdx.toDouble(),
-              divisions: maxIdx,
-              activeColor: AppTheme.sprucePrimary,
-              inactiveColor: AppTheme.crimson.withValues(alpha: 0.25),
-              values: RangeValues(_startIdx.toDouble(), _endIdx.toDouble()),
-              onChanged: (rv) {
-                int ns = rv.start.round().clamp(0, maxIdx - 1);
-                int ne = rv.end.round().clamp(1, maxIdx);
-                if (ne <= ns) {
-                  if (ns < maxIdx) {
-                    ne = ns + 1;
-                  } else {
-                    ns = ne - 1;
-                  }
-                }
+          const SizedBox(height: 6),
+          if (maxIdx >= 1)
+            ElevationTrimScrubber(
+              key: const Key('gpx_elevation_trim_scrubber'),
+              points: pts,
+              startIndex: _startIdx,
+              endIndex: _endIdx,
+              isRo: s.isRo,
+              onChanged: (ns, ne) {
                 setState(() {
                   _startIdx = ns;
                   _endIdx = ne;
                 });
               },
             ),
+          const SizedBox(height: 10),
 
           // 4. Live recalculated stats
           Wrap(
@@ -757,3 +751,441 @@ class _StatPill extends StatelessWidget {
     );
   }
 }
+
+/// Audio-trimmer style elevation waveform scrubber with draggable left (Start) and right (End) handles.
+/// Displays real GPS elevation profile (meters); gracefully falls back to speed profile (km/h)
+/// if browser GPS provided flat 0m altitude so stationary tails remain visually unmistakable.
+class ElevationTrimScrubber extends StatefulWidget {
+  final List<GpxPoint> points;
+  final int startIndex;
+  final int endIndex;
+  final bool isRo;
+  final void Function(int startIndex, int endIndex) onChanged;
+
+  const ElevationTrimScrubber({
+    super.key,
+    required this.points,
+    required this.startIndex,
+    required this.endIndex,
+    required this.isRo,
+    required this.onChanged,
+  });
+
+  @override
+  State<ElevationTrimScrubber> createState() => _ElevationTrimScrubberState();
+}
+
+class _ElevationTrimScrubberState extends State<ElevationTrimScrubber> {
+  static const double _handleWidth = 20.0;
+  static const double _hitboxWidth = 38.0;
+  static const double _scrubberHeight = 86.0;
+
+  double _dragStartFrac = 0;
+  double _dragStartDx = 0;
+
+  ({List<double> values, double minVal, double maxVal, bool isElevation})
+      _extractSeries() {
+    final pts = widget.points;
+    final alts = pts.map((p) => p.altitudeM).toList();
+    final nonZeroAlts = alts.where((a) => a.isFinite && a != 0).toList();
+    if (nonZeroAlts.length >= 2) {
+      final minA = nonZeroAlts.reduce(math.min);
+      final maxA = nonZeroAlts.reduce(math.max);
+      if ((maxA - minA).abs() >= 2.0) {
+        return (values: alts, minVal: minA, maxVal: maxA, isElevation: true);
+      }
+    }
+
+    // Fallback: speed profile (km/h) when flat/no GPS barometer so stationary tails read as 0 bars
+    final speeds = <double>[];
+    for (int i = 0; i < pts.length; i++) {
+      double kmh = pts[i].speedMps * 3.6;
+      if (kmh <= 0.1 && i > 0) {
+        final dt = pts[i]
+                .timestamp
+                .difference(pts[i - 1].timestamp)
+                .inMilliseconds /
+            1000.0;
+        if (dt > 0.5) {
+          final segM = GpxLogic.haversineMeters(
+            pts[i - 1].lat,
+            pts[i - 1].lng,
+            pts[i].lat,
+            pts[i].lng,
+          );
+          kmh = (segM / dt) * 3.6;
+        }
+      }
+      speeds.add(kmh.clamp(0, 120));
+    }
+    final maxS = speeds.isEmpty ? 10.0 : math.max(5.0, speeds.reduce(math.max));
+    return (values: speeds, minVal: 0.0, maxVal: maxS, isElevation: false);
+  }
+
+  int _fracToIndex(double frac, int maxIdx) =>
+      (frac.clamp(0.0, 1.0) * maxIdx).round().clamp(0, maxIdx);
+
+  @override
+  Widget build(BuildContext context) {
+    final maxIdx = math.max(1, widget.points.length - 1);
+    final startFrac = (widget.startIndex / maxIdx).clamp(0.0, 1.0);
+    final endFrac = (widget.endIndex / maxIdx).clamp(0.0, 1.0);
+    final series = _extractSeries();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final totalWidth = constraints.maxWidth;
+        final usableWidth = math.max(40.0, totalWidth - _handleWidth * 2);
+        final leftX = _handleWidth + startFrac * usableWidth;
+        final rightX = _handleWidth + endFrac * usableWidth;
+
+        return SizedBox(
+          height: _scrubberHeight,
+          width: totalWidth,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Waveform + dimmed trimmed overlays + selection top/bottom rails
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CustomPaint(
+                    painter: _ElevationWaveformPainter(
+                      values: series.values,
+                      minVal: series.minVal,
+                      maxVal: series.maxVal,
+                      startFrac: startFrac,
+                      endFrac: endFrac,
+                      handleWidth: _handleWidth,
+                      isDark: isDark,
+                    ),
+                  ),
+                ),
+              ),
+
+              // Top-left scale indicator (max elevation or speed fallback)
+              Positioned(
+                top: 4,
+                left: _handleWidth + 6,
+                child: IgnorePointer(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: (isDark ? const Color(0xCC0E1719) : Colors.white)
+                          .withValues(alpha: 0.82),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      series.isElevation
+                          ? '${series.maxVal.round()} m'
+                          : '${widget.isRo ? 'Viteză' : 'Speed'} · ${series.maxVal.round()} km/h',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark
+                            ? const Color(0xFFB5D2D2)
+                            : AppTheme.sprucePrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // Bottom-left min elevation label
+              if (series.isElevation)
+                Positioned(
+                  bottom: 4,
+                  left: _handleWidth + 6,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: (isDark ? const Color(0xCC0E1719) : Colors.white)
+                            .withValues(alpha: 0.82),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        '${series.minVal.round()} m',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? const Color(0xFF9BB4B4)
+                              : AppTheme.spruceSeed,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Left draggable trim handle (Start)
+              Positioned(
+                left: (leftX - _handleWidth - (_hitboxWidth - _handleWidth) / 2)
+                    .clamp(-(_hitboxWidth - _handleWidth) / 2,
+                        totalWidth - _hitboxWidth),
+                top: 0,
+                bottom: 0,
+                width: _hitboxWidth,
+                child: GestureDetector(
+                  key: const Key('trim_handle_start'),
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (d) {
+                    _dragStartFrac = startFrac;
+                    _dragStartDx = d.globalPosition.dx;
+                  },
+                  onHorizontalDragUpdate: (d) {
+                    final deltaFrac =
+                        (d.globalPosition.dx - _dragStartDx) / usableWidth;
+                    final nextIdx =
+                        _fracToIndex(_dragStartFrac + deltaFrac, maxIdx)
+                            .clamp(0, widget.endIndex - 1);
+                    if (nextIdx != widget.startIndex) {
+                      widget.onChanged(nextIdx, widget.endIndex);
+                    }
+                  },
+                  child: Center(
+                    child: _AudioTrimHandle(
+                      width: _handleWidth,
+                      color: AppTheme.sprucePrimary,
+                      isLeft: true,
+                    ),
+                  ),
+                ),
+              ),
+
+              // Right draggable trim handle (End)
+              Positioned(
+                left: (rightX - (_hitboxWidth - _handleWidth) / 2)
+                    .clamp(0.0, totalWidth - _hitboxWidth + (_hitboxWidth - _handleWidth) / 2),
+                top: 0,
+                bottom: 0,
+                width: _hitboxWidth,
+                child: GestureDetector(
+                  key: const Key('trim_handle_end'),
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (d) {
+                    _dragStartFrac = endFrac;
+                    _dragStartDx = d.globalPosition.dx;
+                  },
+                  onHorizontalDragUpdate: (d) {
+                    final deltaFrac =
+                        (d.globalPosition.dx - _dragStartDx) / usableWidth;
+                    final nextIdx =
+                        _fracToIndex(_dragStartFrac + deltaFrac, maxIdx)
+                            .clamp(widget.startIndex + 1, maxIdx);
+                    if (nextIdx != widget.endIndex) {
+                      widget.onChanged(widget.startIndex, nextIdx);
+                    }
+                  },
+                  child: Center(
+                    child: _AudioTrimHandle(
+                      width: _handleWidth,
+                      color: AppTheme.crimson,
+                      isLeft: false,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AudioTrimHandle extends StatelessWidget {
+  final double width;
+  final Color color;
+  final bool isLeft;
+
+  const _AudioTrimHandle({
+    required this.width,
+    required this.color,
+    required this.isLeft,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.horizontal(
+          left: isLeft ? const Radius.circular(10) : const Radius.circular(3),
+          right: isLeft ? const Radius.circular(3) : const Radius.circular(10),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 2,
+              height: 22,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 3),
+            Container(
+              width: 2,
+              height: 22,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ElevationWaveformPainter extends CustomPainter {
+  final List<double> values;
+  final double minVal;
+  final double maxVal;
+  final double startFrac;
+  final double endFrac;
+  final double handleWidth;
+  final bool isDark;
+
+  _ElevationWaveformPainter({
+    required this.values,
+    required this.minVal,
+    required this.maxVal,
+    required this.startFrac,
+    required this.endFrac,
+    required this.handleWidth,
+    required this.isDark,
+  });
+
+  double _sampleAt(double t) {
+    if (values.isEmpty) return 0;
+    if (values.length == 1) return values.first;
+    final pos = t.clamp(0.0, 1.0) * (values.length - 1);
+    final lo = pos.floor().clamp(0, values.length - 1);
+    final hi = pos.ceil().clamp(0, values.length - 1);
+    final frac = pos - lo;
+    return values[lo] * (1 - frac) + values[hi] * frac;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bgPaint = Paint()
+      ..color = isDark ? const Color(0xFF122023) : const Color(0xFFEAF1F3);
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    // Subtle horizontal elevation reference lines
+    final gridPaint = Paint()
+      ..color = (isDark ? Colors.white : AppTheme.sprucePrimary)
+          .withValues(alpha: 0.08)
+      ..strokeWidth = 1;
+    for (final frac in const [0.25, 0.5, 0.75]) {
+      final y = size.height * frac;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    final usableWidth = math.max(10.0, size.width - handleWidth * 2);
+    final leftX = handleWidth + startFrac * usableWidth;
+    final rightX = handleWidth + endFrac * usableWidth;
+
+    // Draw audio-style vertical elevation waveform bars across the full track width
+    const barWidth = 3.2;
+    const gap = 1.8;
+    const step = barWidth + gap;
+    final barCount = math.max(12, (usableWidth / step).floor());
+    final span = math.max(0.001, maxVal - minVal);
+    final bottomY = size.height - 6.0;
+    final maxBarH = size.height - 16.0;
+
+    final keptBarPaint = Paint()..color = AppTheme.sprucePrimary;
+    final trimmedBarPaint = Paint()
+      ..color = (isDark ? Colors.white : AppTheme.inkDark)
+          .withValues(alpha: 0.22);
+
+    final contourPath = Path();
+    bool startedContour = false;
+
+    for (int i = 0; i < barCount; i++) {
+      final t = barCount == 1 ? 0.0 : i / (barCount - 1);
+      final x = handleWidth + t * usableWidth;
+      final v = _sampleAt(t);
+      final norm = ((v - minVal) / span).clamp(0.0, 1.0);
+      final h = maxBarH * (0.12 + 0.88 * norm);
+      final topY = bottomY - h;
+      final isKept = t >= startFrac - 0.0001 && t <= endFrac + 0.0001;
+
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(x - barWidth / 2, topY, barWidth, h),
+        const Radius.circular(2),
+      );
+      canvas.drawRRect(rect, isKept ? keptBarPaint : trimmedBarPaint);
+
+      if (isKept) {
+        if (!startedContour) {
+          contourPath.moveTo(x, topY);
+          startedContour = true;
+        } else {
+          contourPath.lineTo(x, topY);
+        }
+      }
+    }
+
+    // Crisp alpine ridge line along top of kept bars
+    if (startedContour) {
+      final contourPaint = Paint()
+        ..color = isDark ? const Color(0xFF7FC0C0) : AppTheme.spruceDeep
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6;
+      canvas.drawPath(contourPath, contourPaint);
+    }
+
+    // Dimmed crimson-tinted scrim over trimmed-out left & right tails
+    final trimScrimPaint = Paint()
+      ..color = AppTheme.crimson.withValues(alpha: 0.14);
+    if (leftX > 0) {
+      canvas.drawRect(Rect.fromLTWH(0, 0, leftX, size.height), trimScrimPaint);
+    }
+    if (rightX < size.width) {
+      canvas.drawRect(
+        Rect.fromLTWH(rightX, 0, size.width - rightX, size.height),
+        trimScrimPaint,
+      );
+    }
+
+    // Top & bottom selection rails connecting left & right trim handles
+    final railPaint = Paint()
+      ..color = AppTheme.sprucePrimary
+      ..strokeWidth = 3.0;
+    canvas.drawLine(Offset(leftX, 1.5), Offset(rightX, 1.5), railPaint);
+    canvas.drawLine(
+      Offset(leftX, size.height - 1.5),
+      Offset(rightX, size.height - 1.5),
+      railPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ElevationWaveformPainter oldDelegate) {
+    return oldDelegate.startFrac != startFrac ||
+        oldDelegate.endFrac != endFrac ||
+        oldDelegate.values.length != values.length ||
+        oldDelegate.isDark != isDark;
+  }
+}
+
