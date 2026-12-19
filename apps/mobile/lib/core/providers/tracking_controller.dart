@@ -15,6 +15,7 @@ import '../utils/gpx_platform_helper.dart';
 import 'app_providers.dart';
 
 const _kActiveGpxDraftKey = 'pdf_points_active_gpx_draft_v1';
+const _kPersonalGpxTracksKey = 'pdf_points_personal_gpx_tracks_v1';
 
 /// Overridable TileProvider for FlutterMap (null uses default NetworkTileProvider;
 /// widget tests can override with an in-memory transparent TileProvider).
@@ -70,6 +71,7 @@ class TrackingState {
   final GpsErrorKind? gpsErrorKind;
   final String? statusNotice;
   final GpxDraftForTrim? recoveredDraft;
+  final List<GpxTrack> personalGpxTracks;
 
   const TrackingState({
     this.isRecordingGpx = false,
@@ -86,6 +88,7 @@ class TrackingState {
     this.gpsErrorKind,
     this.statusNotice,
     this.recoveredDraft,
+    this.personalGpxTracks = const [],
   });
 
   bool get isSearchBoostActive =>
@@ -113,6 +116,7 @@ class TrackingState {
     bool clearStatusNotice = false,
     GpxDraftForTrim? recoveredDraft,
     bool clearRecoveredDraft = false,
+    List<GpxTrack>? personalGpxTracks,
   }) {
     return TrackingState(
       isRecordingGpx: isRecordingGpx ?? this.isRecordingGpx,
@@ -135,6 +139,7 @@ class TrackingState {
           clearStatusNotice ? null : (statusNotice ?? this.statusNotice),
       recoveredDraft:
           clearRecoveredDraft ? null : (recoveredDraft ?? this.recoveredDraft),
+      personalGpxTracks: personalGpxTracks ?? this.personalGpxTracks,
     );
   }
 }
@@ -184,41 +189,70 @@ class TrackingController extends StateNotifier<TrackingState> {
   ];
 
   TrackingController(this._ref) : super(const TrackingState()) {
-    _loadRecoveredDraft();
+    _loadLocalTrackingData();
   }
 
-  Future<void> _loadRecoveredDraft() async {
+  Future<void> _loadLocalTrackingData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_kActiveGpxDraftKey);
-      if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final rawPts = decoded['points'];
-      if (rawPts is! List || rawPts.length < 2) {
-        await prefs.remove(_kActiveGpxDraftKey);
-        return;
+      final rawTracks = prefs.getString(_kPersonalGpxTracksKey);
+      List<GpxTrack> loadedTracks = const [];
+      if (rawTracks != null && rawTracks.isNotEmpty) {
+        final list = jsonDecode(rawTracks);
+        if (list is List) {
+          loadedTracks = list
+              .whereType<Map<String, dynamic>>()
+              .map(GpxTrack.fromJson)
+              .toList();
+        }
       }
-      final pts = rawPts
-          .whereType<Map<String, dynamic>>()
-          .map(GpxPoint.fromJson)
-          .toList();
-      if (pts.length < 2 || !mounted) return;
-      final startedAt = DateTime.tryParse(decoded['startedAt'] as String? ?? '')
-              ?.toUtc() ??
-          pts.first.timestamp;
-      final endedAt = pts.last.timestamp;
+
+      GpxDraftForTrim? draft;
+      final raw = prefs.getString(_kActiveGpxDraftKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        final rawPts = decoded['points'];
+        if (rawPts is List && rawPts.length >= 2) {
+          final pts = rawPts
+              .whereType<Map<String, dynamic>>()
+              .map(GpxPoint.fromJson)
+              .toList();
+          if (pts.length >= 2) {
+            final startedAt =
+                DateTime.tryParse(decoded['startedAt'] as String? ?? '')
+                        ?.toUtc() ??
+                    pts.first.timestamp;
+            draft = GpxDraftForTrim(
+              points: pts,
+              startedAt: startedAt,
+              endedAt: pts.last.timestamp,
+              suggestion: GpxLogic.suggestTrimRange(pts),
+              isRecovered: true,
+            );
+          }
+        } else {
+          await prefs.remove(_kActiveGpxDraftKey);
+        }
+      }
+
+      if (!mounted) return;
       state = state.copyWith(
-        recoveredDraft: GpxDraftForTrim(
-          points: pts,
-          startedAt: startedAt,
-          endedAt: endedAt,
-          suggestion: GpxLogic.suggestTrimRange(pts),
-          isRecovered: true,
-        ),
+        personalGpxTracks: loadedTracks,
+        recoveredDraft: draft,
       );
     } catch (_) {
-      // Ignore corrupt draft
+      // Ignore corrupt local cache
     }
+  }
+
+  Future<void> _persistPersonalTracks(List<GpxTrack> tracks) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _kPersonalGpxTracksKey,
+        jsonEncode(tracks.map((t) => t.toJson()).toList()),
+      );
+    } catch (_) {}
   }
 
   Future<void> _persistActiveDraft(
@@ -543,8 +577,9 @@ class TrackingController extends StateNotifier<TrackingState> {
     return draft;
   }
 
-  /// Saves the visually-trimmed GPX track to the repository & Firebase Storage,
-  /// builds a Strava-ready GPX 1.1 file, and clears the local crash-recovery draft.
+  /// Saves the visually-trimmed GPX track to the active camp repository (or locally to
+  /// personal GPX tracks when recording solo from Home), builds a Strava-ready GPX 1.1 file,
+  /// and clears the local crash-recovery draft.
   Future<SavedGpxResult?> commitTrimmedGpx({
     required List<GpxPoint> trimmedPoints,
     required String trackName,
@@ -554,11 +589,54 @@ class TrackingController extends StateNotifier<TrackingState> {
 
     final bundle = _ref.read(activeCampBundleProvider).valueOrNull;
     final user = _ref.read(currentUserProvider).valueOrNull;
-    final day = _ref.read(effectiveSkiDayProvider);
-    if (bundle == null || user == null) return null;
+    final day = bundle != null
+        ? _ref.read(effectiveSkiDayProvider)
+        : DateTime.now().toIso8601String().substring(0, 10);
+
+    final trackId = 'gpx-${_uuid.v4().substring(0, 8)}';
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final ownerUid = user?.uid ?? 'solo';
+    final ownerName = user?.fullName ?? 'Solo';
+
+    if (bundle == null) {
+      final stats = GpxLogic.computeStats(trimmedPoints);
+      final cleanName = trackName.trim().isEmpty
+          ? 'Solo · $ownerName ($day)'
+          : trackName.trim();
+      final gpxXml = GpxLogic.buildGpxXml(
+        trackName: cleanName,
+        points: trimmedPoints,
+        activityType: activityType.gpxTypeValue,
+      );
+      final track = GpxTrack(
+        id: trackId,
+        instructorUid: ownerUid,
+        instructorName: ownerName,
+        groupName: cleanName,
+        day: day,
+        storagePath: 'personal/$ownerUid/$day/$trackId.gpx',
+        simplifiedPolyline: GpxLogic.encodePolyline(trimmedPoints),
+        stats: stats,
+        startedAt: trimmedPoints.first.timestamp.toUtc().toIso8601String(),
+        endedAt: trimmedPoints.last.timestamp.toUtc().toIso8601String(),
+        uploadedAt: nowIso,
+      );
+      final nextPersonal = [track, ...state.personalGpxTracks];
+      state = state.copyWith(personalGpxTracks: nextPersonal);
+      await _persistPersonalTracks(nextPersonal);
+      await discardDraft();
+      final safeSlug = cleanName
+          .replaceAll(RegExp(r'[^a-zA-Z0-9._-]+'), '_')
+          .replaceAll(RegExp(r'_+'), '_');
+      return SavedGpxResult(
+        track: track,
+        gpxXml: gpxXml,
+        filename: '${day}_$safeSlug.gpx',
+      );
+    }
 
     final myGroup = bundle.groups
-        .where((g) => g.instructorUid == user.uid)
+        .where((g) => g.instructorUid == ownerUid)
         .firstOrNull;
 
     final assocIds = <String>{};
@@ -571,7 +649,7 @@ class TrackingController extends StateNotifier<TrackingState> {
     }
     final seenTimestamps = <String>{};
     for (final ev in bundle.liftEvents) {
-      if (!ev.deleted && ev.day == day && ev.recordedByUid == user.uid) {
+      if (!ev.deleted && ev.day == day && ev.recordedByUid == ownerUid) {
         if (!ev.personIsInstructor) {
           assocIds.add(ev.personId);
         }
@@ -583,10 +661,9 @@ class TrackingController extends StateNotifier<TrackingState> {
       trimmedPoints,
       liftCount: seenTimestamps.length,
     );
-    final trackId = 'gpx-${_uuid.v4().substring(0, 8)}';
     final storagePath = 'camps/${bundle.camp.id}/gpx/$day/$trackId.gpx';
     final cleanName = trackName.trim().isEmpty
-        ? '${bundle.camp.name} · ${myGroup?.name ?? user.fullName} ($day)'
+        ? '${bundle.camp.name} · ${myGroup?.name ?? ownerName} ($day)'
         : trackName.trim();
     final gpxXml = GpxLogic.buildGpxXml(
       trackName: cleanName,
@@ -594,11 +671,10 @@ class TrackingController extends StateNotifier<TrackingState> {
       activityType: activityType.gpxTypeValue,
     );
 
-    final nowIso = DateTime.now().toUtc().toIso8601String();
     final track = GpxTrack(
       id: trackId,
-      instructorUid: user.uid,
-      instructorName: user.fullName,
+      instructorUid: ownerUid,
+      instructorName: ownerName,
       groupId: myGroup?.id,
       groupName: myGroup?.name ?? cleanName,
       day: day,

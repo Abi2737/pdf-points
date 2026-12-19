@@ -25,7 +25,7 @@ Future<SavedGpxResult?> showGpxTrimAndExportSheet({
   required BuildContext context,
   required WidgetRef ref,
   required GpxDraftForTrim draft,
-  required Camp camp,
+  Camp? camp,
   required String defaultTrackName,
 }) async {
   return WoltModalSheet.show<SavedGpxResult?>(
@@ -72,14 +72,14 @@ class _TrimTopTitle extends ConsumerWidget {
 
 class _GpxTrimSheetBody extends ConsumerStatefulWidget {
   final GpxDraftForTrim draft;
-  final Camp camp;
+  final Camp? camp;
   final String defaultTrackName;
   final void Function(SavedGpxResult result) onDone;
   final Future<void> Function() onDiscardConfirmed;
 
   const _GpxTrimSheetBody({
     required this.draft,
-    required this.camp,
+    this.camp,
     required this.defaultTrackName,
     required this.onDone,
     required this.onDiscardConfirmed,
@@ -110,7 +110,9 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
       _endIdx = maxIdx;
     }
     _trackName = widget.defaultTrackName;
-    _activityType = GpxActivityType.defaultForCamp(widget.camp.campType);
+    _activityType = widget.camp != null
+        ? GpxActivityType.defaultForCamp(widget.camp!.campType)
+        : GpxActivityType.alpineSki;
   }
 
   List<GpxPoint> get _trimmedPoints =>

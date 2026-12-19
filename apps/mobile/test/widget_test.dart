@@ -283,4 +283,64 @@ void main() {
       expect(find.byKey(const Key('gpx_elevation_trim_scrubber')), findsNothing);
     },
   );
+
+  testWidgets(
+    'Permanent 3-tab bottom navigation bar on Home (Camps) screen with Solo Map & GPX and Settings access',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
+            forceSimulatedGpsProvider.overrideWithValue(true),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Enter Demo Mode -> lands on Home (SelectCampScreen) with NO camp selected yet
+      await tester.tap(find.byKey(const Key('enter_demo_mode_btn')));
+      await tester.pumpAndSettle();
+
+      // Permanent 3-tab bottom navigation bar is visible right on Home!
+      expect(find.byType(NavigationDestination), findsNWidgets(3));
+      expect(find.text('Tabere'), findsOneWidget);
+      expect(find.text('Hartă & GPX'), findsOneWidget);
+      expect(find.text('Setări'), findsOneWidget);
+
+      // Tap Settings directly from Home (no camp selected)
+      await tester.tap(find.text('Setări'));
+      await tester.pumpAndSettle();
+      expect(find.text('Limbă / Language'), findsOneWidget);
+
+      // Tap Map & GPX directly from Home (Solo Mode — no camp selected!)
+      await tester.tap(find.text('Hartă & GPX'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.textContaining('Mod Solo'), findsOneWidget);
+      expect(find.byKey(const Key('toggle_gpx_record_btn')), findsOneWidget);
+
+      // Record & save a solo personal GPX track without selecting a camp
+      await tester.tap(find.byKey(const Key('toggle_gpx_record_btn')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.byKey(const Key('toggle_gpx_record_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('gpx_elevation_trim_scrubber')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('trim_save_only_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('trim_save_only_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('1 trasee GPX'), findsOneWidget);
+    },
+  );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/l10n/app_strings.dart';
@@ -187,17 +188,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.swap_horiz_rounded),
-                  title: Text(s.changeCamp),
-                  subtitle: bundle != null ? Text(bundle.camp.name) : null,
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    ref.read(activeCampIdProvider.notifier).state = null;
-                  },
-                ),
-                if (isDemo) ...[
+                if (bundle != null) ...[
+                  ListTile(
+                    leading: const Icon(Icons.swap_horiz_rounded),
+                    title: Text(s.changeCamp),
+                    subtitle: Text(bundle.camp.name),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      ref.read(activeCampIdProvider.notifier).state = null;
+                      context.go('/home');
+                    },
+                  ),
                   const Divider(height: 1),
+                ],
+                if (isDemo) ...[
                   ListTile(
                     leading: const Icon(Icons.restart_alt_rounded, color: AppTheme.amber),
                     title: Text(s.resetDemo),

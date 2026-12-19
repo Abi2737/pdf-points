@@ -14,7 +14,6 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
     ref.listen(currentUserProvider, (_, __) => notifyListeners());
     ref.listen(isDemoModeProvider, (_, __) => notifyListeners());
-    ref.listen(activeCampIdProvider, (_, __) => notifyListeners());
   }
 }
 
@@ -29,19 +28,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isDemo = ref.read(isDemoModeProvider);
       final user = ref.read(currentUserProvider).valueOrNull;
       final loggedIn = isDemo || user != null;
-      final activeCampId = ref.read(activeCampIdProvider);
       final loc = state.matchedLocation;
 
       if (!loggedIn) {
         return loc == '/login' ? null : '/login';
       }
 
-      if (activeCampId == null || activeCampId.isEmpty) {
-        return loc == '/camps' ? null : '/camps';
-      }
-
-      if (loc == '/login' || loc == '/camps') {
-        return '/group';
+      if (loc == '/login' || loc == '/camps' || loc == '/group') {
+        return '/home';
       }
 
       return null;
@@ -51,10 +45,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/login',
         builder: (context, state) => const LoginScreen(),
       ),
-      GoRoute(
-        path: '/camps',
-        builder: (context, state) => const SelectCampScreen(),
-      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _InstructorShellScaffold(navigationShell: navigationShell);
@@ -63,8 +53,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/group',
-                builder: (context, state) => const GroupScreen(),
+                path: '/home',
+                builder: (context, state) => const _HomeOrGroupTab(),
               ),
             ],
           ),
@@ -90,6 +80,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
+/// Renders the Camps Home screen when no camp is selected, or My Group when inside a camp,
+/// keeping the 3-tab Bottom Navigation Bar permanently visible on both.
+class _HomeOrGroupTab extends ConsumerWidget {
+  const _HomeOrGroupTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeCampId = ref.watch(activeCampIdProvider);
+    if (activeCampId == null || activeCampId.isEmpty) {
+      return const SelectCampScreen();
+    }
+    return const GroupScreen();
+  }
+}
+
 class _InstructorShellScaffold extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
@@ -98,13 +103,15 @@ class _InstructorShellScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
+    final activeCampId = ref.watch(activeCampIdProvider);
+    final hasCamp = activeCampId != null && activeCampId.isNotEmpty;
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
     final tracking = ref.watch(trackingControllerProvider);
     final openAlertsCount =
         bundle?.alerts.where((a) => a.status == 'open').length ?? 0;
 
     Widget mapIcon(IconData icon) {
-      if (openAlertsCount > 0) {
+      if (hasCamp && openAlertsCount > 0) {
         return Badge(
           label: Text('$openAlertsCount'),
           child: Icon(icon),
@@ -132,9 +139,9 @@ class _InstructorShellScaffold extends ConsumerWidget {
         },
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.groups_outlined),
-            selectedIcon: const Icon(Icons.groups),
-            label: s.tabGroup,
+            icon: Icon(hasCamp ? Icons.groups_outlined : Icons.terrain_outlined),
+            selectedIcon: Icon(hasCamp ? Icons.groups : Icons.terrain),
+            label: hasCamp ? s.tabGroup : (s.isRo ? 'Tabere' : 'Camps'),
           ),
           NavigationDestination(
             icon: mapIcon(Icons.map_outlined),

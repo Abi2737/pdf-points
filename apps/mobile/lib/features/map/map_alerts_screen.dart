@@ -219,22 +219,25 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   Future<void> _openTrimForDraft(GpxDraftForTrim draft) async {
     final bundle = ref.read(activeCampBundleProvider).valueOrNull;
     final user = ref.read(currentUserProvider).valueOrNull;
-    final day = ref.read(effectiveSkiDayProvider);
+    final day = bundle != null
+        ? ref.read(effectiveSkiDayProvider)
+        : DateTime.now().toIso8601String().substring(0, 10);
     final s = ref.read(stringsProvider);
-    if (bundle == null || user == null || !mounted) return;
+    if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
-    final myGroup = bundle.groups
-        .where((g) => g.instructorUid == user.uid)
-        .firstOrNull;
-    final defaultTitle =
-        '${bundle.camp.name} · ${myGroup?.name ?? user.fullName} ($day)';
+    final myGroup = bundle != null && user != null
+        ? bundle.groups.where((g) => g.instructorUid == user.uid).firstOrNull
+        : null;
+    final defaultTitle = bundle != null
+        ? '${bundle.camp.name} · ${myGroup?.name ?? user?.fullName ?? 'Instructor'} ($day)'
+        : 'Solo · ${user?.fullName ?? 'Poiana Brașov'} ($day)';
 
     final saved = await showGpxTrimAndExportSheet(
       context: context,
       ref: ref,
       draft: draft,
-      camp: bundle.camp,
+      camp: bundle?.camp,
       defaultTrackName: defaultTitle,
     );
 
@@ -1278,9 +1281,13 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     }
   }
 
-  /// Opens GPX Tracks history & Strava .gpx export modal.
-  Future<void> _openGpxTracksSheet(CampBundle bundle, AppStrings s) async {
-    final tracks = List<GpxTrack>.from(bundle.gpxTracks)
+  /// Opens GPX Tracks history & Strava .gpx export modal (camp tracks or solo personal tracks).
+  Future<void> _openGpxTracksSheet(
+    List<GpxTrack> sourceTracks,
+    String contextTitle,
+    AppStrings s,
+  ) async {
+    final tracks = List<GpxTrack>.from(sourceTracks)
       ..sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
 
     await WoltModalSheet.show<void>(
@@ -1349,16 +1356,17 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                       ),
                                     ),
                                   ),
-                                  Text(
-                                    '${t.associatedParticipantIds.length} ${s.isRo ? 'elevi' : 'students'}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: Theme.of(sheetCtx)
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                  if (t.associatedParticipantIds.isNotEmpty)
+                                    Text(
+                                      '${t.associatedParticipantIds.length} ${s.isRo ? 'elevi' : 'students'}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Theme.of(sheetCtx)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
                                     ),
-                                  ),
                                 ],
                               ),
                               const SizedBox(height: 8),
@@ -1419,7 +1427,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                       ),
                                       onPressed: () => _exportTrackGpx(
                                         track: t,
-                                        campName: bundle.camp.name,
+                                        campName: contextTitle,
                                       ),
                                       icon: const Icon(Icons.ios_share_rounded, size: 16),
                                       label: const Text('Strava .gpx'),
@@ -1430,7 +1438,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                     tooltip: s.isRo ? 'Descarcă .gpx' : 'Download .gpx',
                                     onPressed: () => _exportTrackGpx(
                                       track: t,
-                                      campName: bundle.camp.name,
+                                      campName: contextTitle,
                                       preferDirectDownload: true,
                                     ),
                                     icon: const Icon(Icons.download_rounded, size: 18),
@@ -1458,25 +1466,29 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final tileProvider = ref.watch(mapTileProviderProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final hasCamp = bundle != null && user != null;
 
-    if (bundle == null || user == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
+    final savedTracks = hasCamp
+        ? bundle.gpxTracks
+        : tracking.personalGpxTracks;
+    final contextTitle = hasCamp ? bundle.camp.name : 'PdF Points Solo';
 
-    final openAlerts = bundle.alerts.where((a) => a.status == 'open').toList();
-    final otherInstructors = bundle.liveLocations
-        .where((l) => l.instructorUid != user.uid)
-        .toList();
+    final openAlerts = hasCamp
+        ? bundle.alerts.where((a) => a.status == 'open').toList()
+        : const <CampAlert>[];
+    final otherInstructors = hasCamp
+        ? bundle.liveLocations
+            .where((l) => l.instructorUid != user.uid)
+            .toList()
+        : const <LiveLocation>[];
 
-    // Build polylines: saved camp tracks + active live recording track
+    // Build polylines: saved camp/solo tracks + active live recording track
     final polylines = <Polyline>[];
-    for (final track in bundle.gpxTracks) {
+    for (final track in savedTracks) {
       final decoded = GpxLogic.decodePolyline(track.simplifiedPolyline);
       if (decoded.length < 2) continue;
       final isSelected = _highlightedTrackId == track.id ||
-          (_highlightedTrackId == null && track == bundle.gpxTracks.first);
+          (_highlightedTrackId == null && track == savedTracks.first);
       polylines.add(
         Polyline(
           points: decoded.map((c) => LatLng(c.lat, c.lng)).toList(),
@@ -1517,7 +1529,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           alignment: Alignment.center,
           child: GestureDetector(
             key: Key('instructor_pin_${loc.instructorUid}'),
-            onTap: () => _openInstructorPinSheet(loc, bundle, s),
+            onTap: hasCamp ? () => _openInstructorPinSheet(loc, bundle, s) : null,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1621,7 +1633,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           height: 34,
           child: GestureDetector(
             key: Key('alert_pin_${alert.id}'),
-            onTap: () => _openAlertDetailSheet(alert, bundle, s),
+            onTap: hasCamp ? () => _openAlertDetailSheet(alert, bundle, s) : null,
             child: Container(
               decoration: BoxDecoration(
                 color: col,
@@ -1662,6 +1674,10 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     if (tracking.isRecordingGpx) {
       statusText =
           'GPX · ${liveStats.distanceKm.toStringAsFixed(2)} km · ${tracking.activeTrackPoints.length} pct';
+    } else if (!hasCamp) {
+      statusText = s.isRo
+          ? 'Mod Solo · ${savedTracks.length} trasee GPX'
+          : 'Solo Mode · ${savedTracks.length} GPX tracks';
     } else if (tracking.isSearchBoostActive) {
       statusText = s.isRo ? 'Mod Caută · 30s' : 'Search Boost · 30s';
     } else if (tracking.isSharingLocation) {
@@ -1952,11 +1968,11 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                       key: const Key('open_gpx_tracks_btn'),
                       tooltip: s.tabGpx,
                       icon: Icons.route_rounded,
-                      badgeCount: bundle.gpxTracks.length,
+                      badgeCount: savedTracks.length,
                       active: _highlightedTrackId != null,
                       surfaceColor: surfaceCardColor,
                       borderColor: borderColor,
-                      onTap: () => _openGpxTracksSheet(bundle, s),
+                      onTap: () => _openGpxTracksSheet(savedTracks, contextTitle, s),
                     ),
                   ],
                 ),
@@ -2020,112 +2036,114 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      // Battery-smart 3-min Location Share toggle
-                      Expanded(
-                        flex: 4,
-                        child: OutlinedButton.icon(
-                          key: const Key('toggle_location_share_btn'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            backgroundColor: tracking.isSharingLocation
-                                ? AppTheme.sprucePrimary.withValues(alpha: 0.12)
-                                : null,
-                            side: BorderSide(
-                              color: tracking.isSearchBoostActive
-                                  ? AppTheme.amber
-                                  : AppTheme.sprucePrimary.withValues(
-                                      alpha: tracking.isSharingLocation ? 0.8 : 0.35,
-                                    ),
+                      if (hasCamp) ...[
+                        const SizedBox(width: 8),
+                        // Battery-smart 3-min Location Share toggle
+                        Expanded(
+                          flex: 4,
+                          child: OutlinedButton.icon(
+                            key: const Key('toggle_location_share_btn'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              backgroundColor: tracking.isSharingLocation
+                                  ? AppTheme.sprucePrimary.withValues(alpha: 0.12)
+                                  : null,
+                              side: BorderSide(
+                                color: tracking.isSearchBoostActive
+                                    ? AppTheme.amber
+                                    : AppTheme.sprucePrimary.withValues(
+                                        alpha: tracking.isSharingLocation ? 0.8 : 0.35,
+                                      ),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () async {
-                            final ok = await ref
-                                .read(trackingControllerProvider.notifier)
-                                .toggleLocationSharing();
-                            if (!ok && mounted) {
-                              final err = ref
-                                  .read(trackingControllerProvider)
-                                  .gpsErrorKind;
-                              await _showLocationPermissionSheet(
-                                errorKind: err,
-                                onRetry: () async {
-                                  await ref
-                                      .read(trackingControllerProvider.notifier)
-                                      .toggleLocationSharing();
-                                },
-                              );
-                            }
-                          },
-                          icon: Icon(
-                            tracking.isSharingLocation
-                                ? Icons.share_location_rounded
-                                : Icons.location_off_outlined,
-                            size: 18,
-                            color: tracking.isSearchBoostActive
-                                ? AppTheme.amber
-                                : AppTheme.sprucePrimary,
-                          ),
-                          label: Text(
-                            tracking.isSearchBoostActive
-                                ? '30s'
-                                : (tracking.isSharingLocation
-                                    ? (s.isRo ? 'Pin 3m' : 'Pin 3m')
-                                    : (s.isRo ? 'Locație' : 'Pin')),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                            onPressed: () async {
+                              final ok = await ref
+                                  .read(trackingControllerProvider.notifier)
+                                  .toggleLocationSharing();
+                              if (!ok && mounted) {
+                                final err = ref
+                                    .read(trackingControllerProvider)
+                                    .gpsErrorKind;
+                                await _showLocationPermissionSheet(
+                                  errorKind: err,
+                                  onRetry: () async {
+                                    await ref
+                                        .read(trackingControllerProvider.notifier)
+                                        .toggleLocationSharing();
+                                  },
+                                );
+                              }
+                            },
+                            icon: Icon(
+                              tracking.isSharingLocation
+                                  ? Icons.share_location_rounded
+                                  : Icons.location_off_outlined,
+                              size: 18,
                               color: tracking.isSearchBoostActive
                                   ? AppTheme.amber
                                   : AppTheme.sprucePrimary,
                             ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // Compact Alert Icon Button (replaces old giant 4-tile grid!)
-                      Tooltip(
-                        message: s.sendAlert,
-                        child: InkWell(
-                          key: const Key('open_alerts_sheet_btn'),
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => _openAlertsComposerSheet(bundle, user, s),
-                          child: Container(
-                            width: 46,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: openAlerts.isNotEmpty
-                                  ? AppTheme.amber.withValues(alpha: 0.14)
-                                  : AppTheme.sprucePrimary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: openAlerts.isNotEmpty
-                                    ? AppTheme.amber.withValues(alpha: 0.55)
-                                    : AppTheme.sprucePrimary.withValues(alpha: 0.25),
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Badge(
-                              isLabelVisible: openAlerts.isNotEmpty,
-                              backgroundColor: AppTheme.crimson,
-                              label: Text('${openAlerts.length}'),
-                              child: Icon(
-                                Icons.campaign_rounded,
-                                size: 22,
-                                color: openAlerts.isNotEmpty
+                            label: Text(
+                              tracking.isSearchBoostActive
+                                  ? '30s'
+                                  : (tracking.isSharingLocation
+                                      ? (s.isRo ? 'Pin 3m' : 'Pin 3m')
+                                      : (s.isRo ? 'Locație' : 'Pin')),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: tracking.isSearchBoostActive
                                     ? AppTheme.amber
                                     : AppTheme.sprucePrimary,
                               ),
                             ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        // Compact Alert Icon Button (replaces old giant 4-tile grid!)
+                        Tooltip(
+                          message: s.sendAlert,
+                          child: InkWell(
+                            key: const Key('open_alerts_sheet_btn'),
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => _openAlertsComposerSheet(bundle, user, s),
+                            child: Container(
+                              width: 46,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: openAlerts.isNotEmpty
+                                    ? AppTheme.amber.withValues(alpha: 0.14)
+                                    : AppTheme.sprucePrimary.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: openAlerts.isNotEmpty
+                                      ? AppTheme.amber.withValues(alpha: 0.55)
+                                      : AppTheme.sprucePrimary.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Badge(
+                                isLabelVisible: openAlerts.isNotEmpty,
+                                backgroundColor: AppTheme.crimson,
+                                label: Text('${openAlerts.length}'),
+                                child: Icon(
+                                  Icons.campaign_rounded,
+                                  size: 22,
+                                  color: openAlerts.isNotEmpty
+                                      ? AppTheme.amber
+                                      : AppTheme.sprucePrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
