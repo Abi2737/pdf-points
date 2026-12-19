@@ -76,6 +76,66 @@
         setTimeout(function () { splash.remove(); }, 260);
       }
     });
+
+    // PWA helpers for Screen Wake Lock (keeps GPS alive while screen stays open) & direct .gpx file download
+    (function () {
+      var wakeLockSentinel = null;
+      var wakeLockDesired = false;
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) return false;
+        try {
+          if (wakeLockSentinel) return true;
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', function () {
+            wakeLockSentinel = null;
+          });
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && wakeLockDesired) {
+          requestWakeLock();
+        }
+      });
+
+      window.__pdfPointsPwa = {
+        acquireWakeLock: function () {
+          wakeLockDesired = true;
+          requestWakeLock();
+          return ('wakeLock' in navigator);
+        },
+        releaseWakeLock: function () {
+          wakeLockDesired = false;
+          if (wakeLockSentinel) {
+            try { wakeLockSentinel.release(); } catch (_) {}
+            wakeLockSentinel = null;
+          }
+        },
+        downloadGpx: function (filename, xmlContent) {
+          try {
+            var blob = new Blob([xmlContent], { type: 'application/gpx+xml;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () {
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+            }, 1500);
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
+      };
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

@@ -246,6 +246,30 @@ void main() {
       await tester.tap(find.byKey(const Key('open_alerts_sheet_btn')));
       await tester.pumpAndSettle();
       expect(find.textContaining('Andrei Popescu'), findsAtLeastNWidgets(1));
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      // Start GPX recording -> advance simulated points -> Stop GPX -> Visual Trim & Save modal opens!
+      await tester.tap(find.byKey(const Key('toggle_gpx_record_btn')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.byKey(const Key('toggle_gpx_record_btn')));
+      await tester.pumpAndSettle();
+
+      // Verify visual Trim & Save modal with RangeSlider, title input, Strava activity type & buttons
+      expect(find.byKey(const Key('gpx_trim_range_slider')), findsOneWidget);
+      expect(find.byKey(const Key('gpx_track_name_input')), findsOneWidget);
+      expect(find.byKey(const Key('gpx_activity_type_dropdown')), findsOneWidget);
+      expect(find.byKey(const Key('trim_save_and_share_btn')), findsOneWidget);
+      expect(find.byKey(const Key('trim_download_gpx_btn')), findsOneWidget);
+
+      // Save trimmed track and confirm modal closes cleanly
+      await tester.ensureVisible(find.byKey(const Key('trim_save_only_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('trim_save_only_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gpx_trim_range_slider')), findsNothing);
     },
   );
 }

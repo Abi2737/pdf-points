@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,10 +18,12 @@ import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
+import '../../core/utils/gpx_platform_helper.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/camp_repository.dart';
+import 'gpx_trim_sheet.dart';
 
 /// Unified full-screen "Hartă & GPX" tab:
 /// - Interactive OpenStreetMap + toggleable OpenSnowMap Pistes overlay (Poiana Brașov runs & lifts)
@@ -143,10 +146,29 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     required GpxTrack track,
     required String campName,
     String? prebuiltXml,
+    bool preferDirectDownload = false,
   }) async {
     final xml = prebuiltXml ?? _rebuildXmlFromTrack(track, campName);
-    final fileName = '${track.day}_${track.groupName ?? track.instructorName}_${track.id}.gpx'
-        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final fileName =
+        '${track.day}_${track.groupName ?? track.instructorName}_${track.id}.gpx'
+            .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+
+    if (preferDirectDownload) {
+      final downloaded = downloadGpxInBrowser(
+        filename: fileName,
+        xmlContent: xml,
+      );
+      if (downloaded) {
+        final s = ref.read(stringsProvider);
+        _showSnack(
+          s.isRo
+              ? 'Fișier descărcat: $fileName (încarcă-l direct în Strava).'
+              : 'Downloaded: $fileName (ready for Strava upload).',
+        );
+        return;
+      }
+    }
+
     try {
       await Share.shareXFiles(
         [
@@ -161,9 +183,15 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             '${track.groupName ?? track.instructorName} · ${track.stats.distanceKm} km · ${track.stats.verticalDropM.toInt()}m↓',
       );
     } catch (_) {
-      try {
-        await Share.share(xml, subject: fileName);
-      } catch (_) {}
+      final downloaded = downloadGpxInBrowser(
+        filename: fileName,
+        xmlContent: xml,
+      );
+      if (!downloaded) {
+        try {
+          await Share.share(xml, subject: fileName);
+        } catch (_) {}
+      }
     }
   }
 
@@ -176,14 +204,51 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         GpxPoint(
           lat: coords[i].lat,
           lng: coords[i].lng,
-          altitudeM: 1600 - (i * 45).toDouble().clamp(0, 580),
+          altitudeM: 0,
           timestamp: start.add(Duration(seconds: i * 45)),
         ),
       );
     }
     return GpxLogic.buildGpxXml(
-      trackName: '$campName · ${track.groupName ?? track.instructorName} (${track.day})',
+      trackName:
+          '$campName · ${track.groupName ?? track.instructorName} (${track.day})',
       points: points,
+    );
+  }
+
+  Future<void> _openTrimForDraft(GpxDraftForTrim draft) async {
+    final bundle = ref.read(activeCampBundleProvider).valueOrNull;
+    final user = ref.read(currentUserProvider).valueOrNull;
+    final day = ref.read(effectiveSkiDayProvider);
+    final s = ref.read(stringsProvider);
+    if (bundle == null || user == null || !mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    final myGroup = bundle.groups
+        .where((g) => g.instructorUid == user.uid)
+        .firstOrNull;
+    final defaultTitle =
+        '${bundle.camp.name} · ${myGroup?.name ?? user.fullName} ($day)';
+
+    final saved = await showGpxTrimAndExportSheet(
+      context: context,
+      ref: ref,
+      draft: draft,
+      camp: bundle.camp,
+      defaultTrackName: defaultTitle,
+    );
+
+    if (saved == null || !mounted) return;
+    setState(() => _highlightedTrackId = saved.track.id);
+    final pts = GpxLogic.decodePolyline(saved.track.simplifiedPolyline);
+    if (pts.isNotEmpty) {
+      final mid = pts[pts.length ~/ 2];
+      _centerMap(LatLng(mid.lat, mid.lng), zoom: 14.4);
+    }
+    _showSnack(
+      s.isRo
+          ? 'GPX salvat: ${saved.track.stats.distanceKm} km · ${saved.track.stats.verticalDropM.toInt()}m↓'
+          : 'GPX saved: ${saved.track.stats.distanceKm} km · ${saved.track.stats.verticalDropM.toInt()}m↓',
     );
   }
 
@@ -193,60 +258,59 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final ctrl = ref.read(trackingControllerProvider.notifier);
 
     if (!tracking.isRecordingGpx) {
-      await ctrl.startGpxRecording();
+      final started = await ctrl.startGpxRecording();
       if (!mounted) return;
       final after = ref.read(trackingControllerProvider);
       if (after.currentPosition != null) {
         _centerMap(
           LatLng(after.currentPosition!.lat, after.currentPosition!.lng),
-          zoom: 14.5,
+          zoom: 15.2,
         );
       }
-      if (after.statusNotice != null) {
-        _showSnack(after.statusNotice!);
+      if (!started) {
+        final isDemo = ref.read(isDemoModeProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+            duration: const Duration(seconds: 6),
+            content: Text(
+              after.statusNotice ??
+                  (s.isRo
+                      ? 'Permisiunea GPS este necesară pentru înregistrare.'
+                      : 'GPS permission is required to record.'),
+            ),
+            action: isDemo
+                ? SnackBarAction(
+                    label: s.isRo ? 'Simulează Demo' : 'Simulate Demo',
+                    onPressed: () {
+                      ctrl.startSimulatedDemoGpx();
+                    },
+                  )
+                : null,
+          ),
+        );
       } else {
         _showSnack(
           s.isRo
-              ? 'Înregistrare GPX pornită (pinul tău se actualizează la 3 min).'
-              : 'GPX recording started (your pin updates every 3 min).',
+              ? 'GPS real pornit — traseul se salvează local la fiecare punct.'
+              : 'Real GPS started — track auto-saves locally on every point.',
         );
       }
       return;
     }
 
-    final saved = await ctrl.stopAndSaveGpx();
+    final draft = await ctrl.stopRecordingForReview();
     if (!mounted) return;
-    if (saved == null) {
+    if (draft == null) {
       _showSnack(
         s.isRo
-            ? 'Traseu prea scurt pentru salvare (minim 2 puncte GPS).'
-            : 'Track too short to save (minimum 2 GPS points).',
+            ? 'Traseu prea scurt (minim 2 puncte GPS). Mișcă-te câțiva metri și încearcă din nou.'
+            : 'Track too short (minimum 2 GPS points). Move a few meters and try again.',
       );
       return;
     }
-    setState(() => _highlightedTrackId = saved.track.id);
-    final bundle = ref.read(activeCampBundleProvider).valueOrNull;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-        content: Text(
-          s.isRo
-              ? 'GPX salvat: ${saved.track.stats.distanceKm} km · ${saved.track.stats.verticalDropM.toInt()}m↓'
-              : 'GPX saved: ${saved.track.stats.distanceKm} km · ${saved.track.stats.verticalDropM.toInt()}m↓',
-        ),
-        action: bundle == null
-            ? null
-            : SnackBarAction(
-                label: 'Strava .gpx',
-                onPressed: () => _exportTrackGpx(
-                  track: saved.track,
-                  campName: bundle.camp.name,
-                  prebuiltXml: saved.gpxXml,
-                ),
-              ),
-      ),
-    );
+    await _openTrimForDraft(draft);
   }
 
   void _showSnack(String msg) {
@@ -1187,6 +1251,16 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                       label: const Text('Strava .gpx'),
                                     ),
                                   ),
+                                  const SizedBox(width: 6),
+                                  IconButton.outlined(
+                                    tooltip: s.isRo ? 'Descarcă .gpx' : 'Download .gpx',
+                                    onPressed: () => _exportTrackGpx(
+                                      track: t,
+                                      campName: bundle.camp.name,
+                                      preferDirectDownload: true,
+                                    ),
+                                    icon: const Icon(Icons.download_rounded, size: 18),
+                                  ),
                                 ],
                               ),
                             ],
@@ -1394,6 +1468,16 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
       );
     }
 
+    // Auto-center the map once when the user's real GPS position arrives for the first time
+    ref.listen<TrackingState>(trackingControllerProvider, (prev, next) {
+      if (prev?.currentPosition == null && next.currentPosition != null) {
+        _centerMap(
+          LatLng(next.currentPosition!.lat, next.currentPosition!.lng),
+          zoom: 15.0,
+        );
+      }
+    });
+
     final surfaceCardColor =
         isDark ? const Color(0xEB172427) : Colors.white.withValues(alpha: 0.95);
     final borderColor =
@@ -1403,7 +1487,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final String statusText;
     if (tracking.isRecordingGpx) {
       statusText =
-          'GPX · ${liveStats.distanceKm.toStringAsFixed(1)} km · ${liveStats.verticalDropM.toInt()}m↓';
+          'GPX · ${liveStats.distanceKm.toStringAsFixed(2)} km · ${tracking.activeTrackPoints.length} pct';
     } else if (tracking.isSearchBoostActive) {
       statusText = s.isRo ? 'Mod Caută · 30s' : 'Search Boost · 30s';
     } else if (tracking.isSharingLocation) {
@@ -1444,7 +1528,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             ],
           ),
 
-          // 2. Top-left compact live status pill
+          // 2. Top-left compact live status pill + PWA Wake Lock hint + Recovered Draft banner
           Positioned(
             top: 0,
             left: 12,
@@ -1453,80 +1537,180 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: GestureDetector(
-                    onTap: () {
-                      final cur = tracking.currentPosition;
-                      if (cur != null) {
-                        _centerMap(LatLng(cur.lat, cur.lng), zoom: 14.6);
-                      } else {
-                        _centerMap(_poianaCenter, zoom: 13.6);
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: surfaceCardColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: borderColor),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x1E000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 9,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: tracking.isRecordingGpx
-                                  ? AppTheme.crimson
-                                  : (tracking.isSearchBoostActive
-                                      ? AppTheme.amber
-                                      : AppTheme.sprucePrimary),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        final cur = tracking.currentPosition;
+                        if (cur != null) {
+                          _centerMap(LatLng(cur.lat, cur.lng), zoom: 15.0);
+                        } else {
+                          _centerMap(_poianaCenter, zoom: 13.6);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: surfaceCardColor,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: borderColor),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x1E000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              statusText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12.5,
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: tracking.isRecordingGpx
+                                    ? AppTheme.crimson
+                                    : (tracking.isSearchBoostActive
+                                        ? AppTheme.amber
+                                        : AppTheme.sprucePrimary),
                               ),
                             ),
-                          ),
-                          if (tracking.isSimulatedDemo) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                statusText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                            if (tracking.isSimulatedDemo) ...[
+                              const SizedBox(width: 6),
+                              const Text(
+                                'DEMO',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.sprucePrimary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (kIsWeb && tracking.isRecordingGpx) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: surfaceCardColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.screen_lock_portrait_outlined,
+                              size: 13,
+                              color: AppTheme.sprucePrimary,
+                            ),
                             const SizedBox(width: 6),
-                            Text(
-                              'DEMO',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.sprucePrimary,
+                            Flexible(
+                              child: Text(
+                                s.isRo
+                                    ? 'PWA: ține ecranul aprins · auto-salvare activă'
+                                    : 'PWA: keep screen awake · auto-saving locally',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                    ],
+                    if (!tracking.isRecordingGpx &&
+                        tracking.recoveredDraft != null) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        key: const Key('recovered_gpx_banner'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: surfaceCardColor,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppTheme.sprucePrimary.withValues(alpha: 0.5),
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x1E000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.restore_rounded,
+                              size: 18,
+                              color: AppTheme.sprucePrimary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                s.isRo
+                                    ? 'Traseu GPX recuperat (${tracking.recoveredDraft!.points.length} pct)'
+                                    : 'Recovered GPX (${tracking.recoveredDraft!.points.length} pts)',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              key: const Key('open_recovered_gpx_btn'),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              onPressed: () =>
+                                  _openTrimForDraft(tracking.recoveredDraft!),
+                              child: Text(
+                                s.isRo ? 'Trim & Salvează' : 'Trim & Save',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
           ),
 
-          // 3. Top-right compact map tools (Pistes overlay, Center, GPX Tracks History)
+          // 3. Top-right compact map tools (Pistes overlay, Center on Real GPS, GPX Tracks History)
           Positioned(
             top: 0,
             right: 12,
@@ -1549,16 +1733,30 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     const SizedBox(height: 8),
                     _MapIconFab(
                       key: const Key('center_map_btn'),
-                      tooltip: s.isRo ? 'Centrează harta' : 'Center map',
+                      tooltip: s.isRo ? 'Locația mea (GPS)' : 'My location (GPS)',
                       icon: Icons.my_location_rounded,
-                      active: false,
+                      active: tracking.currentPosition != null,
                       surfaceColor: surfaceCardColor,
                       borderColor: borderColor,
-                      onTap: () {
+                      onTap: () async {
                         final cur = tracking.currentPosition;
                         if (cur != null) {
-                          _centerMap(LatLng(cur.lat, cur.lng), zoom: 14.6);
+                          _centerMap(LatLng(cur.lat, cur.lng), zoom: 15.2);
+                          return;
+                        }
+                        final fetched = await ref
+                            .read(trackingControllerProvider.notifier)
+                            .fetchCurrentRealLocation();
+                        if (!mounted) return;
+                        if (fetched != null) {
+                          _centerMap(
+                            LatLng(fetched.lat, fetched.lng),
+                            zoom: 15.2,
+                          );
                         } else {
+                          final notice =
+                              ref.read(trackingControllerProvider).statusNotice;
+                          if (notice != null) _showSnack(notice);
                           _centerMap(_poianaCenter, zoom: 13.6);
                         }
                       },

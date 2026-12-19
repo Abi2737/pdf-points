@@ -8,16 +8,12 @@ import 'package:pdf_points/domain/models/tracking_models.dart';
 void main() {
   group('GpxLogic geospatial & geofence', () {
     test('detects points inside vs outside Poiana Brașov 4.2 km geofence', () {
-      // Cabana Postăvarul (inside Poiana ski area)
       expect(GpxLogic.isInsidePoianaGeofence(45.5701, 25.5673), isTrue);
-      // Telecabina / Telegondola base
       expect(
         GpxLogic.isInsidePoianaGeofence(kPoianaGeofenceLat, kPoianaGeofenceLng),
         isTrue,
       );
-      // Brașov city center (~7.5 km away -> outside resort geofence)
       expect(GpxLogic.isInsidePoianaGeofence(45.6427, 25.5887), isFalse);
-      // Sinaia (~30 km away -> outside)
       expect(GpxLogic.isInsidePoianaGeofence(45.3500, 25.5500), isFalse);
     });
 
@@ -29,14 +25,14 @@ void main() {
           lat: 45.5750,
           lng: 25.5660,
           altitudeM: 1450,
-          speedMps: 11.5, // 41.4 km/h
+          speedMps: 11.5,
           timestamp: t0.add(const Duration(minutes: 2)),
         ),
         GpxPoint(
           lat: 45.5820,
           lng: 25.5610,
           altitudeM: 1250,
-          speedMps: 13.0, // 46.8 km/h
+          speedMps: 13.0,
           timestamp: t0.add(const Duration(minutes: 5)),
         ),
         GpxPoint(
@@ -73,26 +69,24 @@ void main() {
       expect(decoded[1].lng, closeTo(25.5535, 0.00001));
     });
 
-    test('builds valid GPX 1.1 XML compatible with Strava', () {
+    test('builds valid Strava GPX 1.1 XML with custom activity type & clean optional elevation', () {
       final t0 = DateTime.utc(2027, 1, 14, 9, 30, 0);
       final xml = GpxLogic.buildGpxXml(
         trackName: 'Poiana & Drumul Roșu <Zi 1>',
+        activityType: GpxActivityType.snowboard.gpxTypeValue,
         points: [
           GpxPoint(lat: 45.5701, lng: 25.5673, altitudeM: 1604.2, timestamp: t0),
-          GpxPoint(
-            lat: 45.5815,
-            lng: 25.5665,
-            altitudeM: 1340.0,
-            timestamp: t0.add(const Duration(minutes: 4)),
-          ),
+          // Same timestamp + 0 elevation -> should bump +1s and omit <ele>
+          GpxPoint(lat: 45.5815, lng: 25.5665, altitudeM: 0, timestamp: t0),
         ],
       );
 
       expect(xml, contains('<gpx version="1.1"'));
+      expect(xml, contains('<metadata>'));
       expect(xml, contains('<name>Poiana &amp; Drumul Roșu &lt;Zi 1&gt;</name>'));
-      expect(xml, contains('<type>AlpineSki</type>'));
+      expect(xml, contains('<type>Snowboard</type>'));
       expect(xml, contains('<trkpt lat="45.570100" lon="25.567300"><ele>1604.2</ele>'));
-      expect(xml, contains('2027-01-14T09:30:00.000Z'));
+      expect(xml, contains('<trkpt lat="45.581500" lon="25.566500"><time>2027-01-14T09:30:01.000Z</time></trkpt>'));
     });
 
     test('formats WhatsApp alert message with participant details and Google Maps pin', () {
@@ -129,6 +123,62 @@ void main() {
       expect(msg, contains('Andrei Popescu (Grupa Alex) · Tel: 0722111222'));
       expect(msg, contains('A coborât pe Lupului din greșeală'));
       expect(msg, contains('https://maps.google.com/?q=45.57452,25.56811'));
+    });
+  });
+
+  group('GpxLogic.suggestTrimRange auto-trim heuristics', () {
+    test('suggests trimming stationary tail (>= 3 min) when instructor forgets to stop at chalet', () {
+      final t0 = DateTime.utc(2027, 1, 14, 10, 0);
+      final pts = [
+        // Active ski run
+        GpxPoint(lat: 45.5701, lng: 25.5673, altitudeM: 1600, timestamp: t0),
+        GpxPoint(lat: 45.5760, lng: 25.5650, altitudeM: 1450, timestamp: t0.add(const Duration(minutes: 2))),
+        GpxPoint(lat: 45.5820, lng: 25.5600, altitudeM: 1250, timestamp: t0.add(const Duration(minutes: 4))),
+        GpxPoint(lat: 45.5890, lng: 25.5540, altitudeM: 1050, timestamp: t0.add(const Duration(minutes: 6))),
+        // Stationary at hotel/bar for 8 minutes (< 10 m GPS drift)
+        GpxPoint(lat: 45.58904, lng: 25.55403, altitudeM: 1050, timestamp: t0.add(const Duration(minutes: 9))),
+        GpxPoint(lat: 45.58902, lng: 25.55401, altitudeM: 1050, timestamp: t0.add(const Duration(minutes: 14))),
+      ];
+
+      final suggestion = GpxLogic.suggestTrimRange(pts);
+      expect(suggestion.hasSuggestion, isTrue);
+      expect(suggestion.reason, GpxTrimReason.stationaryEnd);
+      expect(suggestion.startIndex, 0);
+      expect(suggestion.endIndex, 3);
+      expect(suggestion.trimmedEndMinutes, 8);
+    });
+
+    test('suggests trimming after leaving Poiana Brașov 4.2 km resort when started inside Poiana', () {
+      final t0 = DateTime.utc(2027, 1, 14, 14, 0);
+      final pts = [
+        GpxPoint(lat: 45.5701, lng: 25.5673, altitudeM: 1600, timestamp: t0),
+        GpxPoint(lat: 45.5815, lng: 25.5535, altitudeM: 1050, timestamp: t0.add(const Duration(minutes: 5))),
+        GpxPoint(lat: 45.5910, lng: 25.5520, altitudeM: 1020, timestamp: t0.add(const Duration(minutes: 8))),
+        // Drove down toward Brașov (> 4.2 km outside resort)
+        GpxPoint(lat: 45.6300, lng: 25.5750, altitudeM: 700, timestamp: t0.add(const Duration(minutes: 16))),
+        GpxPoint(lat: 45.6450, lng: 25.5900, altitudeM: 610, timestamp: t0.add(const Duration(minutes: 22))),
+      ];
+
+      final suggestion = GpxLogic.suggestTrimRange(pts);
+      expect(suggestion.hasSuggestion, isTrue);
+      expect(suggestion.reason, GpxTrimReason.leftPoianaResort);
+      expect(suggestion.startIndex, 0);
+      expect(suggestion.endIndex, 2);
+    });
+
+    test('does NOT trigger Poiana resort trim for a real test walk outside Poiana (e.g. Bucharest)', () {
+      final t0 = DateTime.utc(2027, 1, 14, 10, 0);
+      final pts = [
+        GpxPoint(lat: 44.4268, lng: 26.1025, timestamp: t0),
+        GpxPoint(lat: 44.4280, lng: 26.1035, timestamp: t0.add(const Duration(minutes: 1))),
+        GpxPoint(lat: 44.4295, lng: 26.1050, timestamp: t0.add(const Duration(minutes: 2))),
+        GpxPoint(lat: 44.4310, lng: 26.1065, timestamp: t0.add(const Duration(minutes: 3))),
+      ];
+
+      final suggestion = GpxLogic.suggestTrimRange(pts);
+      expect(suggestion.hasSuggestion, isFalse);
+      expect(suggestion.startIndex, 0);
+      expect(suggestion.endIndex, 3);
     });
   });
 }

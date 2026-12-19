@@ -46,7 +46,16 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-    <key>NSMicrophoneUsageDescription</key>
-    <key>NSPhotoLibraryUsageDescription</key>
+	<string>Camera is used to take group and instructor profile photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access is used to choose group and profile photos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Location is used to show your position on the Poiana Brașov map and record GPX ski tracks.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Background location allows continuous GPX ski track recording and 3-minute instructor pin updates while your phone is in your pocket.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 </dict>
 </plist>

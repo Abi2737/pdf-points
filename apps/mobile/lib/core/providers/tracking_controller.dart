@@ -1,13 +1,20 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/models/tracking_models.dart';
+import '../utils/gpx_platform_helper.dart';
 import 'app_providers.dart';
+
+const _kActiveGpxDraftKey = 'pdf_points_active_gpx_draft_v1';
 
 /// Overridable TileProvider for FlutterMap (null uses default NetworkTileProvider;
 /// widget tests can override with an in-memory transparent TileProvider).
@@ -25,9 +32,26 @@ const Duration kSearchBoostPublishInterval = Duration(seconds: 30);
 /// Duration of temporary high-frequency Search Boost mode.
 const Duration kSearchBoostDuration = Duration(minutes: 20);
 
+class GpxDraftForTrim {
+  final List<GpxPoint> points;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final GpxTrimSuggestion suggestion;
+  final bool isRecovered;
+
+  const GpxDraftForTrim({
+    required this.points,
+    required this.startedAt,
+    required this.endedAt,
+    required this.suggestion,
+    this.isRecovered = false,
+  });
+}
+
 class TrackingState {
   final bool isRecordingGpx;
   final bool isSharingLocation;
+  final bool wakeLockActive;
   final DateTime? searchBoostUntil;
   final GpxPoint? currentPosition;
   final List<GpxPoint> activeTrackPoints;
@@ -35,11 +59,14 @@ class TrackingState {
   final DateTime? lastPublishedAt;
   final bool? insidePoianaGeofence;
   final bool isSimulatedDemo;
+  final bool gpsPermissionDenied;
   final String? statusNotice;
+  final GpxDraftForTrim? recoveredDraft;
 
   const TrackingState({
     this.isRecordingGpx = false,
     this.isSharingLocation = false,
+    this.wakeLockActive = false,
     this.searchBoostUntil,
     this.currentPosition,
     this.activeTrackPoints = const [],
@@ -47,7 +74,9 @@ class TrackingState {
     this.lastPublishedAt,
     this.insidePoianaGeofence,
     this.isSimulatedDemo = false,
+    this.gpsPermissionDenied = false,
     this.statusNotice,
+    this.recoveredDraft,
   });
 
   bool get isSearchBoostActive =>
@@ -58,6 +87,7 @@ class TrackingState {
   TrackingState copyWith({
     bool? isRecordingGpx,
     bool? isSharingLocation,
+    bool? wakeLockActive,
     DateTime? searchBoostUntil,
     bool clearSearchBoost = false,
     GpxPoint? currentPosition,
@@ -67,12 +97,16 @@ class TrackingState {
     DateTime? lastPublishedAt,
     bool? insidePoianaGeofence,
     bool? isSimulatedDemo,
+    bool? gpsPermissionDenied,
     String? statusNotice,
     bool clearStatusNotice = false,
+    GpxDraftForTrim? recoveredDraft,
+    bool clearRecoveredDraft = false,
   }) {
     return TrackingState(
       isRecordingGpx: isRecordingGpx ?? this.isRecordingGpx,
       isSharingLocation: isSharingLocation ?? this.isSharingLocation,
+      wakeLockActive: wakeLockActive ?? this.wakeLockActive,
       searchBoostUntil:
           clearSearchBoost ? null : (searchBoostUntil ?? this.searchBoostUntil),
       currentPosition: currentPosition ?? this.currentPosition,
@@ -83,8 +117,11 @@ class TrackingState {
       lastPublishedAt: lastPublishedAt ?? this.lastPublishedAt,
       insidePoianaGeofence: insidePoianaGeofence ?? this.insidePoianaGeofence,
       isSimulatedDemo: isSimulatedDemo ?? this.isSimulatedDemo,
+      gpsPermissionDenied: gpsPermissionDenied ?? this.gpsPermissionDenied,
       statusNotice:
           clearStatusNotice ? null : (statusNotice ?? this.statusNotice),
+      recoveredDraft:
+          clearRecoveredDraft ? null : (recoveredDraft ?? this.recoveredDraft),
     );
   }
 }
@@ -92,26 +129,34 @@ class TrackingState {
 class SavedGpxResult {
   final GpxTrack track;
   final String gpxXml;
+  final String filename;
 
-  const SavedGpxResult({required this.track, required this.gpxXml});
+  const SavedGpxResult({
+    required this.track,
+    required this.gpxXml,
+    required this.filename,
+  });
 }
 
-/// Battery-smart GPS & GPX tracking controller.
-/// - Normal / GPX mode publishes instructor pin every 3 minutes.
-/// - Search Boost publishes every 30 seconds for 20 minutes, then auto-reverts.
-/// - Automatically checks Poiana Brașov 4.2 km geofence.
-/// - Gracefully falls back to realistic Poiana Brașov run simulation in Demo Mode
-///   when running on desktop/PWA without GPS hardware.
+/// Real-GPS + battery-smart GPX tracking controller:
+/// - Always prefers REAL device GPS (even in Demo Mode), never silently faking coordinates.
+/// - PWA: acquires Screen Wake Lock + auto-saves active GPX points locally after every fix
+///   so an OS tab kill never loses recorded points.
+/// - Native Android: configures persistent Foreground Service notification bar (`ForegroundNotificationConfig`).
+/// - Native iOS: configures Background Location (`AppleSettings.allowBackgroundLocationUpdates`).
+/// - Publishes instructor pin every 3 minutes (or 30s during 20-min Search Boost).
 class TrackingController extends StateNotifier<TrackingState> {
   final Ref _ref;
   static const _uuid = Uuid();
 
   StreamSubscription<Position>? _posSub;
   Timer? _demoTimer;
+  Timer? _heartbeatTimer;
   Timer? _boostExpiryTimer;
   int _demoStepIndex = 0;
 
-  /// Realistic Poiana Brașov descent (Postăvarul Express -> Sulinar / Drumul Roșu) for Demo simulation.
+  /// Realistic Poiana Brașov descent (Postăvarul Express -> Sulinar / Drumul Roșu)
+  /// used ONLY when explicitly requested ("Simulează traseu Demo") or in widget tests.
   static const List<({double lat, double lng, double alt})> _demoRunWaypoints = [
     (lat: 45.5706, lng: 25.5671, alt: 1602),
     (lat: 45.5724, lng: 25.5682, alt: 1565),
@@ -125,23 +170,207 @@ class TrackingController extends StateNotifier<TrackingState> {
     (lat: 45.5906, lng: 25.5531, alt: 1045),
   ];
 
-  TrackingController(this._ref) : super(const TrackingState());
+  TrackingController(this._ref) : super(const TrackingState()) {
+    _loadRecoveredDraft();
+  }
 
-  Future<bool> _ensureLocationPermission() async {
+  Future<void> _loadRecoveredDraft() async {
     try {
-      final enabled = await Geolocator.isLocationServiceEnabled()
-          .timeout(const Duration(seconds: 2));
-      if (!enabled) return false;
-      var perm = await Geolocator.checkPermission()
-          .timeout(const Duration(seconds: 2));
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission()
-            .timeout(const Duration(seconds: 15));
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kActiveGpxDraftKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final rawPts = decoded['points'];
+      if (rawPts is! List || rawPts.length < 2) {
+        await prefs.remove(_kActiveGpxDraftKey);
+        return;
       }
-      return perm == LocationPermission.whileInUse ||
-          perm == LocationPermission.always;
+      final pts = rawPts
+          .whereType<Map<String, dynamic>>()
+          .map(GpxPoint.fromJson)
+          .toList();
+      if (pts.length < 2 || !mounted) return;
+      final startedAt = DateTime.tryParse(decoded['startedAt'] as String? ?? '')
+              ?.toUtc() ??
+          pts.first.timestamp;
+      final endedAt = pts.last.timestamp;
+      state = state.copyWith(
+        recoveredDraft: GpxDraftForTrim(
+          points: pts,
+          startedAt: startedAt,
+          endedAt: endedAt,
+          suggestion: GpxLogic.suggestTrimRange(pts),
+          isRecovered: true,
+        ),
+      );
     } catch (_) {
-      return false;
+      // Ignore corrupt draft
+    }
+  }
+
+  Future<void> _persistActiveDraft(
+    List<GpxPoint> points,
+    DateTime? startedAt,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (points.isEmpty) {
+        await prefs.remove(_kActiveGpxDraftKey);
+        return;
+      }
+      final payload = jsonEncode({
+        'startedAt': (startedAt ?? points.first.timestamp).toUtc().toIso8601String(),
+        'points': points.map((p) => p.toJson()).toList(),
+      });
+      await prefs.setString(_kActiveGpxDraftKey, payload);
+    } catch (_) {
+      // Safe no-op in tests without storage
+    }
+  }
+
+  Future<void> discardDraft() async {
+    state = state.copyWith(clearRecoveredDraft: true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kActiveGpxDraftKey);
+    } catch (_) {}
+  }
+
+  LocationSettings _buildLocationSettings({required bool highAccuracy}) {
+    if (kIsWeb) {
+      return LocationSettings(
+        accuracy: highAccuracy ? LocationAccuracy.high : LocationAccuracy.medium,
+        distanceFilter: highAccuracy ? 5 : 40,
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: highAccuracy ? LocationAccuracy.best : LocationAccuracy.medium,
+        distanceFilter: highAccuracy ? 5 : 40,
+        intervalDuration: Duration(seconds: highAccuracy ? 3 : 30),
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: highAccuracy
+              ? 'PdF Points · Înregistrare GPX'
+              : 'PdF Points · Locație activă (3 min)',
+          notificationText: highAccuracy
+              ? 'GPS activ — traseul se salvează automat local.'
+              : 'Pinul tău se actualizează discret pentru colegi.',
+          notificationChannelName: 'PdF Points GPS & GPX',
+          enableWakeLock: highAccuracy,
+          setOngoing: true,
+          color: const Color(0xFF234B4B),
+        ),
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return AppleSettings(
+        accuracy: highAccuracy ? LocationAccuracy.best : LocationAccuracy.medium,
+        activityType: ActivityType.fitness,
+        distanceFilter: highAccuracy ? 5 : 40,
+        pauseLocationUpdatesAutomatically: !highAccuracy,
+        allowBackgroundLocationUpdates: true,
+        showBackgroundLocationIndicator: true,
+      );
+    }
+    return LocationSettings(
+      accuracy: highAccuracy ? LocationAccuracy.high : LocationAccuracy.medium,
+      distanceFilter: highAccuracy ? 5 : 40,
+    );
+  }
+
+  Future<({bool granted, String? reason})> _ensureLocationPermission() async {
+    try {
+      if (!kIsWeb) {
+        final enabled = await Geolocator.isLocationServiceEnabled()
+            .timeout(const Duration(seconds: 4));
+        if (!enabled) {
+          return (
+            granted: false,
+            reason: 'Serviciul GPS (Location) este dezactivat pe telefon.',
+          );
+        }
+      }
+      var perm = await Geolocator.checkPermission()
+          .timeout(const Duration(seconds: 5));
+      if (perm == LocationPermission.denied) {
+        // Generous timeout while user reads browser/OS permission dialog
+        perm = await Geolocator.requestPermission()
+            .timeout(const Duration(seconds: 30));
+      }
+      if (perm == LocationPermission.deniedForever) {
+        return (
+          granted: false,
+          reason:
+              'Accesul la locație a fost blocat. Activează Location din setările browserului / telefonului.',
+        );
+      }
+      final ok = perm == LocationPermission.whileInUse ||
+          perm == LocationPermission.always;
+      return (
+        granted: ok,
+        reason: ok
+            ? null
+            : 'Permisiunea de locație (GPS) a fost refuzată. Permite accesul pentru a înregistra traseul real.',
+      );
+    } catch (_) {
+      return (
+        granted: false,
+        reason:
+            'Nu am putut accesa senzorul GPS. Verifică permisiunile de locație ale browserului.',
+      );
+    }
+  }
+
+  /// Requests a single fresh real GPS fix to center the map on the user's real location.
+  Future<GpxPoint?> fetchCurrentRealLocation() async {
+    if (_ref.read(forceSimulatedGpsProvider)) {
+      final wp = _demoRunWaypoints.first;
+      final pt = GpxPoint(
+        lat: wp.lat,
+        lng: wp.lng,
+        altitudeM: wp.alt,
+        timestamp: DateTime.now().toUtc(),
+      );
+      state = state.copyWith(currentPosition: pt);
+      return pt;
+    }
+
+    final perm = await _ensureLocationPermission();
+    if (!perm.granted) {
+      state = state.copyWith(
+        gpsPermissionDenied: true,
+        statusNotice: perm.reason,
+      );
+      return null;
+    }
+    try {
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      final pt = GpxPoint(
+        lat: pos.latitude,
+        lng: pos.longitude,
+        altitudeM: pos.altitude.isFinite ? pos.altitude : 0,
+        speedMps: pos.speed.isFinite && pos.speed >= 0 ? pos.speed : 0,
+        accuracyM: pos.accuracy.isFinite ? pos.accuracy : 0,
+        timestamp: DateTime.now().toUtc(),
+      );
+      state = state.copyWith(
+        currentPosition: pt,
+        insidePoianaGeofence: GpxLogic.isInsidePoianaGeofence(pt.lat, pt.lng),
+        gpsPermissionDenied: false,
+        isSimulatedDemo: false,
+        clearStatusNotice: true,
+      );
+      return pt;
+    } catch (_) {
+      state = state.copyWith(
+        statusNotice: 'Nu am primit încă semnal GPS. Ieși afară sau încearcă din nou.',
+      );
+      return null;
     }
   }
 
@@ -151,36 +380,104 @@ class TrackingController extends StateNotifier<TrackingState> {
       return;
     }
     if (!state.isSharingLocation) {
-      state = state.copyWith(isSharingLocation: true, clearStatusNotice: true);
+      state = state.copyWith(
+        isSharingLocation: true,
+        gpsPermissionDenied: false,
+        clearStatusNotice: true,
+      );
       await _startLocationSource(highAccuracy: state.isRecordingGpx);
     }
   }
 
-  Future<void> startGpxRecording() async {
-    if (state.isRecordingGpx) return;
+  /// Starts real-GPS GPX recording (acquires PWA Wake Lock, auto-saves points locally,
+  /// and starts Android Foreground Service / iOS Background Location on native).
+  Future<bool> startGpxRecording() async {
+    if (state.isRecordingGpx) return true;
+    final now = DateTime.now().toUtc();
+    final wakeLock = kIsWeb ? acquirePwaWakeLock() : false;
+
+    state = state.copyWith(
+      isRecordingGpx: true,
+      isSharingLocation: true,
+      wakeLockActive: wakeLock,
+      isSimulatedDemo: false,
+      gpsPermissionDenied: false,
+      activeTrackPoints: const [],
+      recordingStartedAt: now,
+      clearRecoveredDraft: true,
+      clearStatusNotice: true,
+    );
+
+    final started = await _startLocationSource(highAccuracy: true);
+    if (!started) {
+      releasePwaWakeLock();
+      state = state.copyWith(
+        isRecordingGpx: false,
+        isSharingLocation: false,
+        wakeLockActive: false,
+        clearRecordingStartedAt: true,
+      );
+      return false;
+    }
+
+    _startStationaryHeartbeat();
+    return true;
+  }
+
+  /// Explicitly starts a simulated Poiana Brașov run (for testing indoors / desktop without GPS).
+  void startSimulatedDemoGpx() {
+    _posSub?.cancel();
+    _posSub = null;
+    _heartbeatTimer?.cancel();
     final now = DateTime.now().toUtc();
     state = state.copyWith(
       isRecordingGpx: true,
       isSharingLocation: true,
+      isSimulatedDemo: true,
+      gpsPermissionDenied: false,
       activeTrackPoints: const [],
       recordingStartedAt: now,
+      clearRecoveredDraft: true,
       clearStatusNotice: true,
     );
-    await _startLocationSource(highAccuracy: true);
+    _startDemoSimulation();
   }
 
-  Future<SavedGpxResult?> stopAndSaveGpx() async {
+  /// Stops active GPS recording and returns the recorded points + auto-trim suggestion
+  /// for visual review before saving & exporting to Strava.
+  Future<GpxDraftForTrim?> stopRecordingForReview() async {
     if (!state.isRecordingGpx) return null;
 
+    final now = DateTime.now().toUtc();
     final points = List<GpxPoint>.from(state.activeTrackPoints);
+    // If user stood still since last point before pressing Stop, append a closing anchor
+    // so auto-trim detects stationary end time accurately.
+    if (points.isNotEmpty &&
+        now.difference(points.last.timestamp) >= const Duration(seconds: 20)) {
+      points.add(
+        GpxPoint(
+          lat: points.last.lat,
+          lng: points.last.lng,
+          altitudeM: points.last.altitudeM,
+          speedMps: 0,
+          accuracyM: points.last.accuracyM,
+          timestamp: now,
+        ),
+      );
+    }
+
     final startedAt = state.recordingStartedAt ??
-        (points.isNotEmpty ? points.first.timestamp : DateTime.now().toUtc());
-    final endedAt = DateTime.now().toUtc();
+        (points.isNotEmpty ? points.first.timestamp : now);
+
+    releasePwaWakeLock();
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
 
     final keepSharing = state.isSearchBoostActive;
     state = state.copyWith(
       isRecordingGpx: false,
       isSharingLocation: keepSharing,
+      wakeLockActive: false,
       activeTrackPoints: const [],
       clearRecordingStartedAt: true,
     );
@@ -192,8 +489,30 @@ class TrackingController extends StateNotifier<TrackingState> {
     }
 
     if (points.length < 2) {
+      await discardDraft();
       return null;
     }
+
+    // Keep draft persisted until user commits or explicitly discards in the Trim sheet
+    await _persistActiveDraft(points, startedAt);
+
+    final draft = GpxDraftForTrim(
+      points: points,
+      startedAt: startedAt,
+      endedAt: points.last.timestamp,
+      suggestion: GpxLogic.suggestTrimRange(points),
+    );
+    return draft;
+  }
+
+  /// Saves the visually-trimmed GPX track to the repository & Firebase Storage,
+  /// builds a Strava-ready GPX 1.1 file, and clears the local crash-recovery draft.
+  Future<SavedGpxResult?> commitTrimmedGpx({
+    required List<GpxPoint> trimmedPoints,
+    required String trackName,
+    required GpxActivityType activityType,
+  }) async {
+    if (trimmedPoints.length < 2) return null;
 
     final bundle = _ref.read(activeCampBundleProvider).valueOrNull;
     final user = _ref.read(currentUserProvider).valueOrNull;
@@ -204,7 +523,6 @@ class TrackingController extends StateNotifier<TrackingState> {
         .where((g) => g.instructorUid == user.uid)
         .firstOrNull;
 
-    // Associate all students in instructor's group + any students they recorded lifts for today
     final assocIds = <String>{};
     if (myGroup != null) {
       for (final p in bundle.participants) {
@@ -213,40 +531,46 @@ class TrackingController extends StateNotifier<TrackingState> {
         }
       }
     }
-    int todayLiftCount = 0;
     final seenTimestamps = <String>{};
     for (final ev in bundle.liftEvents) {
-      if (!ev.deleted &&
-          ev.day == day &&
-          ev.recordedByUid == user.uid) {
+      if (!ev.deleted && ev.day == day && ev.recordedByUid == user.uid) {
         if (!ev.personIsInstructor) {
           assocIds.add(ev.personId);
         }
         seenTimestamps.add('${ev.liftId}_${ev.timestamp}');
       }
     }
-    todayLiftCount = seenTimestamps.length;
 
-    final stats = GpxLogic.computeStats(points, liftCount: todayLiftCount);
+    final stats = GpxLogic.computeStats(
+      trimmedPoints,
+      liftCount: seenTimestamps.length,
+    );
     final trackId = 'gpx-${_uuid.v4().substring(0, 8)}';
     final storagePath = 'camps/${bundle.camp.id}/gpx/$day/$trackId.gpx';
-    final trackName = '${bundle.camp.name} · ${myGroup?.name ?? user.fullName} ($day)';
-    final gpxXml = GpxLogic.buildGpxXml(trackName: trackName, points: points);
+    final cleanName = trackName.trim().isEmpty
+        ? '${bundle.camp.name} · ${myGroup?.name ?? user.fullName} ($day)'
+        : trackName.trim();
+    final gpxXml = GpxLogic.buildGpxXml(
+      trackName: cleanName,
+      points: trimmedPoints,
+      activityType: activityType.gpxTypeValue,
+    );
 
+    final nowIso = DateTime.now().toUtc().toIso8601String();
     final track = GpxTrack(
       id: trackId,
       instructorUid: user.uid,
       instructorName: user.fullName,
       groupId: myGroup?.id,
-      groupName: myGroup?.name,
+      groupName: myGroup?.name ?? cleanName,
       day: day,
       storagePath: storagePath,
-      simplifiedPolyline: GpxLogic.encodePolyline(points),
+      simplifiedPolyline: GpxLogic.encodePolyline(trimmedPoints),
       stats: stats,
       associatedParticipantIds: assocIds.toList(),
-      startedAt: startedAt.toIso8601String(),
-      endedAt: endedAt.toIso8601String(),
-      uploadedAt: endedAt.toIso8601String(),
+      startedAt: trimmedPoints.first.timestamp.toUtc().toIso8601String(),
+      endedAt: trimmedPoints.last.timestamp.toUtc().toIso8601String(),
+      uploadedAt: nowIso,
     );
 
     await _ref.read(campRepositoryProvider).saveGpxTrack(
@@ -255,7 +579,14 @@ class TrackingController extends StateNotifier<TrackingState> {
           gpxXmlContent: gpxXml,
         );
 
-    return SavedGpxResult(track: track, gpxXml: gpxXml);
+    await discardDraft();
+
+    final safeSlug = cleanName
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    final filename = '${day}_$safeSlug.gpx';
+
+    return SavedGpxResult(track: track, gpxXml: gpxXml, filename: filename);
   }
 
   Future<void> activateSearchBoost() async {
@@ -283,7 +614,33 @@ class TrackingController extends StateNotifier<TrackingState> {
     state = state.copyWith(clearSearchBoost: true);
   }
 
-  Future<void> _startLocationSource({required bool highAccuracy}) async {
+  void _startStationaryHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted || !state.isRecordingGpx || state.isSimulatedDemo) return;
+      final cur = state.currentPosition;
+      if (cur == null) return;
+      final now = DateTime.now().toUtc();
+      if (state.activeTrackPoints.isEmpty ||
+          now.difference(state.activeTrackPoints.last.timestamp) >=
+              const Duration(seconds: 28)) {
+        _onNewPoint(
+          GpxPoint(
+            lat: cur.lat,
+            lng: cur.lng,
+            altitudeM: cur.altitudeM,
+            speedMps: 0,
+            accuracyM: cur.accuracyM,
+            timestamp: now,
+          ),
+          simulated: false,
+          bypassDistanceFilter: true,
+        );
+      }
+    });
+  }
+
+  Future<bool> _startLocationSource({required bool highAccuracy}) async {
     await _posSub?.cancel();
     _posSub = null;
     _demoTimer?.cancel();
@@ -291,78 +648,78 @@ class TrackingController extends StateNotifier<TrackingState> {
 
     if (_ref.read(forceSimulatedGpsProvider)) {
       _startDemoSimulation();
-      return;
+      return true;
     }
 
-    final isDemo = _ref.read(isDemoModeProvider);
-    final granted = await _ensureLocationPermission();
+    final perm = await _ensureLocationPermission();
+    if (!perm.granted) {
+      state = state.copyWith(
+        gpsPermissionDenied: true,
+        statusNotice: perm.reason,
+      );
+      return false;
+    }
 
-    if (granted) {
-      try {
-        final settings = LocationSettings(
-          accuracy:
-              highAccuracy ? LocationAccuracy.high : LocationAccuracy.medium,
-          distanceFilter: highAccuracy ? 15 : 50,
-        );
-        // Immediate fix if possible
-        try {
-          final pos = await Geolocator.getCurrentPosition(
-            locationSettings: LocationSettings(
-              accuracy: highAccuracy
-                  ? LocationAccuracy.high
-                  : LocationAccuracy.medium,
-              timeLimit: const Duration(seconds: 6),
-            ),
-          );
-          await _onNewPoint(
+    try {
+      final settings = _buildLocationSettings(highAccuracy: highAccuracy);
+
+      // Start continuous position stream immediately
+      _posSub = Geolocator.getPositionStream(locationSettings: settings).listen(
+        (pos) {
+          _onNewPoint(
             GpxPoint(
               lat: pos.latitude,
               lng: pos.longitude,
-              altitudeM: pos.altitude,
+              altitudeM: pos.altitude.isFinite ? pos.altitude : 0,
               speedMps: pos.speed.isFinite && pos.speed >= 0 ? pos.speed : 0,
+              accuracyM: pos.accuracy.isFinite ? pos.accuracy : 0,
+              timestamp: DateTime.now().toUtc(),
+            ),
+            simulated: false,
+          );
+        },
+        onError: (_) {
+          if (!mounted) return;
+          state = state.copyWith(
+            statusNotice:
+                'Semnal GPS pierdut temporar — reîncerc automat.',
+          );
+        },
+      );
+
+      // Also request an immediate initial fix so the map centers right away
+      unawaited(
+        Geolocator.getCurrentPosition(
+          locationSettings: LocationSettings(
+            accuracy:
+                highAccuracy ? LocationAccuracy.high : LocationAccuracy.medium,
+            timeLimit: const Duration(seconds: 12),
+          ),
+        ).then((pos) {
+          if (!mounted) return;
+          _onNewPoint(
+            GpxPoint(
+              lat: pos.latitude,
+              lng: pos.longitude,
+              altitudeM: pos.altitude.isFinite ? pos.altitude : 0,
+              speedMps: pos.speed.isFinite && pos.speed >= 0 ? pos.speed : 0,
+              accuracyM: pos.accuracy.isFinite ? pos.accuracy : 0,
               timestamp: DateTime.now().toUtc(),
             ),
             simulated: false,
             forcePublish: true,
           );
-        } catch (_) {
-          // Stream below will deliver fixes
-        }
-
-        _posSub = Geolocator.getPositionStream(locationSettings: settings).listen(
-          (pos) {
-            _onNewPoint(
-              GpxPoint(
-                lat: pos.latitude,
-                lng: pos.longitude,
-                altitudeM: pos.altitude,
-                speedMps: pos.speed.isFinite && pos.speed >= 0 ? pos.speed : 0,
-                timestamp: DateTime.now().toUtc(),
-              ),
-              simulated: false,
-            );
-          },
-          onError: (_) {
-            if (isDemo) {
-              _startDemoSimulation();
-            }
-          },
-        );
-        return;
-      } catch (_) {
-        // Fall through to demo simulation or permission notice
-      }
-    }
-
-    if (isDemo) {
-      _startDemoSimulation();
-    } else {
-      state = state.copyWith(
-        isRecordingGpx: false,
-        isSharingLocation: false,
-        statusNotice:
-            'Permisiunea de locație (GPS) este necesară pentru hartă live și GPX.',
+        }).catchError((_) {}),
       );
+
+      return true;
+    } catch (_) {
+      state = state.copyWith(
+        gpsPermissionDenied: true,
+        statusNotice:
+            'Nu am putut porni fluxul GPS. Verifică permisiunile de locație.',
+      );
+      return false;
     }
   }
 
@@ -378,14 +735,20 @@ class TrackingController extends StateNotifier<TrackingState> {
         lat: wp.lat,
         lng: wp.lng,
         altitudeM: wp.alt,
-        speedMps: 9.2, // ~33 km/h realistic intermediate ski speed
+        speedMps: 9.2,
+        accuracyM: 6,
         timestamp: DateTime.now().toUtc(),
       );
-      _onNewPoint(point, simulated: true, forcePublish: forcePublish);
+      _onNewPoint(
+        point,
+        simulated: true,
+        forcePublish: forcePublish,
+        bypassDistanceFilter: true,
+      );
     }
 
     emitStep(forcePublish: true);
-    _demoTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+    _demoTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!state.isRecordingGpx && !state.isSharingLocation) {
         _demoTimer?.cancel();
         return;
@@ -400,18 +763,45 @@ class TrackingController extends StateNotifier<TrackingState> {
     GpxPoint point, {
     required bool simulated,
     bool forcePublish = false,
+    bool bypassDistanceFilter = false,
   }) async {
     if (!mounted) return;
+
+    // Ignore wild accuracy spikes once we already have a reliable point
+    if (!simulated &&
+        state.activeTrackPoints.isNotEmpty &&
+        point.accuracyM > 100) {
+      return;
+    }
+
     final inside = GpxLogic.isInsidePoianaGeofence(point.lat, point.lng);
-    final nextPoints = state.isRecordingGpx
-        ? [...state.activeTrackPoints, point]
-        : state.activeTrackPoints;
+    List<GpxPoint> nextPoints = state.activeTrackPoints;
+
+    if (state.isRecordingGpx) {
+      bool shouldAppend = true;
+      if (!bypassDistanceFilter && nextPoints.isNotEmpty) {
+        final prev = nextPoints.last;
+        final movedM =
+            GpxLogic.haversineMeters(prev.lat, prev.lng, point.lat, point.lng);
+        final dtSec = point.timestamp.difference(prev.timestamp).inSeconds;
+        // Skip duplicate jitter (< 3 m) unless 25+ sec elapsed (heartbeat for stationary detection)
+        if (movedM < 3.0 && dtSec < 25) {
+          shouldAppend = false;
+        }
+      }
+      if (shouldAppend) {
+        nextPoints = [...nextPoints, point];
+        unawaited(_persistActiveDraft(nextPoints, state.recordingStartedAt));
+      }
+    }
 
     state = state.copyWith(
       currentPosition: point,
       activeTrackPoints: nextPoints,
       insidePoianaGeofence: inside,
       isSimulatedDemo: simulated,
+      gpsPermissionDenied: false,
+      clearStatusNotice: true,
     );
 
     if (state.isSharingLocation) {
@@ -472,10 +862,14 @@ class TrackingController extends StateNotifier<TrackingState> {
     _posSub = null;
     _demoTimer?.cancel();
     _demoTimer = null;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+    releasePwaWakeLock();
     if (stopSharing) {
       _boostExpiryTimer?.cancel();
       state = state.copyWith(
         isSharingLocation: false,
+        wakeLockActive: false,
         clearSearchBoost: true,
       );
     }
@@ -490,7 +884,9 @@ class TrackingController extends StateNotifier<TrackingState> {
   void dispose() {
     _posSub?.cancel();
     _demoTimer?.cancel();
+    _heartbeatTimer?.cancel();
     _boostExpiryTimer?.cancel();
+    releasePwaWakeLock();
     super.dispose();
   }
 }
