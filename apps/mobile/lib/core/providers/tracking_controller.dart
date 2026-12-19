@@ -48,6 +48,13 @@ class GpxDraftForTrim {
   });
 }
 
+enum GpsErrorKind {
+  serviceDisabled,
+  permissionDenied,
+  permissionBlocked,
+  signalUnavailable,
+}
+
 class TrackingState {
   final bool isRecordingGpx;
   final bool isSharingLocation;
@@ -60,6 +67,7 @@ class TrackingState {
   final bool? insidePoianaGeofence;
   final bool isSimulatedDemo;
   final bool gpsPermissionDenied;
+  final GpsErrorKind? gpsErrorKind;
   final String? statusNotice;
   final GpxDraftForTrim? recoveredDraft;
 
@@ -75,6 +83,7 @@ class TrackingState {
     this.insidePoianaGeofence,
     this.isSimulatedDemo = false,
     this.gpsPermissionDenied = false,
+    this.gpsErrorKind,
     this.statusNotice,
     this.recoveredDraft,
   });
@@ -98,6 +107,8 @@ class TrackingState {
     bool? insidePoianaGeofence,
     bool? isSimulatedDemo,
     bool? gpsPermissionDenied,
+    GpsErrorKind? gpsErrorKind,
+    bool clearGpsError = false,
     String? statusNotice,
     bool clearStatusNotice = false,
     GpxDraftForTrim? recoveredDraft,
@@ -118,6 +129,8 @@ class TrackingState {
       insidePoianaGeofence: insidePoianaGeofence ?? this.insidePoianaGeofence,
       isSimulatedDemo: isSimulatedDemo ?? this.isSimulatedDemo,
       gpsPermissionDenied: gpsPermissionDenied ?? this.gpsPermissionDenied,
+      gpsErrorKind:
+          clearGpsError ? null : (gpsErrorKind ?? this.gpsErrorKind),
       statusNotice:
           clearStatusNotice ? null : (statusNotice ?? this.statusNotice),
       recoveredDraft:
@@ -278,46 +291,64 @@ class TrackingController extends StateNotifier<TrackingState> {
     );
   }
 
-  Future<({bool granted, String? reason})> _ensureLocationPermission() async {
+  /// Opens Android/iOS system app or location settings directly (returns false on Web/PWA
+  /// where browsers forbid opening OS settings programmatically).
+  Future<bool> openDeviceLocationSettings({bool locationService = false}) async {
+    if (kIsWeb) return false;
+    try {
+      if (locationService) {
+        return await Geolocator.openLocationSettings();
+      }
+      return await Geolocator.openAppSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<({bool granted, GpsErrorKind? error})> _ensureLocationPermission() async {
     try {
       if (!kIsWeb) {
         final enabled = await Geolocator.isLocationServiceEnabled()
             .timeout(const Duration(seconds: 4));
         if (!enabled) {
-          return (
-            granted: false,
-            reason: 'Serviciul GPS (Location) este dezactivat pe telefon.',
-          );
+          return (granted: false, error: GpsErrorKind.serviceDisabled);
         }
       }
       var perm = await Geolocator.checkPermission()
           .timeout(const Duration(seconds: 5));
+      if (perm == LocationPermission.deniedForever) {
+        return (granted: false, error: GpsErrorKind.permissionBlocked);
+      }
       if (perm == LocationPermission.denied) {
         // Generous timeout while user reads browser/OS permission dialog
         perm = await Geolocator.requestPermission()
             .timeout(const Duration(seconds: 30));
+        // On Web, geolocator_web maps indoor GPS timeouts to deniedForever even when user
+        // clicked Allow! Re-query browser Permissions API to check real permission state.
+        if (kIsWeb && perm == LocationPermission.deniedForever) {
+          final recheck = await Geolocator.checkPermission()
+              .timeout(const Duration(seconds: 4));
+          if (recheck == LocationPermission.whileInUse ||
+              recheck == LocationPermission.always) {
+            return (granted: true, error: null);
+          }
+          if (recheck == LocationPermission.denied) {
+            return (granted: false, error: GpsErrorKind.permissionDenied);
+          }
+          return (granted: false, error: GpsErrorKind.permissionBlocked);
+        }
       }
       if (perm == LocationPermission.deniedForever) {
-        return (
-          granted: false,
-          reason:
-              'Accesul la locație a fost blocat. Activează Location din setările browserului / telefonului.',
-        );
+        return (granted: false, error: GpsErrorKind.permissionBlocked);
       }
       final ok = perm == LocationPermission.whileInUse ||
           perm == LocationPermission.always;
       return (
         granted: ok,
-        reason: ok
-            ? null
-            : 'Permisiunea de locație (GPS) a fost refuzată. Permite accesul pentru a înregistra traseul real.',
+        error: ok ? null : GpsErrorKind.permissionDenied,
       );
     } catch (_) {
-      return (
-        granted: false,
-        reason:
-            'Nu am putut accesa senzorul GPS. Verifică permisiunile de locație ale browserului.',
-      );
+      return (granted: false, error: GpsErrorKind.signalUnavailable);
     }
   }
 
@@ -339,7 +370,7 @@ class TrackingController extends StateNotifier<TrackingState> {
     if (!perm.granted) {
       state = state.copyWith(
         gpsPermissionDenied: true,
-        statusNotice: perm.reason,
+        gpsErrorKind: perm.error,
       );
       return null;
     }
@@ -362,31 +393,38 @@ class TrackingController extends StateNotifier<TrackingState> {
         currentPosition: pt,
         insidePoianaGeofence: GpxLogic.isInsidePoianaGeofence(pt.lat, pt.lng),
         gpsPermissionDenied: false,
+        clearGpsError: true,
         isSimulatedDemo: false,
         clearStatusNotice: true,
       );
       return pt;
     } catch (_) {
       state = state.copyWith(
-        statusNotice: 'Nu am primit încă semnal GPS. Ieși afară sau încearcă din nou.',
+        gpsErrorKind: GpsErrorKind.signalUnavailable,
       );
       return null;
     }
   }
 
-  Future<void> toggleLocationSharing() async {
+  Future<bool> toggleLocationSharing() async {
     if (state.isSharingLocation && !state.isRecordingGpx) {
       await _stopStreamsIfIdle(stopSharing: true);
-      return;
+      return true;
     }
     if (!state.isSharingLocation) {
       state = state.copyWith(
         isSharingLocation: true,
         gpsPermissionDenied: false,
+        clearGpsError: true,
         clearStatusNotice: true,
       );
-      await _startLocationSource(highAccuracy: state.isRecordingGpx);
+      final started = await _startLocationSource(highAccuracy: state.isRecordingGpx);
+      if (!started) {
+        state = state.copyWith(isSharingLocation: false);
+        return false;
+      }
     }
+    return true;
   }
 
   /// Starts real-GPS GPX recording (acquires PWA Wake Lock, auto-saves points locally,
@@ -655,7 +693,7 @@ class TrackingController extends StateNotifier<TrackingState> {
     if (!perm.granted) {
       state = state.copyWith(
         gpsPermissionDenied: true,
-        statusNotice: perm.reason,
+        gpsErrorKind: perm.error,
       );
       return false;
     }

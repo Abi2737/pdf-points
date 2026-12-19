@@ -252,6 +252,197 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     );
   }
 
+  Future<void> _showLocationPermissionSheet({
+    required GpsErrorKind? errorKind,
+    required Future<void> Function() onRetry,
+    bool allowDemoSimulate = false,
+  }) async {
+    final s = ref.read(stringsProvider);
+    final isDemo = ref.read(isDemoModeProvider);
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+
+    String title;
+    String subtitle;
+    switch (errorKind) {
+      case GpsErrorKind.serviceDisabled:
+        title = s.isRo ? 'GPS dezactivat' : 'Location services off';
+        subtitle = s.isRo
+            ? 'Activează serviciul de localizare (GPS) al telefonului pentru a înregistra traseul.'
+            : 'Enable device Location Services (GPS) to record your track.';
+      case GpsErrorKind.signalUnavailable:
+        title = s.isRo ? 'Semnal GPS indisponibil' : 'GPS signal unavailable';
+        subtitle = s.isRo
+            ? 'Nu am primit încă o coordonată GPS. Încearcă afară sau lângă o fereastră și verifică dacă Location este pornit.'
+            : 'Could not get a GPS fix yet. Try outdoors or near a window and check that Location is enabled.';
+      case GpsErrorKind.permissionDenied:
+        title = s.isRo ? 'Permisiune GPS necesară' : 'Location permission needed';
+        subtitle = s.isRo
+            ? 'Permite accesul la locație ca să putem înregistra traseul tău GPX real.'
+            : 'Allow location access so we can record your real GPX track.';
+      case GpsErrorKind.permissionBlocked:
+      case null:
+        title = s.isRo ? 'Acces la locație blocat' : 'Location access blocked';
+        subtitle = s.isRo
+            ? 'Accesul la GPS a fost blocat anterior pentru această aplicație / pagină.'
+            : 'Location access was previously blocked for this app / site.';
+    }
+
+    final pwaSteps = isIos
+        ? (s.isRo
+            ? '1. Deschide Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Revino în PdF Points și apasă „Reîncearcă GPS”.'
+            : '1. Open Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Return to PdF Points and tap "Retry GPS".')
+        : (s.isRo
+            ? '1. Ține apăsat pe iconița PdF Points de pe ecran (sau apasă iconița de lângă bara de adresă în Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Revino aici și apasă „Reîncearcă GPS”.'
+            : '1. Long-press the PdF Points app icon (or tap the icon next to the URL bar in Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Return here and tap "Retry GPS".');
+
+    await WoltModalSheet.show<void>(
+      context: context,
+      modalTypeBuilder: appModalTypeBuilder,
+      pageListBuilder: (sheetCtx) => [
+        WoltModalSheetPage(
+          hasSabGradient: false,
+          topBarTitle: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.location_off_rounded,
+                color: AppTheme.sprucePrimary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          isTopBarLayerAlwaysVisible: true,
+          trailingNavBarWidget: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(sheetCtx).pop(),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(subtitle, style: const TextStyle(fontSize: 14)),
+                if (kIsWeb) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppTheme.sprucePrimary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.settings_outlined,
+                              size: 16,
+                              color: AppTheme.sprucePrimary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                s.isRo
+                                    ? 'Cum activezi în PWA (browserul nu permite deschiderea automată a Setărilor):'
+                                    : 'How to enable in PWA (browsers block opening OS Settings directly):',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                  color: AppTheme.sprucePrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          pwaSteps,
+                          style: const TextStyle(fontSize: 12.5, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                if (!kIsWeb) ...[
+                  FilledButton.icon(
+                    key: const Key('open_device_settings_btn'),
+                    onPressed: () async {
+                      await ref
+                          .read(trackingControllerProvider.notifier)
+                          .openDeviceLocationSettings(
+                            locationService:
+                                errorKind == GpsErrorKind.serviceDisabled,
+                          );
+                    },
+                    icon: const Icon(Icons.settings_rounded, size: 18),
+                    label: Text(
+                      s.isRo ? 'Deschide Setările' : 'Open Settings',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('retry_gps_btn'),
+                    onPressed: () async {
+                      Navigator.of(sheetCtx).pop();
+                      await onRetry();
+                    },
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(s.isRo ? 'Reîncearcă GPS' : 'Retry GPS'),
+                  ),
+                ] else ...[
+                  FilledButton.icon(
+                    key: const Key('retry_gps_btn'),
+                    onPressed: () async {
+                      Navigator.of(sheetCtx).pop();
+                      await onRetry();
+                    },
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(s.isRo ? 'Reîncearcă GPS' : 'Retry GPS'),
+                  ),
+                ],
+                if (allowDemoSimulate && isDemo) ...[
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    key: const Key('simulate_demo_gpx_btn'),
+                    onPressed: () {
+                      Navigator.of(sheetCtx).pop();
+                      ref
+                          .read(trackingControllerProvider.notifier)
+                          .startSimulatedDemoGpx();
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: Text(
+                      s.isRo
+                          ? 'Testează cu traseu Demo simulat'
+                          : 'Test with simulated Demo track',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _onToggleGpxRecording() async {
     final s = ref.read(stringsProvider);
     final tracking = ref.read(trackingControllerProvider);
@@ -268,27 +459,10 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         );
       }
       if (!started) {
-        final isDemo = ref.read(isDemoModeProvider);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-            duration: const Duration(seconds: 6),
-            content: Text(
-              after.statusNotice ??
-                  (s.isRo
-                      ? 'Permisiunea GPS este necesară pentru înregistrare.'
-                      : 'GPS permission is required to record.'),
-            ),
-            action: isDemo
-                ? SnackBarAction(
-                    label: s.isRo ? 'Simulează Demo' : 'Simulate Demo',
-                    onPressed: () {
-                      ctrl.startSimulatedDemoGpx();
-                    },
-                  )
-                : null,
-          ),
+        await _showLocationPermissionSheet(
+          errorKind: after.gpsErrorKind,
+          allowDemoSimulate: true,
+          onRetry: _onToggleGpxRecording,
         );
       } else {
         _showSnack(
@@ -1754,10 +1928,22 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                             zoom: 15.2,
                           );
                         } else {
-                          final notice =
-                              ref.read(trackingControllerProvider).statusNotice;
-                          if (notice != null) _showSnack(notice);
-                          _centerMap(_poianaCenter, zoom: 13.6);
+                          final err =
+                              ref.read(trackingControllerProvider).gpsErrorKind;
+                          await _showLocationPermissionSheet(
+                            errorKind: err,
+                            onRetry: () async {
+                              final again = await ref
+                                  .read(trackingControllerProvider.notifier)
+                                  .fetchCurrentRealLocation();
+                              if (again != null && mounted) {
+                                _centerMap(
+                                  LatLng(again.lat, again.lng),
+                                  zoom: 15.2,
+                                );
+                              }
+                            },
+                          );
                         }
                       },
                     ),
@@ -1858,12 +2044,22 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                             ),
                           ),
                           onPressed: () async {
-                            await ref
+                            final ok = await ref
                                 .read(trackingControllerProvider.notifier)
                                 .toggleLocationSharing();
-                            final notice =
-                                ref.read(trackingControllerProvider).statusNotice;
-                            if (notice != null) _showSnack(notice);
+                            if (!ok && mounted) {
+                              final err = ref
+                                  .read(trackingControllerProvider)
+                                  .gpsErrorKind;
+                              await _showLocationPermissionSheet(
+                                errorKind: err,
+                                onRetry: () async {
+                                  await ref
+                                      .read(trackingControllerProvider.notifier)
+                                      .toggleLocationSharing();
+                                },
+                              );
+                            }
                           },
                           icon: Icon(
                             tracking.isSharingLocation
