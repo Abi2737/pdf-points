@@ -1,0 +1,36 @@
+{
+  "name": "PdF Points — Instructori",
+  "short_name": "PdF Points",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#234B4B",
+  "theme_color": "#234B4B",
+  "description": "Aplicația offline-first a instructorilor pentru gestionarea punctelor și urcărilor în taberele de ski & snowboard.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/Icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
