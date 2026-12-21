@@ -294,8 +294,11 @@ void main() {
       await tester.tap(find.byKey(const Key('open_group_quick_camp-adulti-2027')));
       await tester.pumpAndSettle();
 
-      // Verify exactly 4 permanent bottom navigation tabs
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      // Verify exactly 4 permanent bottom navigation tabs in the Floating Glass Dock
+      expect(find.byKey(const Key('floating_nav_dock')), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        expect(find.byKey(Key('nav_tab_$i')), findsOneWidget);
+      }
       expect(find.text('Hartă'), findsOneWidget);
 
       // Switch to Hartă tab
@@ -411,8 +414,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Permanent 4-tab bottom navigation bar is visible right on Camps screen!
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      // Permanent 4-tab floating glass dock is visible right on Camps screen!
+      expect(find.byKey(const Key('floating_nav_dock')), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        expect(find.byKey(Key('nav_tab_$i')), findsOneWidget);
+      }
       expect(find.text('Tabere'), findsOneWidget);
       expect(find.text('Hartă'), findsOneWidget);
       expect(find.text('Setări'), findsOneWidget);

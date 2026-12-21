@@ -151,490 +151,684 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
     final isAdmin = user?.isAdmin ?? false;
     final canCreate = user?.canCreateCamps ?? false;
 
+    final primary = AppTheme.accentPrimary(context);
+    final onPrimary = AppTheme.onAccentPrimary(context);
+    final muted = AppTheme.mutedText(context);
+    final surfaceAlt = AppTheme.surfaceAltColor(context);
+    final border = AppTheme.subtleBorder(context);
+
+    final fabShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppTheme.radiusFab),
+    );
+
     return Scaffold(
-      appBar: AppBar(
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(
+          bottom: AppTheme.floatingDockClearance - 8,
         ),
-        title: Text(
-          isAdmin
-              ? (s.isRo ? 'Toate taberele' : 'All Camps')
-              : (s.isRo ? 'Taberele mele' : 'My Camps'),
-        ),
-      ),
-      floatingActionButton: canCreate && user != null
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (_fabExpanded) ...[
-                  FloatingActionButton.extended(
-                    key: const Key('fab_import_excel'),
-                    heroTag: 'fab_import_excel',
-                    backgroundColor: AppTheme.sprucePrimary,
-                    foregroundColor: Colors.white,
-                    onPressed: () {
-                      setState(() => _fabExpanded = false);
-                      showImportExcelCampsDialog(context, ref, creator: user);
-                    },
-                    icon: const Icon(Icons.table_view_rounded),
-                    label: Text(s.isRo ? 'Din Excel (.xlsx)' : 'From Excel (.xlsx)'),
-                  ),
-                  const SizedBox(height: 10),
-                  FloatingActionButton.extended(
-                    key: const Key('fab_create_manual'),
-                    heroTag: 'fab_create_manual',
-                    backgroundColor: AppTheme.sprucePrimary,
-                    foregroundColor: Colors.white,
-                    onPressed: () {
-                      setState(() => _fabExpanded = false);
-                      showCreateCampManuallySheet(context, ref, creator: user);
-                    },
-                    icon: const Icon(Icons.edit_calendar_rounded),
-                    label: Text(s.isRo ? 'Creează manual' : 'Create manually'),
-                  ),
-                  const SizedBox(height: 10),
-                  FloatingActionButton.extended(
-                    key: const Key('fab_join_with_code'),
-                    heroTag: 'fab_join_with_code',
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    foregroundColor: theme.colorScheme.onSurface,
-                    onPressed: () {
-                      setState(() => _fabExpanded = false);
-                      _showJoinDialog(context);
-                    },
-                    icon: const Icon(Icons.qr_code_2_rounded),
-                    label: Text(s.joinWithCode),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                FloatingActionButton(
-                  key: const Key('add_camp_expand_fab'),
-                  heroTag: 'add_camp_expand_fab',
-                  backgroundColor: AppTheme.sprucePrimary,
-                  foregroundColor: Colors.white,
-                  onPressed: () => setState(() => _fabExpanded = !_fabExpanded),
-                  child: AnimatedRotation(
-                    turns: _fabExpanded ? 0.125 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: const Icon(Icons.add_rounded, size: 28),
-                  ),
-                ),
-              ],
-            )
-          : FloatingActionButton.extended(
-              key: const Key('fab_join_with_code'),
-              onPressed: () => _showJoinDialog(context),
-              icon: const Icon(Icons.qr_code_2_rounded),
-              label: Text(s.joinWithCode),
-            ),
-      body: Stack(
-        children: [
-          campsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, _) => Center(child: Text('$err')),
-            data: (allCamps) {
-              final pastCount = allCamps
-                  .where((c) => CampLogic.classifyCampTime(c) == CampTimeState.past)
-                  .length;
-              final visibleCamps = _showPastCamps
-                  ? allCamps
-                  : allCamps
-                      .where((c) => CampLogic.classifyCampTime(c) != CampTimeState.past)
-                      .toList();
-
-              if (allCamps.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.terrain_outlined,
-                          size: 64,
-                          color: theme.colorScheme.outline,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          s.noCampsYet,
-                          style: theme.textTheme.titleMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                        if (canCreate) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            s.isRo
-                                ? 'Apasă butonul + din dreapta jos pentru a importa taberele din Excel (.xlsx) sau a crea una manual.'
-                                : 'Tap the + button below to import camps from Excel (.xlsx) or create one manually.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: () => _showJoinDialog(context),
-                          icon: const Icon(Icons.qr_code_2_rounded),
-                          label: Text(s.joinWithCode),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
-
-              return Column(
+        child: canCreate && user != null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (pastCount > 0)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-                      child: Row(
-                        children: [
-                          Text(
-                            s.isRo
-                                ? '${visibleCamps.length} tabere afișate'
-                                : '${visibleCamps.length} camps shown',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const Spacer(),
-                          FilterChip(
-                            key: const Key('toggle_past_camps_btn'),
-                            selected: _showPastCamps,
-                            onSelected: (v) => setState(() => _showPastCamps = v),
-                            label: Text(
-                              s.isRo
-                                  ? 'Arată trecute ($pastCount)'
-                                  : 'Show past ($pastCount)',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ],
+                  if (_fabExpanded) ...[
+                    FloatingActionButton.extended(
+                      key: const Key('fab_import_excel'),
+                      heroTag: 'fab_import_excel',
+                      backgroundColor: primary,
+                      foregroundColor: onPrimary,
+                      shape: fabShape,
+                      onPressed: () {
+                        setState(() => _fabExpanded = false);
+                        showImportExcelCampsDialog(context, ref, creator: user);
+                      },
+                      icon: const Icon(Icons.table_view_rounded),
+                      label: Text(
+                        s.isRo ? 'Din Excel (.xlsx)' : 'From Excel (.xlsx)',
                       ),
                     ),
-                  Expanded(
-                    child: visibleCamps.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
+                    const SizedBox(height: 10),
+                    FloatingActionButton.extended(
+                      key: const Key('fab_create_manual'),
+                      heroTag: 'fab_create_manual',
+                      backgroundColor: primary,
+                      foregroundColor: onPrimary,
+                      shape: fabShape,
+                      onPressed: () {
+                        setState(() => _fabExpanded = false);
+                        showCreateCampManuallySheet(context, ref, creator: user);
+                      },
+                      icon: const Icon(Icons.edit_calendar_rounded),
+                      label: Text(
+                        s.isRo ? 'Creează manual' : 'Create manually',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    FloatingActionButton.extended(
+                      key: const Key('fab_join_with_code'),
+                      heroTag: 'fab_join_with_code',
+                      backgroundColor: AppTheme.surfaceColor(context),
+                      foregroundColor: theme.colorScheme.onSurface,
+                      shape: fabShape,
+                      onPressed: () {
+                        setState(() => _fabExpanded = false);
+                        _showJoinDialog(context);
+                      },
+                      icon: const Icon(Icons.qr_code_2_rounded),
+                      label: Text(s.joinWithCode),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  FloatingActionButton(
+                    key: const Key('add_camp_expand_fab'),
+                    heroTag: 'add_camp_expand_fab',
+                    backgroundColor: primary,
+                    foregroundColor: onPrimary,
+                    shape: fabShape,
+                    onPressed: () =>
+                        setState(() => _fabExpanded = !_fabExpanded),
+                    child: AnimatedRotation(
+                      turns: _fabExpanded ? 0.125 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: const Icon(Icons.add_rounded, size: 28),
+                    ),
+                  ),
+                ],
+              )
+            : FloatingActionButton.extended(
+                key: const Key('fab_join_with_code'),
+                backgroundColor: primary,
+                foregroundColor: onPrimary,
+                shape: fabShape,
+                onPressed: () => _showJoinDialog(context),
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: Text(s.joinWithCode),
+              ),
+      ),
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: campsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => Center(child: Text('$err')),
+              data: (allCamps) {
+                final pastCount = allCamps
+                    .where((c) =>
+                        CampLogic.classifyCampTime(c) == CampTimeState.past)
+                    .length;
+                final visibleCamps = _showPastCamps
+                    ? allCamps
+                    : allCamps
+                        .where((c) =>
+                            CampLogic.classifyCampTime(c) != CampTimeState.past)
+                        .toList();
+
+                final pageTitle = isAdmin
+                    ? (s.isRo ? 'Toate taberele' : 'All Camps')
+                    : (s.isRo ? 'Taberele mele' : 'My Camps');
+
+                if (allCamps.isEmpty) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                        child: Text(
+                          pageTitle,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              24,
+                              12,
+                              24,
+                              AppTheme.floatingDockClearance + 24,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.all(22),
+                              decoration: AppTheme.cardDecoration(context),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.history_rounded,
-                                    size: 52,
-                                    color: theme.colorScheme.outline,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    s.isRo
-                                        ? 'Nu ai tabere active sau viitoare momentan.'
-                                        : 'No active or upcoming camps right now.',
-                                    style: theme.textTheme.titleSmall,
-                                    textAlign: TextAlign.center,
+                                    Icons.terrain_outlined,
+                                    size: 56,
+                                    color: muted,
                                   ),
                                   const SizedBox(height: 12),
-                                  OutlinedButton.icon(
-                                    onPressed: () =>
-                                        setState(() => _showPastCamps = true),
-                                    icon: const Icon(Icons.visibility_outlined),
-                                    label: Text(
+                                  Text(
+                                    s.noCampsYet,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  if (canCreate) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
                                       s.isRo
-                                          ? 'Arată taberele trecute ($pastCount)'
-                                          : 'Show past camps ($pastCount)',
+                                          ? 'Apasă butonul + din dreapta jos pentru a importa taberele din Excel (.xlsx) sau a crea una manual.'
+                                          : 'Tap the + button below to import camps from Excel (.xlsx) or create one manually.',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: muted,
+                                      ),
+                                      textAlign: TextAlign.center,
                                     ),
+                                  ],
+                                  const SizedBox(height: 16),
+                                  FilledButton.icon(
+                                    onPressed: () => _showJoinDialog(context),
+                                    icon: const Icon(Icons.qr_code_2_rounded),
+                                    label: Text(s.joinWithCode),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                            itemCount: visibleCamps.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 14),
-                            itemBuilder: (context, idx) {
-                              final camp = visibleCamps[idx];
-                              final timeState = CampLogic.classifyCampTime(camp);
-                              final (badgeLabel, badgeColor) =
-                                  _statusBadge(camp, timeState, s.isRo);
-                              final isSelectedActive = activeCampId == camp.id;
-                              final canManageCamp = camp.isManagedBy(user);
-                              final cover = kCampCoverImages[camp.campType];
-                              final typeColor =
-                                  AppTheme.colorForCampType(camp.campType);
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
 
-                              return Card(
-                                clipBehavior: Clip.antiAlias,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  side: isSelectedActive
-                                      ? const BorderSide(
-                                          color: AppTheme.sprucePrimary,
-                                          width: 2,
-                                        )
-                                      : BorderSide.none,
+                return Column(
+                  children: [
+                    // Compact Inline Header (No fixed AppBar!)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.isRo
+                                      ? '${visibleCamps.length} tabere afișate'
+                                      : '${visibleCamps.length} camps shown',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: muted,
+                                  ),
                                 ),
-                                child: InkWell(
-                                  key: Key('camp_card_${camp.id}'),
-                                  onTap: () => context.push('/camps/${camp.id}'),
+                                const SizedBox(height: 2),
+                                Text(
+                                  pageTitle,
+                                  style:
+                                      theme.textTheme.headlineSmall?.copyWith(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.4,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (pastCount > 0)
+                            Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                key: const Key('toggle_past_camps_btn'),
+                                borderRadius:
+                                    BorderRadius.circular(AppTheme.radiusSmall),
+                                onTap: () => setState(
+                                    () => _showPastCamps = !_showPastCamps),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _showPastCamps
+                                        ? primary.withValues(alpha: 0.14)
+                                        : AppTheme.surfaceColor(context),
+                                    borderRadius: BorderRadius.circular(
+                                      AppTheme.radiusSmall,
+                                    ),
+                                    border: Border.all(
+                                      color: _showPastCamps ? primary : border,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    s.isRo
+                                        ? '${_showPastCamps ? '✓ ' : '+ '}Trecute ($pastCount)'
+                                        : '${_showPastCamps ? '✓ ' : '+ '}Past ($pastCount)',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _showPastCamps ? primary : muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: visibleCamps.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  12,
+                                  24,
+                                  AppTheme.floatingDockClearance + 24,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(22),
+                                  decoration: AppTheme.cardDecoration(context),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      SizedBox(
-                                        height: 124,
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            if (cover != null)
-                                              Image.asset(
-                                                cover,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) =>
-                                                    Container(color: typeColor),
-                                              )
-                                            else
-                                              Container(color: typeColor),
-                                            Container(
-                                              decoration: BoxDecoration(
-                                                gradient: LinearGradient(
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
-                                                  colors: [
-                                                    Colors.black
-                                                        .withValues(alpha: 0.14),
-                                                    Colors.black
-                                                        .withValues(alpha: 0.76),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                            Positioned(
-                                              top: 10,
-                                              left: 12,
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Container(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 5,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: typeColor,
-                                                      borderRadius:
-                                                          BorderRadius.circular(20),
-                                                    ),
-                                                    child: Text(
-                                                      campTypeDisplayLabel(
-                                                        camp.campType,
-                                                        s.isRo,
-                                                      ),
-                                                      style: const TextStyle(
-                                                        fontSize: 11.5,
-                                                        fontWeight: FontWeight.w800,
-                                                        color: Colors.white,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  if (!isAdmin && canManageCamp) ...[
-                                                    const SizedBox(width: 6),
-                                                    Container(
-                                                      padding:
-                                                          const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 4,
-                                                      ),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.black
-                                                            .withValues(alpha: 0.55),
-                                                        borderRadius:
-                                                            BorderRadius.circular(20),
-                                                      ),
-                                                      child: Text(
-                                                        s.isRo
-                                                            ? 'RESPONSABIL'
-                                                            : 'MANAGER',
-                                                        style: const TextStyle(
-                                                          fontSize: 10,
-                                                          fontWeight: FontWeight.w800,
-                                                          color: Colors.white,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ],
-                                              ),
-                                            ),
-                                            Positioned(
-                                              top: 10,
-                                              right: 12,
-                                              child: Container(
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                  vertical: 4,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: badgeColor,
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                ),
-                                                child: Text(
-                                                  badgeLabel,
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w800,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            Positioned(
-                                              left: 14,
-                                              right: 14,
-                                              bottom: 12,
-                                              child: Text(
-                                                camp.name,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 17,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                      Icon(
+                                        Icons.history_rounded,
+                                        size: 48,
+                                        color: muted,
                                       ),
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.fromLTRB(14, 10, 12, 10),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              Icons.calendar_today_outlined,
-                                              size: 15,
-                                              color:
-                                                  theme.colorScheme.onSurfaceVariant,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                camp.skiDays.isEmpty
-                                                    ? camp.campCode
-                                                    : '${camp.skiDays.first} → ${camp.skiDays.last}',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ),
-                                            if (canManageCamp &&
-                                                camp.joinCode.isNotEmpty) ...[
-                                              InkWell(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                onTap: () {
-                                                  Clipboard.setData(
-                                                    ClipboardData(
-                                                      text: camp.joinCode,
-                                                    ),
-                                                  );
-                                                  ScaffoldMessenger.of(context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      behavior:
-                                                          SnackBarBehavior.floating,
-                                                      content: Text(
-                                                        s.isRo
-                                                            ? 'Cod copiat: ${camp.joinCode}'
-                                                            : 'Code copied: ${camp.joinCode}',
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
-                                                child: Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                    horizontal: 7,
-                                                    vertical: 4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: AppTheme.sprucePrimary
-                                                        .withValues(alpha: 0.12),
-                                                    borderRadius:
-                                                        BorderRadius.circular(8),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      const Icon(
-                                                        Icons.key_rounded,
-                                                        size: 12,
-                                                        color: AppTheme.sprucePrimary,
-                                                      ),
-                                                      const SizedBox(width: 3),
-                                                      Text(
-                                                        camp.joinCode,
-                                                        style: const TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight: FontWeight.w800,
-                                                          color:
-                                                              AppTheme.sprucePrimary,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                            ],
-                                            FilledButton.tonal(
-                                              key: Key('open_group_quick_${camp.id}'),
-                                              style: FilledButton.styleFrom(
-                                                minimumSize: const Size(0, 34),
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                ),
-                                              ),
-                                              onPressed: () async {
-                                                await selectActiveCamp(ref, camp);
-                                                if (context.mounted) {
-                                                  context.go('/group');
-                                                }
-                                              },
-                                              child: Text(
-                                                isSelectedActive
-                                                    ? (s.isRo
-                                                        ? 'Activă ✓'
-                                                        : 'Active ✓')
-                                                    : (s.isRo
-                                                        ? 'Grupa Mea'
-                                                        : 'My Group'),
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        s.isRo
+                                            ? 'Nu ai tabere active sau viitoare momentan.'
+                                            : 'No active or upcoming camps right now.',
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                                fontWeight: FontWeight.w700),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      OutlinedButton.icon(
+                                        onPressed: () => setState(
+                                            () => _showPastCamps = true),
+                                        icon: const Icon(
+                                            Icons.visibility_outlined),
+                                        label: Text(
+                                          s.isRo
+                                              ? 'Arată taberele trecute ($pastCount)'
+                                              : 'Show past camps ($pastCount)',
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              );
-            },
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(
+                                14,
+                                8,
+                                14,
+                                AppTheme.floatingDockClearance + 82,
+                              ),
+                              itemCount: visibleCamps.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, idx) {
+                                final camp = visibleCamps[idx];
+                                final timeState =
+                                    CampLogic.classifyCampTime(camp);
+                                final (badgeLabel, badgeColor) =
+                                    _statusBadge(camp, timeState, s.isRo);
+                                final isSelectedActive =
+                                    activeCampId == camp.id;
+                                final canManageCamp = camp.isManagedBy(user);
+                                final cover = kCampCoverImages[camp.campType];
+                                final typeColor =
+                                    AppTheme.colorForCampType(camp.campType);
+
+                                return Container(
+                                  decoration: AppTheme.cardDecoration(
+                                    context,
+                                    borderColor: isSelectedActive
+                                        ? primary
+                                        : border,
+                                    borderWidth: isSelectedActive ? 1.8 : 1.0,
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      key: Key('camp_card_${camp.id}'),
+                                      onTap: () =>
+                                          context.push('/camps/${camp.id}'),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          SizedBox(
+                                            height: 118,
+                                            child: Stack(
+                                              fit: StackFit.expand,
+                                              children: [
+                                                if (cover != null)
+                                                  Image.asset(
+                                                    cover,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder:
+                                                        (_, __, ___) =>
+                                                            Container(
+                                                                color:
+                                                                    typeColor),
+                                                  )
+                                                else
+                                                  Container(color: typeColor),
+                                                Container(
+                                                  decoration: BoxDecoration(
+                                                    gradient: LinearGradient(
+                                                      begin:
+                                                          Alignment.topCenter,
+                                                      end: Alignment
+                                                          .bottomCenter,
+                                                      colors: [
+                                                        Colors.black.withValues(
+                                                            alpha: 0.14),
+                                                        Colors.black.withValues(
+                                                            alpha: 0.78),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  top: 10,
+                                                  left: 12,
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 4,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: Colors.black
+                                                              .withValues(
+                                                                  alpha: 0.45),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(7),
+                                                        ),
+                                                        child: Text(
+                                                          campTypeDisplayLabel(
+                                                            camp.campType,
+                                                            s.isRo,
+                                                          ),
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 11,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: Colors.white,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      if (!isAdmin &&
+                                                          canManageCamp) ...[
+                                                        const SizedBox(
+                                                            width: 6),
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .symmetric(
+                                                            horizontal: 7,
+                                                            vertical: 4,
+                                                          ),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: Colors.black
+                                                                .withValues(
+                                                                    alpha:
+                                                                        0.58),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        7),
+                                                          ),
+                                                          child: Text(
+                                                            s.isRo
+                                                                ? 'RESPONSABIL'
+                                                                : 'MANAGER',
+                                                            style:
+                                                                const TextStyle(
+                                                              fontSize: 10,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              color:
+                                                                  Colors.white,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  top: 10,
+                                                  right: 12,
+                                                  child: Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 4,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: badgeColor,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              7),
+                                                    ),
+                                                    child: Text(
+                                                      badgeLabel,
+                                                      style: const TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  left: 12,
+                                                  right: 12,
+                                                  bottom: 10,
+                                                  child: Text(
+                                                    camp.name,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 16.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      letterSpacing: -0.2,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                12, 9, 10, 9),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.calendar_today_outlined,
+                                                  size: 14,
+                                                  color: muted,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    camp.skiDays.isEmpty
+                                                        ? camp.campCode
+                                                        : '${camp.skiDays.first} → ${camp.skiDays.last}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: muted,
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (canManageCamp &&
+                                                    camp.joinCode
+                                                        .isNotEmpty) ...[
+                                                  InkWell(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            8),
+                                                    onTap: () {
+                                                      Clipboard.setData(
+                                                        ClipboardData(
+                                                          text: camp.joinCode,
+                                                        ),
+                                                      );
+                                                      ScaffoldMessenger.of(
+                                                              context)
+                                                          .showSnackBar(
+                                                        SnackBar(
+                                                          behavior:
+                                                              SnackBarBehavior
+                                                                  .floating,
+                                                          margin:
+                                                              const EdgeInsets
+                                                                  .fromLTRB(
+                                                            16,
+                                                            0,
+                                                            16,
+                                                            AppTheme
+                                                                    .floatingDockClearance +
+                                                                12,
+                                                          ),
+                                                          content: Text(
+                                                            s.isRo
+                                                                ? 'Cod copiat: ${camp.joinCode}'
+                                                                : 'Code copied: ${camp.joinCode}',
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                    child: Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 4,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: primary
+                                                            .withValues(
+                                                                alpha: 0.11),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(8),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Icon(
+                                                            Icons.key_rounded,
+                                                            size: 12,
+                                                            color: primary,
+                                                          ),
+                                                          const SizedBox(
+                                                              width: 3),
+                                                          Text(
+                                                            camp.joinCode,
+                                                            style: TextStyle(
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              color: primary,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                ],
+                                                Material(
+                                                  color: isSelectedActive
+                                                      ? primary.withValues(
+                                                          alpha: 0.12)
+                                                      : surfaceAlt,
+                                                  borderRadius:
+                                                      BorderRadius.circular(9),
+                                                  child: InkWell(
+                                                    key: Key(
+                                                        'open_group_quick_${camp.id}'),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            9),
+                                                    onTap: () async {
+                                                      await selectActiveCamp(
+                                                          ref, camp);
+                                                      if (context.mounted) {
+                                                        context.go('/group');
+                                                      }
+                                                    },
+                                                    child: Padding(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 7,
+                                                      ),
+                                                      child: Text(
+                                                        isSelectedActive
+                                                            ? (s.isRo
+                                                                ? 'Activă ✓'
+                                                                : 'Active ✓')
+                                                            : (s.isRo
+                                                                ? 'Grupa Mea'
+                                                                : 'My Group'),
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: isSelectedActive
+                                                              ? primary
+                                                              : theme
+                                                                  .colorScheme
+                                                                  .onSurface,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
           // Scrim behind the expanded FAB so tapping anywhere dismisses it cleanly
           if (_fabExpanded)

@@ -108,16 +108,17 @@ class _PendingActivationScreenState
                   const SizedBox(height: 16),
                   Center(
                     child: Container(
-                      width: 68,
-                      height: 68,
+                      width: 64,
+                      height: 64,
                       decoration: BoxDecoration(
-                        color: AppTheme.sprucePrimary.withValues(alpha: 0.14),
-                        shape: BoxShape.circle,
+                        color: AppTheme.accentPrimary(context)
+                            .withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.verified_user_outlined,
-                        color: AppTheme.sprucePrimary,
-                        size: 34,
+                        color: AppTheme.accentPrimary(context),
+                        size: 32,
                       ),
                     ),
                   ),
@@ -138,81 +139,80 @@ class _PendingActivationScreenState
                         : 'Hi ${user?.firstName ?? ''}! To protect participant data, new accounts require an active camp code or manual approval from an admin.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: AppTheme.mutedText(context),
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TextFormField(
-                            key: const Key('camp_invite_code_input'),
-                            controller: _codeCtrl,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _activateWithCode(),
-                            decoration: InputDecoration(
-                              labelText: s.isRo
-                                  ? 'Cod de tabără (ex. adulti-3-2027)'
-                                  : 'Camp invite code (e.g. adulti-3-2027)',
-                              prefixIcon: const Icon(Icons.key_rounded),
-                            ),
+                  Container(
+                    decoration: AppTheme.cardDecoration(context),
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextFormField(
+                          key: const Key('camp_invite_code_input'),
+                          controller: _codeCtrl,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _activateWithCode(),
+                          decoration: InputDecoration(
+                            labelText: s.isRo
+                                ? 'Cod de tabără (ex. adulti-3-2027)'
+                                : 'Camp invite code (e.g. adulti-3-2027)',
+                            prefixIcon: const Icon(Icons.key_rounded),
                           ),
-                          if (_error != null) ...[
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppTheme.crimson.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppTheme.crimson.withValues(alpha: 0.35),
-                                ),
-                              ),
-                              child: Text(
-                                _error!,
-                                style: const TextStyle(
-                                  color: AppTheme.crimson,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          FilledButton.icon(
-                            key: const Key('activate_with_code_btn'),
-                            onPressed: _busy ? null : _activateWithCode,
-                            icon: _busy
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(Icons.lock_open_rounded),
-                            label: Text(
-                              s.isRo
-                                  ? 'Activează contul & Intră în tabără'
-                                  : 'Activate & Join Camp',
-                            ),
-                          ),
+                        ),
+                        if (_error != null) ...[
                           const SizedBox(height: 12),
-                          Text(
-                            s.isRo
-                                ? 'Nu ai codul încă? Un administrator te poate aproba manual din Setări → Instructori, iar aplicația se va debloca automat.'
-                                : 'No code yet? An admin can approve your account manually from Settings → Instructors, and this screen will unlock automatically.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppTheme.crimson.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppTheme.crimson.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Text(
+                              _error!,
+                              style: const TextStyle(
+                                color: AppTheme.crimson,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
-                      ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          key: const Key('activate_with_code_btn'),
+                          onPressed: _busy ? null : _activateWithCode,
+                          icon: _busy
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppTheme.onAccentPrimary(context),
+                                  ),
+                                )
+                              : const Icon(Icons.lock_open_rounded),
+                          label: Text(
+                            s.isRo
+                                ? 'Activează contul & Intră în tabără'
+                                : 'Activate & Join Camp',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          s.isRo
+                              ? 'Nu ai codul încă? Un administrator te poate aproba manual din Setări → Instructori, iar aplicația se va debloca automat.'
+                              : 'No code yet? An admin can approve your account manually from Settings → Instructors, and this screen will unlock automatically.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppTheme.mutedText(context),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 14),

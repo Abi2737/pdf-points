@@ -153,28 +153,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       showSelectedIcon: false,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Center(
                     child: Container(
-                      width: 72,
-                      height: 72,
+                      width: 68,
+                      height: 68,
                       decoration: BoxDecoration(
-                        color: AppTheme.sprucePrimary,
-                        borderRadius: BorderRadius.circular(20),
+                        gradient: isDark
+                            ? AppTheme.darkHeaderGradient
+                            : AppTheme.headerGradient,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: AppTheme.cardShadows(context),
                       ),
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(11),
                       child: Image.asset(
                         'assets/images/logo.png',
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.downhill_skiing_rounded,
                           color: Colors.white,
-                          size: 40,
+                          size: 36,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Text(
                     s.appTitle,
                     textAlign: TextAlign.center,
@@ -188,188 +191,202 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     s.subtitleLogin,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: AppTheme.mutedText(context),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_isRegister) ...[
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _firstNameCtrl,
-                                      textInputAction: TextInputAction.next,
-                                      decoration:
-                                          InputDecoration(labelText: s.firstName),
-                                      validator: (v) =>
-                                          (v == null || v.trim().isEmpty) ? '*' : null,
-                                    ),
+                  const SizedBox(height: 18),
+                  Container(
+                    decoration: AppTheme.cardDecoration(context),
+                    padding: const EdgeInsets.all(18),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_isRegister) ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _firstNameCtrl,
+                                    textInputAction: TextInputAction.next,
+                                    decoration:
+                                        InputDecoration(labelText: s.firstName),
+                                    validator: (v) =>
+                                        (v == null || v.trim().isEmpty)
+                                            ? '*'
+                                            : null,
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: TextFormField(
-                                      controller: _lastNameCtrl,
-                                      textInputAction: TextInputAction.next,
-                                      decoration:
-                                          InputDecoration(labelText: s.lastName),
-                                      validator: (v) =>
-                                          (v == null || v.trim().isEmpty) ? '*' : null,
-                                    ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _lastNameCtrl,
+                                    textInputAction: TextInputAction.next,
+                                    decoration:
+                                        InputDecoration(labelText: s.lastName),
+                                    validator: (v) =>
+                                        (v == null || v.trim().isEmpty)
+                                            ? '*'
+                                            : null,
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            TextFormField(
-                              controller: _emailCtrl,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                              decoration: InputDecoration(
-                                labelText: s.email,
-                                prefixIcon: const Icon(Icons.email_outlined),
-                              ),
-                              validator: (v) =>
-                                  (v == null || !v.contains('@')) ? '@' : null,
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _passwordCtrl,
-                              obscureText: true,
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _submit(),
-                              decoration: InputDecoration(
-                                labelText: s.password,
-                                prefixIcon: const Icon(Icons.lock_outline),
-                              ),
-                              validator: (v) =>
-                                  (v == null || v.length < 6) ? '≥ 6' : null,
+                          ],
+                          TextFormField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: s.email,
+                              prefixIcon: const Icon(Icons.email_outlined),
                             ),
-                            if (_error != null) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.crimson.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: AppTheme.crimson.withValues(alpha: 0.35),
-                                  ),
-                                ),
-                                child: Text(
-                                  _error!,
-                                  style: const TextStyle(
-                                    color: AppTheme.crimson,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              key: const Key('email_sign_in_btn'),
-                              onPressed: anyBusy ? null : _submit,
-                              child: _busy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(_isRegister ? s.register : s.signIn),
+                            validator: (v) =>
+                                (v == null || !v.contains('@')) ? '@' : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _passwordCtrl,
+                            obscureText: true,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _submit(),
+                            decoration: InputDecoration(
+                              labelText: s.password,
+                              prefixIcon: const Icon(Icons.lock_outline),
                             ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Row(
-                                children: [
-                                  const Expanded(child: Divider()),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    child: Text(
-                                      s.orDivider,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  const Expanded(child: Divider()),
-                                ],
-                              ),
-                            ),
-                            // Sign in with Google button directly below Sign In
-                            OutlinedButton(
-                              key: const Key('google_sign_in_btn'),
-                              onPressed: anyBusy ? null : _signInWithGoogle,
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor:
-                                    isDark ? const Color(0xFF1E2D31) : Colors.white,
-                                foregroundColor:
-                                    isDark ? Colors.white : AppTheme.inkDark,
-                                side: BorderSide(
-                                  color: isDark
-                                      ? const Color(0xFF395157)
-                                      : const Color(0xFFC8D5DC),
-                                ),
-                                minimumSize: const Size(double.infinity, 50),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                            validator: (v) =>
+                                (v == null || v.length < 6) ? '≥ 6' : null,
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.crimson.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color:
+                                      AppTheme.crimson.withValues(alpha: 0.35),
                                 ),
                               ),
-                              child: _googleBusy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                      ),
-                                    )
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const _GoogleGIcon(size: 20),
-                                        const SizedBox(width: 10),
-                                        Flexible(
-                                          child: Text(
-                                            s.continueWithGoogle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                            const SizedBox(height: 8),
-                            TextButton(
-                              onPressed: anyBusy
-                                  ? null
-                                  : () => setState(() {
-                                        _isRegister = !_isRegister;
-                                        _error = null;
-                                      }),
                               child: Text(
-                                _isRegister
-                                    ? s.switchToLogin
-                                    : s.switchToRegister,
+                                _error!,
+                                style: const TextStyle(
+                                  color: AppTheme.crimson,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
-                        ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            key: const Key('email_sign_in_btn'),
+                            onPressed: anyBusy ? null : _submit,
+                            child: _busy
+                                ? SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: AppTheme.onAccentPrimary(context),
+                                    ),
+                                  )
+                                : Text(_isRegister ? s.register : s.signIn),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Divider(
+                                    color: AppTheme.subtleBorder(context),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12),
+                                  child: Text(
+                                    s.orDivider,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: AppTheme.mutedText(context),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Divider(
+                                    color: AppTheme.subtleBorder(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Sign in with Google button directly below Sign In
+                          OutlinedButton(
+                            key: const Key('google_sign_in_btn'),
+                            onPressed: anyBusy ? null : _signInWithGoogle,
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: isDark
+                                  ? AppTheme.darkCanvas
+                                  : AppTheme.snowCanvas,
+                              foregroundColor:
+                                  isDark ? Colors.white : AppTheme.inkDark,
+                              side: BorderSide(
+                                color: AppTheme.subtleBorder(context),
+                              ),
+                              minimumSize: const Size(double.infinity, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusControl,
+                                ),
+                              ),
+                            ),
+                            child: _googleBusy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const _GoogleGIcon(size: 19),
+                                      const SizedBox(width: 10),
+                                      Flexible(
+                                        child: Text(
+                                          s.continueWithGoogle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: anyBusy
+                                ? null
+                                : () => setState(() {
+                                      _isRegister = !_isRegister;
+                                      _error = null;
+                                    }),
+                            child: Text(
+                              _isRegister
+                                  ? s.switchToLogin
+                                  : s.switchToRegister,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

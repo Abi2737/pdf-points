@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -137,77 +139,108 @@ class _GroupTabRoot extends ConsumerWidget {
     final nextCamp = nonPast.isNotEmpty ? nonPast.first : null;
     final theme = Theme.of(context);
 
+    final primary = AppTheme.accentPrimary(context);
+
     return Scaffold(
-      appBar: AppBar(
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-        ),
-        title: Text(s.tabGroup),
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 68,
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: AppTheme.sprucePrimary.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.groups_rounded,
-                    size: 34,
-                    color: AppTheme.sprucePrimary,
-                  ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                s.tabGroup,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  s.isRo
-                      ? 'Nicio tabără activă selectată'
-                      : 'No active camp selected',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    24,
+                    12,
+                    24,
+                    AppTheme.floatingDockClearance + 16,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  s.isRo
-                      ? 'Când o tabără este în desfășurare, aplicația se va deschide automat aici. Între timp poți alege o tabără din lista Tabere.'
-                      : 'When a camp is live, the app opens right here automatically. Meanwhile, pick any camp from the Camps tab.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 18),
-                if (nextCamp != null) ...[
-                  FilledButton.icon(
-                    onPressed: () => selectActiveCamp(ref, nextCamp),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(
-                      s.isRo
-                          ? 'Deschide: ${nextCamp.name}'
-                          : 'Open: ${nextCamp.name}',
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: AppTheme.cardDecoration(context),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              color: primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.groups_rounded,
+                              size: 32,
+                              color: primary,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            s.isRo
+                                ? 'Nicio tabără activă selectată'
+                                : 'No active camp selected',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            s.isRo
+                                ? 'Când o tabără este în desfășurare, aplicația se va deschide automat aici. Între timp poți alege o tabără din lista Tabere.'
+                                : 'When a camp is live, the app opens right here automatically. Meanwhile, pick any camp from the Camps tab.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 18),
+                          if (nextCamp != null) ...[
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () => selectActiveCamp(ref, nextCamp),
+                                icon: const Icon(Icons.play_arrow_rounded),
+                                label: Text(
+                                  s.isRo
+                                      ? 'Deschide: ${nextCamp.name}'
+                                      : 'Open: ${nextCamp.name}',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => context.go('/camps'),
+                              icon: const Icon(Icons.terrain_rounded),
+                              label: Text(
+                                s.isRo ? 'Vezi toate taberele' : 'Browse Camps',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                ],
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/camps'),
-                  icon: const Icon(Icons.terrain_rounded),
-                  label: Text(
-                    s.isRo ? 'Vezi toate taberele' : 'Browse Camps',
-                  ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -284,55 +317,198 @@ class _InstructorShellScaffoldState
       });
     }
 
-    Widget mapIcon(IconData icon) {
+    Widget mapIcon(IconData icon, Color color) {
+      final iconWidget = Icon(icon, size: 21, color: color);
       if (hasCamp && openAlertsCount > 0) {
         return Badge(
+          backgroundColor: AppTheme.crimson,
           label: Text('$openAlertsCount'),
-          child: Icon(icon),
+          child: iconWidget,
         );
       }
       if (tracking.isRecordingGpx) {
         return Badge(
-          backgroundColor: const Color(0xFFC23B22),
-          smallSize: 9,
-          child: Icon(icon),
+          backgroundColor: AppTheme.crimson,
+          smallSize: 8,
+          child: iconWidget,
         );
       }
-      return Icon(icon);
+      return iconWidget;
     }
 
+    final items = [
+      _DockNavItem(
+        label: s.tabGroup,
+        iconBuilder: (active, color) => Icon(
+          active ? Icons.groups_rounded : Icons.groups_outlined,
+          size: 21,
+          color: color,
+        ),
+      ),
+      _DockNavItem(
+        label: s.isRo ? 'Tabere' : 'Camps',
+        iconBuilder: (active, color) => Icon(
+          active ? Icons.terrain_rounded : Icons.terrain_outlined,
+          size: 21,
+          color: color,
+        ),
+      ),
+      _DockNavItem(
+        label: s.isRo ? 'Hartă' : 'Map',
+        iconBuilder: (active, color) => mapIcon(
+          active ? Icons.map_rounded : Icons.map_outlined,
+          color,
+        ),
+      ),
+      _DockNavItem(
+        label: s.tabSettings,
+        iconBuilder: (active, color) => Icon(
+          active ? Icons.settings_rounded : Icons.settings_outlined,
+          size: 21,
+          color: color,
+        ),
+      ),
+    ];
+
     return Scaffold(
+      extendBody: true,
       body: widget.navigationShell,
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _FloatingGlassDock(
         selectedIndex: widget.navigationShell.currentIndex,
-        onDestinationSelected: (idx) {
+        items: items,
+        onSelected: (idx) {
           widget.navigationShell.goBranch(
             idx,
             initialLocation: idx == widget.navigationShell.currentIndex,
           );
         },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.groups_outlined),
-            selectedIcon: const Icon(Icons.groups),
-            label: s.tabGroup,
+      ),
+    );
+  }
+}
+
+class _DockNavItem {
+  final String label;
+  final Widget Function(bool active, Color color) iconBuilder;
+
+  const _DockNavItem({
+    required this.label,
+    required this.iconBuilder,
+  });
+}
+
+class _FloatingGlassDock extends StatelessWidget {
+  final int selectedIndex;
+  final List<_DockNavItem> items;
+  final ValueChanged<int> onSelected;
+
+  const _FloatingGlassDock({
+    required this.selectedIndex,
+    required this.items,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = AppTheme.accentPrimary(context);
+    final inactiveColor = isDark
+        ? const Color(0xFF7E9C9A)
+        : const Color(0xFF6B8280);
+    final dockBg = isDark
+        ? const Color(0xEB152323)
+        : const Color(0xEAFFFFFF);
+    final dockBorder = isDark
+        ? const Color(0x1EFFFFFF)
+        : const Color(0x1F194D49);
+    final activeFill = activeColor.withValues(alpha: isDark ? 0.16 : 0.11);
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              key: const Key('floating_nav_dock'),
+              height: AppTheme.floatingDockHeight,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppTheme.radiusDock),
+                boxShadow: [
+                  BoxShadow(
+                    color: isDark
+                        ? const Color(0x66000000)
+                        : const Color(0x220F2D2A),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.radiusDock),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: dockBg,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusDock),
+                      border: Border.all(color: dockBorder),
+                    ),
+                    child: Row(
+                      children: List.generate(items.length, (idx) {
+                        final item = items[idx];
+                        final active = idx == selectedIndex;
+                        final fg = active ? activeColor : inactiveColor;
+                        return Expanded(
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              key: Key('nav_tab_$idx'),
+                              onTap: () => onSelected(idx),
+                              borderRadius: BorderRadius.circular(11),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOutCubic,
+                                height: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: active ? activeFill : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    item.iconBuilder(active, fg),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        height: 1.1,
+                                        fontWeight: active
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: fg,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.terrain_outlined),
-            selectedIcon: const Icon(Icons.terrain),
-            label: s.isRo ? 'Tabere' : 'Camps',
-          ),
-          NavigationDestination(
-            icon: mapIcon(Icons.map_outlined),
-            selectedIcon: mapIcon(Icons.map),
-            label: s.isRo ? 'Hartă' : 'Map',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: s.tabSettings,
-          ),
-        ],
+        ),
       ),
     );
   }

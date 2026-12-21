@@ -783,21 +783,28 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final bundleAsync = ref.watch(campBundleByIdProvider(widget.campId));
     final theme = Theme.of(context);
 
+    final primary = AppTheme.accentPrimary(context);
+    final onPrimary = AppTheme.onAccentPrimary(context);
+    final muted = AppTheme.mutedText(context);
+    final border = AppTheme.subtleBorder(context);
+    final topPadding = MediaQuery.paddingOf(context).top;
+
     return bundleAsync.when(
-      loading: () => Scaffold(
-        appBar: AppBar(title: Text(s.isRo ? 'Detalii tabără' : 'Camp Details')),
-        body: const Center(child: CircularProgressIndicator()),
+      loading: () => const Scaffold(
+        body: SafeArea(child: Center(child: CircularProgressIndicator())),
       ),
       error: (err, _) => Scaffold(
-        appBar: AppBar(title: Text(s.isRo ? 'Detalii tabără' : 'Camp Details')),
-        body: Center(child: Text('$err')),
+        body: SafeArea(child: Center(child: Text('$err'))),
       ),
       data: (bundle) {
         if (bundle == null) {
           return Scaffold(
-            appBar: AppBar(title: Text(s.isRo ? 'Detalii tabără' : 'Camp Details')),
-            body: Center(
-              child: Text(s.isRo ? 'Tabăra nu a fost găsită.' : 'Camp not found.'),
+            body: SafeArea(
+              child: Center(
+                child: Text(
+                  s.isRo ? 'Tabăra nu a fost găsită.' : 'Camp not found.',
+                ),
+              ),
             ),
           );
         }
@@ -812,7 +819,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
         final timeState = CampLogic.classifyCampTime(camp);
         final isCurrentActive = activeCampId == camp.id;
-        final students = bundle.participants.where((p) => !p.isInstructor).toList();
+        final students =
+            bundle.participants.where((p) => !p.isInstructor).toList();
         final campInstructors =
             bundle.participants.where((p) => p.isInstructor).toList();
         final unassigned = students
@@ -823,517 +831,754 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
         final statusColor = _statusColor(camp, timeState);
 
         return Scaffold(
-          appBar: AppBar(
-            flexibleSpace: Container(
-              decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-            ),
-            title: Text(
-              camp.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            actions: [
-              if (canManage && user != null)
-                IconButton(
-                  key: const Key('edit_camp_btn'),
-                  tooltip: s.isRo ? 'Editează tabăra' : 'Edit camp',
-                  icon: const Icon(Icons.edit_rounded),
-                  onPressed: () => _openEditCampSheet(camp, user),
-                ),
-            ],
-          ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+            padding: const EdgeInsets.only(
+              bottom: AppTheme.floatingDockClearance + 28,
+            ),
             children: [
-              // 1. Hero Cover Card + Primary Action
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              // 1. Edge-to-Edge Hero Cover Header (No fixed AppBar!)
+              SizedBox(
+                height: 176 + topPadding,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    SizedBox(
-                      height: 136,
-                      child: Stack(
-                        fit: StackFit.expand,
+                    if (cover != null)
+                      Image.asset(
+                        cover,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          decoration: const BoxDecoration(
+                            gradient: AppTheme.headerGradient,
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        decoration: const BoxDecoration(
+                          gradient: AppTheme.headerGradient,
+                        ),
+                      ),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.35),
+                            Colors.black.withValues(alpha: 0.80),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Top floating Back + Status + Edit controls
+                    Positioned(
+                      top: topPadding + 10,
+                      left: 14,
+                      right: 14,
+                      child: Row(
                         children: [
-                          if (cover != null)
-                            Image.asset(
-                              cover,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) =>
-                                  Container(color: typeColor),
-                            )
-                          else
-                            Container(color: typeColor),
+                          Material(
+                            color: Colors.black.withValues(alpha: 0.36),
+                            borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () => Navigator.of(context).maybePop(),
+                              child: const SizedBox(
+                                width: 38,
+                                height: 38,
+                                child: Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
                           Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.black.withValues(alpha: 0.15),
-                                  Colors.black.withValues(alpha: 0.78),
-                                ],
+                              color: statusColor,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              _statusLabel(camp, timeState, s.isRo),
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
                               ),
                             ),
                           ),
-                          Positioned(
-                            top: 10,
-                            left: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: typeColor,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                _campTypeLabel(camp.campType, s.isRo),
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 10,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: statusColor,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                _statusLabel(camp, timeState, s.isRo),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: 14,
-                            right: 14,
-                            bottom: 12,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  camp.name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
+                          if (canManage && user != null) ...[
+                            const SizedBox(width: 8),
+                            Material(
+                              color: Colors.black.withValues(alpha: 0.36),
+                              borderRadius: BorderRadius.circular(10),
+                              child: InkWell(
+                                key: const Key('edit_camp_btn'),
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () => _openEditCampSheet(camp, user),
+                                child: Tooltip(
+                                  message:
+                                      s.isRo ? 'Editează tabăra' : 'Edit camp',
+                                  child: const SizedBox(
+                                    width: 38,
+                                    height: 38,
+                                    child: Icon(
+                                      Icons.edit_rounded,
+                                      color: Colors.white,
+                                      size: 19,
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  camp.skiDays.isEmpty
-                                      ? camp.campCode
-                                      : '${camp.skiDays.first} → ${camp.skiDays.last} · ${students.length} ${s.isRo ? 'elevi' : 'students'} · ${bundle.groups.length} ${s.isRo ? 'grupe' : 'groups'}',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: FilledButton.icon(
-                        key: const Key('open_camp_in_group_btn'),
-                        onPressed: () async {
-                          await selectActiveCamp(ref, camp);
-                          if (context.mounted) {
-                            context.go('/group');
-                          }
-                        },
-                        icon: Icon(
-                          isCurrentActive
-                              ? Icons.check_circle_rounded
-                              : Icons.groups_rounded,
-                        ),
-                        label: Text(
-                          isCurrentActive
-                              ? (s.isRo
-                                  ? 'Tabără activă ✓ · Mergi la Grupa Mea'
-                                  : 'Active camp ✓ · Go to My Group')
-                              : (s.isRo
-                                  ? 'Deschide în Grupa Mea'
-                                  : 'Open in My Group'),
-                        ),
+                    // Bottom title & type pill
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 14,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: typeColor.withValues(alpha: 0.90),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Text(
+                              _campTypeLabel(camp.campType, s.isRo),
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            camp.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            camp.skiDays.isEmpty
+                                ? camp.campCode
+                                : '${camp.skiDays.first} → ${camp.skiDays.last}',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
 
-              // 2. Camp Info, Pricing & Invite Code
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.isRo ? 'Informații & Program' : 'Info & Schedule',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.sprucePrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (camp.skiDays.isNotEmpty)
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: camp.skiDays
-                              .map(
-                                (d) => Chip(
-                                  visualDensity: VisualDensity.compact,
-                                  avatar: const Icon(
-                                    Icons.calendar_today_outlined,
-                                    size: 14,
-                                  ),
-                                  label: Text(
-                                    d,
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _MiniStatTile(
-                              label: s.isRo ? 'Preț/pct Adulți' : 'Adult RON/pt',
-                              value:
-                                  '${camp.pricing.fixedPointPriceAdult.toStringAsFixed(2)} RON',
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _MiniStatTile(
-                              label: s.isRo ? 'Preț/pct Copii' : 'Child RON/pt',
-                              value:
-                                  '${camp.pricing.fixedPointPriceChild.toStringAsFixed(2)} RON',
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (canManage && camp.joinCode.isNotEmpty) ...[
-                        const Divider(height: 20),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.key_rounded,
-                              size: 18,
-                              color: AppTheme.sprucePrimary,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${s.isRo ? 'Cod invitație' : 'Invite code'}: ${camp.joinCode}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                  if (_inviteExpiry != null)
-                                    Text(
-                                      '${s.isRo ? 'Expiră' : 'Expires'}: ${_fmtIso(_inviteExpiry!.toLocal())}',
-                                      style: theme.textTheme.bodySmall,
-                                    ),
-                                ],
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: camp.joinCode));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    behavior: SnackBarBehavior.floating,
-                                    content: Text(
-                                      s.isRo
-                                          ? 'Cod copiat: ${camp.joinCode}'
-                                          : 'Code copied: ${camp.joinCode}',
-                                    ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Icons.copy_rounded, size: 16),
-                              label: Text(s.isRo ? 'Copiază' : 'Copy'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // 3. Groups & Students
-              Text(
-                '${s.isRo ? 'Grupe' : 'Groups'} (${bundle.groups.length})',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.sprucePrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (bundle.groups.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Text(
-                      s.isRo
-                          ? 'Nu există grupe create încă în această tabără.'
-                          : 'No ski groups created in this camp yet.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                )
-              else
-                ...bundle.groups.map((grp) {
-                  final members =
-                      students.where((p) => p.currentGroupId == grp.id).toList();
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ExpansionTile(
-                      shape: const Border(),
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: AppPhotoView(
-                          photoUrl: grp.photoUrl,
-                          width: 42,
-                          height: 42,
-                          fallback: CircleAvatar(
-                            backgroundColor: AppTheme.sprucePrimary,
-                            foregroundColor: Colors.white,
-                            child: Text(
-                              grp.name.isNotEmpty ? grp.name[0].toUpperCase() : 'G',
-                              style: const TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        grp.name,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(
-                        '${grp.instructorName} · ${members.length} ${s.isRo ? 'elevi' : 'students'}',
-                      ),
-                      children: members.isEmpty
-                          ? [
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                                child: Text(
-                                  s.isRo
-                                      ? 'Niciun elev alocat încă.'
-                                      : 'No students assigned yet.',
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ),
-                            ]
-                          : members.map((st) {
-                              final hasPhone = (st.phone ?? '').trim().isNotEmpty;
-                              return ListTile(
-                                dense: true,
-                                leading: const Icon(Icons.person_outline, size: 20),
-                                title: Text(
-                                  st.fullName,
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                                subtitle: hasPhone
-                                    ? Text(st.phone!)
-                                    : Text(
-                                        s.isRo ? 'Fără telefon' : 'No phone',
-                                        style: TextStyle(
-                                          color: theme.colorScheme.outline,
-                                        ),
-                                      ),
-                                trailing: hasPhone
-                                    ? IconButton(
-                                        icon: const Icon(
-                                          Icons.call_rounded,
-                                          size: 18,
-                                          color: AppTheme.sprucePrimary,
-                                        ),
-                                        onPressed: () => _callPhone(st.phone!),
-                                      )
-                                    : null,
-                              );
-                            }).toList(),
-                    ),
-                  );
-                }),
-              if (unassigned.isNotEmpty)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ExpansionTile(
-                    shape: const Border(),
-                    leading: CircleAvatar(
-                      backgroundColor: AppTheme.amber.withValues(alpha: 0.18),
-                      foregroundColor: AppTheme.amber,
-                      child: const Icon(Icons.person_search_rounded, size: 20),
-                    ),
-                    title: Text(
-                      '${s.isRo ? 'Participanți nealocați' : 'Unassigned participants'} (${unassigned.length})',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    children: unassigned
-                        .map(
-                          (st) => ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.person_outline, size: 18),
-                            title: Text(st.fullName),
-                            subtitle: (st.phone ?? '').trim().isNotEmpty
-                                ? Text(st.phone!)
-                                : null,
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-
-              const SizedBox(height: 14),
-
-              // 4. Instructors & Camp Managers section
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    '${s.isRo ? 'Instructori' : 'Instructors'} (${campInstructors.length})',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.sprucePrimary,
-                    ),
-                  ),
-                  if (canManage && user != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 2. Compact 3-Column Bento Stats
                     Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        TextButton.icon(
-                          key: const Key('manage_camp_managers_btn'),
-                          onPressed: () => _openManageManagersSheet(camp, user),
-                          icon: const Icon(Icons.admin_panel_settings_outlined, size: 17),
-                          label: Text(
-                            s.isRo
-                                ? 'Responsabili (${camp.managerIds.length})'
-                                : 'Managers (${camp.managerIds.length})',
-                            style: const TextStyle(fontSize: 12.5),
+                        Expanded(
+                          child: _BentoCountTile(
+                            value: '${students.length}',
+                            label: s.isRo ? 'Elevi' : 'Students',
                           ),
                         ),
-                        TextButton.icon(
-                          key: const Key('manage_camp_instructors_btn'),
-                          onPressed: () => _openManageInstructorsSheet(camp, user),
-                          icon: const Icon(Icons.person_add_alt_1_rounded, size: 17),
-                          label: Text(
-                            s.isRo
-                                ? 'Înrolați (${camp.instructorIds.length})'
-                                : 'Enrolled (${camp.instructorIds.length})',
-                            style: const TextStyle(fontSize: 12.5),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _BentoCountTile(
+                            value: '${bundle.groups.length}',
+                            label: s.isRo ? 'Grupe' : 'Groups',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _BentoCountTile(
+                            value: '${bundle.cards.length}',
+                            label: s.isRo ? 'Cartele' : 'Cards',
                           ),
                         ),
                       ],
                     ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Card(
-                child: campInstructors.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(
-                          s.isRo
-                              ? '${camp.instructorIds.length} instructori înrolați în aplicație.'
-                              : '${camp.instructorIds.length} instructors enrolled in app.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      )
-                    : Column(
-                        children: List.generate(campInstructors.length, (idx) {
-                          final instr = campInstructors[idx];
-                          final hasPhone = (instr.phone ?? '').trim().isNotEmpty;
-                          final enrolled = instr.linkedUserId != null &&
-                              camp.instructorIds.contains(instr.linkedUserId);
-                          return Column(
-                            mainAxisSize: MainAxisSize.min,
+                    const SizedBox(height: 12),
+
+                    // Primary Action
+                    FilledButton.icon(
+                      key: const Key('open_camp_in_group_btn'),
+                      onPressed: () async {
+                        await selectActiveCamp(ref, camp);
+                        if (context.mounted) {
+                          context.go('/group');
+                        }
+                      },
+                      icon: Icon(
+                        isCurrentActive
+                            ? Icons.check_circle_rounded
+                            : Icons.groups_rounded,
+                      ),
+                      label: Text(
+                        isCurrentActive
+                            ? (s.isRo
+                                ? 'Tabără activă ✓ · Mergi la Grupa Mea'
+                                : 'Active camp ✓ · Go to My Group')
+                            : (s.isRo
+                                ? 'Deschide în Grupa Mea'
+                                : 'Open in My Group'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 3. Camp Info, Pricing & Invite Code
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: AppTheme.cardDecoration(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.isRo ? 'Informații & Program' : 'Info & Schedule',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: primary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (camp.skiDays.isNotEmpty)
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: camp.skiDays
+                                  .map(
+                                    (d) => Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.surfaceAltColor(context),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.calendar_today_outlined,
+                                            size: 12,
+                                            color: muted,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            d,
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          const SizedBox(height: 10),
+                          Row(
                             children: [
-                              if (idx > 0) const Divider(height: 1),
-                              ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor:
-                                      AppTheme.sprucePrimary.withValues(alpha: 0.14),
-                                  foregroundColor: AppTheme.sprucePrimary,
-                                  child: Text(
-                                    instr.firstName.isNotEmpty
-                                        ? instr.firstName[0].toUpperCase()
-                                        : 'I',
-                                    style: const TextStyle(fontWeight: FontWeight.w800),
-                                  ),
+                              Expanded(
+                                child: _MiniStatTile(
+                                  label: s.isRo
+                                      ? 'Preț/pct Adulți'
+                                      : 'Adult RON/pt',
+                                  value:
+                                      '${camp.pricing.fixedPointPriceAdult.toStringAsFixed(2)} RON',
                                 ),
-                                title: Text(
-                                  instr.fullName,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _MiniStatTile(
+                                  label: s.isRo
+                                      ? 'Preț/pct Copii'
+                                      : 'Child RON/pt',
+                                  value:
+                                      '${camp.pricing.fixedPointPriceChild.toStringAsFixed(2)} RON',
                                 ),
-                                subtitle: Text(
-                                  [
-                                    if (instr.currentGroupName != null &&
-                                        instr.currentGroupName!.isNotEmpty)
-                                      '${s.isRo ? 'Grupa' : 'Group'}: ${instr.currentGroupName}',
-                                    if (enrolled)
-                                      (s.isRo ? 'Înrolat în app' : 'App enrolled'),
-                                    if (hasPhone) instr.phone!,
-                                  ].join(' · '),
-                                ),
-                                trailing: hasPhone
-                                    ? IconButton(
-                                        icon: const Icon(
-                                          Icons.call_rounded,
-                                          color: AppTheme.sprucePrimary,
-                                        ),
-                                        onPressed: () => _callPhone(instr.phone!),
-                                      )
-                                    : null,
                               ),
                             ],
-                          );
-                        }),
+                          ),
+                          if (canManage && camp.joinCode.isNotEmpty) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Divider(height: 1, color: border),
+                            ),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.key_rounded,
+                                  size: 18,
+                                  color: primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${s.isRo ? 'Cod invitație' : 'Invite code'}: ${camp.joinCode}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      if (_inviteExpiry != null)
+                                        Text(
+                                          '${s.isRo ? 'Expiră' : 'Expires'}: ${_fmtIso(_inviteExpiry!.toLocal())}',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: muted,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 38),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    Clipboard.setData(
+                                      ClipboardData(text: camp.joinCode),
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        behavior: SnackBarBehavior.floating,
+                                        margin: const EdgeInsets.fromLTRB(
+                                          16,
+                                          0,
+                                          16,
+                                          AppTheme.floatingDockClearance + 12,
+                                        ),
+                                        content: Text(
+                                          s.isRo
+                                              ? 'Cod copiat: ${camp.joinCode}'
+                                              : 'Code copied: ${camp.joinCode}',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.copy_rounded, size: 15),
+                                  label: Text(s.isRo ? 'Copiază' : 'Copy'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
                       ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // 4. Groups & Students
+                    Text(
+                      '${s.isRo ? 'Grupe' : 'Groups'} (${bundle.groups.length})',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (bundle.groups.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: AppTheme.cardDecoration(context),
+                        child: Text(
+                          s.isRo
+                              ? 'Nu există grupe create încă în această tabără.'
+                              : 'No ski groups created in this camp yet.',
+                          style: TextStyle(fontSize: 13, color: muted),
+                        ),
+                      )
+                    else
+                      ...bundle.groups.map((grp) {
+                        final members = students
+                            .where((p) => p.currentGroupId == grp.id)
+                            .toList();
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Container(
+                            decoration: AppTheme.cardDecoration(context),
+                            clipBehavior: Clip.antiAlias,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: ExpansionTile(
+                                shape: const Border(),
+                                leading: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: AppPhotoView(
+                                    photoUrl: grp.photoUrl,
+                                    width: 40,
+                                    height: 40,
+                                    fallback: Container(
+                                      width: 40,
+                                      height: 40,
+                                      color: primary,
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        grp.name.isNotEmpty
+                                            ? grp.name[0].toUpperCase()
+                                            : 'G',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: onPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                title: Text(
+                                  grp.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${grp.instructorName} · ${members.length} ${s.isRo ? 'elevi' : 'students'}',
+                                  style: TextStyle(fontSize: 12, color: muted),
+                                ),
+                                children: members.isEmpty
+                                    ? [
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                              16, 0, 16, 14),
+                                          child: Text(
+                                            s.isRo
+                                                ? 'Niciun elev alocat încă.'
+                                                : 'No students assigned yet.',
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                        ),
+                                      ]
+                                    : members.map((st) {
+                                        final hasPhone =
+                                            (st.phone ?? '').trim().isNotEmpty;
+                                        return ListTile(
+                                          dense: true,
+                                          leading: const Icon(
+                                            Icons.person_outline,
+                                            size: 20,
+                                          ),
+                                          title: Text(
+                                            st.fullName,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          subtitle: hasPhone
+                                              ? Text(st.phone!)
+                                              : Text(
+                                                  s.isRo
+                                                      ? 'Fără telefon'
+                                                      : 'No phone',
+                                                  style:
+                                                      TextStyle(color: muted),
+                                                ),
+                                          trailing: hasPhone
+                                              ? IconButton(
+                                                  icon: Icon(
+                                                    Icons.call_rounded,
+                                                    size: 18,
+                                                    color: primary,
+                                                  ),
+                                                  onPressed: () =>
+                                                      _callPhone(st.phone!),
+                                                )
+                                              : null,
+                                        );
+                                      }).toList(),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    if (unassigned.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Container(
+                          decoration: AppTheme.cardDecoration(context),
+                          clipBehavior: Clip.antiAlias,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: ExpansionTile(
+                              shape: const Border(),
+                              leading: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.amber.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.person_search_rounded,
+                                  size: 20,
+                                  color: AppTheme.amber,
+                                ),
+                              ),
+                              title: Text(
+                                '${s.isRo ? 'Participanți nealocați' : 'Unassigned participants'} (${unassigned.length})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              children: unassigned
+                                  .map(
+                                    (st) => ListTile(
+                                      dense: true,
+                                      leading: const Icon(
+                                        Icons.person_outline,
+                                        size: 18,
+                                      ),
+                                      title: Text(st.fullName),
+                                      subtitle:
+                                          (st.phone ?? '').trim().isNotEmpty
+                                              ? Text(st.phone!)
+                                              : null,
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    const SizedBox(height: 14),
+
+                    // 5. Instructors & Camp Managers section
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          '${s.isRo ? 'Instructori' : 'Instructors'} (${campInstructors.length})',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: primary,
+                          ),
+                        ),
+                        if (canManage && user != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TextButton.icon(
+                                key: const Key('manage_camp_managers_btn'),
+                                onPressed: () =>
+                                    _openManageManagersSheet(camp, user),
+                                icon: const Icon(
+                                  Icons.admin_panel_settings_outlined,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  s.isRo
+                                      ? 'Responsabili (${camp.managerIds.length})'
+                                      : 'Managers (${camp.managerIds.length})',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                              TextButton.icon(
+                                key: const Key('manage_camp_instructors_btn'),
+                                onPressed: () =>
+                                    _openManageInstructorsSheet(camp, user),
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  s.isRo
+                                      ? 'Înrolați (${camp.instructorIds.length})'
+                                      : 'Enrolled (${camp.instructorIds.length})',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      decoration: AppTheme.cardDecoration(context),
+                      clipBehavior: Clip.antiAlias,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: campInstructors.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Text(
+                                  s.isRo
+                                      ? '${camp.instructorIds.length} instructori înrolați în aplicație.'
+                                      : '${camp.instructorIds.length} instructors enrolled in app.',
+                                  style: TextStyle(fontSize: 13, color: muted),
+                                ),
+                              )
+                            : Column(
+                                children: List.generate(campInstructors.length,
+                                    (idx) {
+                                  final instr = campInstructors[idx];
+                                  final hasPhone =
+                                      (instr.phone ?? '').trim().isNotEmpty;
+                                  final enrolled = instr.linkedUserId != null &&
+                                      camp.instructorIds
+                                          .contains(instr.linkedUserId);
+                                  return Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (idx > 0)
+                                        Divider(height: 1, color: border),
+                                      ListTile(
+                                        leading: Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                primary.withValues(alpha: 0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            instr.firstName.isNotEmpty
+                                                ? instr.firstName[0]
+                                                    .toUpperCase()
+                                                : 'I',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              color: primary,
+                                            ),
+                                          ),
+                                        ),
+                                        title: Text(
+                                          instr.fullName,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14.5,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          [
+                                            if (instr.currentGroupName !=
+                                                    null &&
+                                                instr.currentGroupName!
+                                                    .isNotEmpty)
+                                              '${s.isRo ? 'Grupa' : 'Group'}: ${instr.currentGroupName}',
+                                            if (enrolled)
+                                              (s.isRo
+                                                  ? 'Înrolat în app'
+                                                  : 'App enrolled'),
+                                            if (hasPhone) instr.phone!,
+                                          ].join(' · '),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: muted,
+                                          ),
+                                        ),
+                                        trailing: hasPhone
+                                            ? IconButton(
+                                                icon: Icon(
+                                                  Icons.call_rounded,
+                                                  color: primary,
+                                                ),
+                                                onPressed: () =>
+                                                    _callPhone(instr.phone!),
+                                              )
+                                            : null,
+                                      ),
+                                    ],
+                                  );
+                                }),
+                              ),
+                      ),
+                    ),
+                    if (_allUsersCache != null && canManage)
+                      const SizedBox(height: 4),
+                  ],
+                ),
               ),
-              if (_allUsersCache != null && canManage) const SizedBox(height: 4),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _BentoCountTile extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _BentoCountTile({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
+    final muted = AppTheme.mutedText(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: AppTheme.cardDecoration(context),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: primary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: muted,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1346,10 +1591,13 @@ class _MiniStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
+    final muted = AppTheme.mutedText(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+        color: primary.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -1357,15 +1605,20 @@ class _MiniStatTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: muted,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: AppTheme.sprucePrimary,
+              color: primary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

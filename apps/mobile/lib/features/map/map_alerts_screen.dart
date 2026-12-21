@@ -1982,9 +1982,9 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
 
           // 4. Compact floating bottom control dock (Rec GPX | Pin 3m | Compact Alert button)
           Positioned(
-            left: 12,
-            right: 12,
-            bottom: 12,
+            left: 14,
+            right: 14,
+            bottom: AppTheme.floatingDockClearance + 2,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
@@ -1992,13 +1992,13 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                   decoration: BoxDecoration(
                     color: surfaceCardColor,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
                     border: Border.all(color: borderColor),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x26000000),
-                        blurRadius: 12,
-                        offset: Offset(0, 4),
+                        blurRadius: 16,
+                        offset: Offset(0, 6),
                       ),
                     ],
                   ),

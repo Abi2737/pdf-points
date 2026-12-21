@@ -394,257 +394,366 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final user = ref.watch(currentUserProvider).valueOrNull;
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
 
+    final theme = Theme.of(context);
+    final primary = AppTheme.accentPrimary(context);
+    final onPrimary = AppTheme.onAccentPrimary(context);
+    final muted = AppTheme.mutedText(context);
+    final border = AppTheme.subtleBorder(context);
+
     return Scaffold(
-      appBar: AppBar(title: Text(s.tabSettings)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (user != null)
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                leading: GestureDetector(
-                  onTap: _uploadingAvatar ? null : _pickProfilePhoto,
-                  child: Stack(
-                    children: [
-                      ClipOval(
-                        child: AppPhotoView(
-                          photoUrl: user.photoUrl,
-                          width: 52,
-                          height: 52,
-                          fallback: CircleAvatar(
-                            radius: 26,
-                            backgroundColor: AppTheme.sprucePrimary,
-                            foregroundColor: Colors.white,
-                            child: Text(
-                              user.firstName.isNotEmpty
-                                  ? user.firstName[0].toUpperCase()
-                                  : 'I',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 18,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            14,
+            10,
+            14,
+            AppTheme.floatingDockClearance + 24,
+          ),
+          children: [
+            // Clean Inline Header (No fixed AppBar!)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
+              child: Text(
+                s.tabSettings,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                ),
+              ),
+            ),
+
+            if (user != null)
+              Container(
+                decoration: AppTheme.cardDecoration(context),
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    leading: GestureDetector(
+                      onTap: _uploadingAvatar ? null : _pickProfilePhoto,
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: AppPhotoView(
+                              photoUrl: user.photoUrl,
+                              width: 50,
+                              height: 50,
+                              fallback: Container(
+                                width: 50,
+                                height: 50,
+                                decoration: const BoxDecoration(
+                                  gradient: AppTheme.headerGradient,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  user.firstName.isNotEmpty
+                                      ? user.firstName[0].toUpperCase()
+                                      : 'I',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 18,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(
-                            color: AppTheme.sprucePrimary,
-                            shape: BoxShape.circle,
+                          Positioned(
+                            right: -1,
+                            bottom: -1,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: primary,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: _uploadingAvatar
+                                  ? SizedBox(
+                                      width: 11,
+                                      height: 11,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: onPrimary,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.camera_alt_rounded,
+                                      size: 11,
+                                      color: onPrimary,
+                                    ),
+                            ),
                           ),
-                          child: _uploadingAvatar
-                              ? const SizedBox(
-                                  width: 12,
-                                  height: 12,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.camera_alt_rounded,
-                                  size: 12,
-                                  color: Colors.white,
-                                ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
+                    title: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            user.fullName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                        if (user.isAdmin || user.isCampManager) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: primary.withValues(alpha: 0.13),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              _roleBadgeLabel(user.role, s.isRo),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.email,
+                          style: TextStyle(fontSize: 12.5, color: muted),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          s.changeProfilePhoto,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    onTap: _uploadingAvatar ? null : _pickProfilePhoto,
                   ),
                 ),
-                title: Row(
+              ),
+            const SizedBox(height: 12),
+
+            Container(
+              decoration: AppTheme.cardDecoration(context),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
                   children: [
-                    Flexible(
-                      child: Text(
-                        user.fullName,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    if (user.isAdmin || user.isCampManager) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppTheme.sprucePrimary.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          _roleBadgeLabel(user.role, s.isRo),
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.sprucePrimary,
-                          ),
+                    ListTile(
+                      leading: Icon(Icons.language_rounded, color: primary),
+                      title: Text(
+                        s.language,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
                         ),
                       ),
-                    ],
-                  ],
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(user.email),
-                    const SizedBox(height: 2),
-                    Text(
-                      s.changeProfilePhoto,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.sprucePrimary,
+                      trailing: SegmentedButton<AppLang>(
+                        segments: const [
+                          ButtonSegment(value: AppLang.ro, label: Text('RO')),
+                          ButtonSegment(value: AppLang.en, label: Text('EN')),
+                        ],
+                        selected: {lang},
+                        onSelectionChanged: (set) {
+                          ref.read(appLangProvider.notifier).setLang(set.first);
+                        },
+                        showSelectedIcon: false,
                       ),
+                    ),
+                    Divider(height: 1, color: border),
+                    SwitchListTile(
+                      secondary: Icon(Icons.dark_mode_outlined, color: primary),
+                      title: Text(
+                        s.darkMode,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      subtitle: Text(
+                        s.darkModeSub,
+                        style: TextStyle(fontSize: 12, color: muted),
+                      ),
+                      value: themeMode == ThemeMode.dark,
+                      onChanged: (val) {
+                        ref.read(themeModeProvider.notifier).setDark(val);
+                      },
                     ),
                   ],
                 ),
-                onTap: _uploadingAvatar ? null : _pickProfilePhoto,
               ),
             ),
-          const SizedBox(height: 14),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.language_rounded),
-                  title: Text(s.language),
-                  trailing: SegmentedButton<AppLang>(
-                    segments: const [
-                      ButtonSegment(value: AppLang.ro, label: Text('RO')),
-                      ButtonSegment(value: AppLang.en, label: Text('EN')),
-                    ],
-                    selected: {lang},
-                    onSelectionChanged: (set) {
-                      ref.read(appLangProvider.notifier).setLang(set.first);
-                    },
-                    showSelectedIcon: false,
-                  ),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: Text(s.darkMode),
-                  subtitle: Text(s.darkModeSub),
-                  value: themeMode == ThemeMode.dark,
-                  onChanged: (val) {
-                    ref.read(themeModeProvider.notifier).setDark(val);
-                  },
-                ),
-              ],
-            ),
-          ),
-          if (user != null && user.canApproveInstructors) ...[
-            const SizedBox(height: 14),
-            Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                    child: Text(
-                      user.isAdmin
-                          ? (s.isRo ? 'Administrare Firebase (v2)' : 'Firebase Admin (v2)')
-                          : (s.isRo ? 'Responsabil de tabără (v2)' : 'Camp Manager (v2)'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.sprucePrimary,
+
+            if (user != null && user.canApproveInstructors) ...[
+              const SizedBox(height: 12),
+              Container(
+                decoration: AppTheme.cardDecoration(context),
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: Text(
+                          user.isAdmin
+                              ? (s.isRo
+                                  ? 'Administrare Firebase (v2)'
+                                  : 'Firebase Admin (v2)')
+                              : (s.isRo
+                                  ? 'Responsabil de tabără (v2)'
+                                  : 'Camp Manager (v2)'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: primary,
+                          ),
+                        ),
                       ),
-                    ),
+                      ListTile(
+                        key: const Key('admin_import_excel_btn'),
+                        enabled: !_adminBusy,
+                        leading: Icon(
+                          Icons.table_view_rounded,
+                          color: primary,
+                        ),
+                        title: Text(
+                          s.isRo
+                              ? 'Importă tabere din Excel (.xlsx)'
+                              : 'Import camps from Excel (.xlsx)',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        subtitle: Text(
+                          s.isRo
+                              ? 'Încarcă unul sau mai multe fișiere .xlsx pe 2027 direct în Firestore'
+                              : 'Upload one or more .xlsx files for 2027 directly to Firestore',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        trailing: Icon(Icons.chevron_right_rounded, color: muted),
+                        onTap: () => showImportExcelCampsDialog(
+                          context,
+                          ref,
+                          creator: user,
+                        ),
+                      ),
+                      Divider(height: 1, color: border),
+                      ListTile(
+                        key: const Key('admin_manage_users_btn'),
+                        enabled: !_adminBusy,
+                        leading: Icon(
+                          Icons.manage_accounts_rounded,
+                          color: primary,
+                        ),
+                        title: Text(
+                          user.isAdmin
+                              ? (s.isRo
+                                  ? 'Instructori, Roluri & Aprobări'
+                                  : 'Instructors, Roles & Approvals')
+                              : (s.isRo
+                                  ? 'Aprobări instructori noi'
+                                  : 'Approve New Instructors'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        subtitle: Text(
+                          user.isAdmin
+                              ? (s.isRo
+                                  ? 'Aprobă conturi, setează Responsabili de tabără sau dezactivează'
+                                  : 'Approve accounts, assign Camp Managers, or revoke access')
+                              : (s.isRo
+                                  ? 'Aprobă conturile noi în așteptare'
+                                  : 'Approve pending instructor accounts'),
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        trailing: _adminBusy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Icon(Icons.chevron_right_rounded, color: muted),
+                        onTap: () => _openManageUsersSheet(user),
+                      ),
+                    ],
                   ),
-                  ListTile(
-                    key: const Key('admin_import_excel_btn'),
-                    enabled: !_adminBusy,
-                    leading: const Icon(
-                      Icons.table_view_rounded,
-                      color: AppTheme.sprucePrimary,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+
+            Container(
+              decoration: AppTheme.cardDecoration(context),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: [
+                    if (bundle != null) ...[
+                      ListTile(
+                        leading: Icon(Icons.terrain_outlined, color: primary),
+                        title: Text(
+                          s.changeCamp,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        subtitle: Text(
+                          bundle.camp.name,
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        trailing: Icon(Icons.chevron_right_rounded, color: muted),
+                        onTap: () => context.go('/camps'),
+                      ),
+                      Divider(height: 1, color: border),
+                    ],
+                    ListTile(
+                      leading: const Icon(
+                        Icons.logout_rounded,
+                        color: AppTheme.crimson,
+                      ),
+                      title: Text(
+                        s.logout,
+                        style: const TextStyle(
+                          color: AppTheme.crimson,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      onTap: () => signOutAll(ref),
                     ),
-                    title: Text(
-                      s.isRo
-                          ? 'Importă tabere din Excel (.xlsx)'
-                          : 'Import camps from Excel (.xlsx)',
-                    ),
-                    subtitle: Text(
-                      s.isRo
-                          ? 'Încarcă unul sau mai multe fișiere .xlsx pe 2027 direct în Firestore'
-                          : 'Upload one or more .xlsx files for 2027 directly to Firestore',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () =>
-                        showImportExcelCampsDialog(context, ref, creator: user),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    key: const Key('admin_manage_users_btn'),
-                    enabled: !_adminBusy,
-                    leading: const Icon(
-                      Icons.manage_accounts_rounded,
-                      color: AppTheme.sprucePrimary,
-                    ),
-                    title: Text(
-                      user.isAdmin
-                          ? (s.isRo
-                              ? 'Instructori, Roluri & Aprobări'
-                              : 'Instructors, Roles & Approvals')
-                          : (s.isRo
-                              ? 'Aprobări instructori noi'
-                              : 'Approve New Instructors'),
-                    ),
-                    subtitle: Text(
-                      user.isAdmin
-                          ? (s.isRo
-                              ? 'Aprobă conturi, setează Responsabili de tabără sau dezactivează'
-                              : 'Approve accounts, assign Camp Managers, or revoke access')
-                          : (s.isRo
-                              ? 'Aprobă conturile noi în așteptare'
-                              : 'Approve pending instructor accounts'),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: _adminBusy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _openManageUsersSheet(user),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          Card(
-            child: Column(
-              children: [
-                if (bundle != null) ...[
-                  ListTile(
-                    leading: const Icon(Icons.terrain_outlined),
-                    title: Text(s.changeCamp),
-                    subtitle: Text(bundle.camp.name),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.go('/camps'),
-                  ),
-                  const Divider(height: 1),
-                ],
-                ListTile(
-                  leading: const Icon(Icons.logout_rounded, color: AppTheme.crimson),
-                  title: Text(
-                    s.logout,
-                    style: const TextStyle(
-                      color: AppTheme.crimson,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onTap: () => signOutAll(ref),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
