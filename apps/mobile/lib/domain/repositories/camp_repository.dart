@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../logic/excel_camp_parser.dart';
 import '../models/camp_models.dart';
 import '../models/lift_models.dart';
 import '../models/tracking_models.dart';
@@ -73,6 +74,9 @@ abstract class CampDataRepository {
   bool get isDemoMode;
 
   Stream<List<Camp>> watchEnrolledCamps(String userUid);
+
+  /// Validates an expiring `campInvites/{code}`, activates a pending instructor account,
+  /// and enrolls [user] in the target camp. Throws a user-friendly FormatException if invalid/expired.
   Future<Camp?> joinCampByCode({required String joinCode, required AppUser user});
 
   Stream<CampBundle?> watchCampBundle(String campId);
@@ -93,8 +97,8 @@ abstract class CampDataRepository {
     required Uint8List photoBytes,
   });
 
-  /// Moves a participant into [groupId] / [groupName]. If the participant belonged
-  /// to another instructor's group, records a [GroupTransferNotice] for the previous instructor.
+  /// Moves a participant into [groupId] / [groupName], optionally saving a newly entered [phone].
+  /// If the participant belonged to another instructor's group, records a [GroupTransferNotice].
   Future<void> assignParticipantToGroup({
     required String campId,
     required String participantId,
@@ -102,6 +106,7 @@ abstract class CampDataRepository {
     required String groupName,
     required String actorUid,
     required String actorName,
+    String? phone,
   });
 
   /// Removes a participant from their current group (marks them Unassigned so another
@@ -186,26 +191,21 @@ abstract class CampDataRepository {
     required String gpxXmlContent,
   });
 
-  /// Admin-only tool: strips legacy v1 fields from `users`, removes `todays-pending-lifts-update`
-  /// & legacy v1 camps, and seeds the global `lift-points` collection with Poiana Brașov defaults.
-  Future<AdminCleanupSummary> cleanupLegacyV1Data({required AppUser adminUser});
+  /// Admin-only: imports a parsed `.xlsx` camp directly into private Firestore + creates its expiring `campInvites/{code}`.
+  Future<Camp> importExcelCamp({
+    required ParsedExcelCamp parsed,
+    required AppUser adminUser,
+  });
 
-  /// Admin-only tool: creates a ready-to-test v2 Poiana Brașov camp in Firestore enrolled for [adminUser].
-  Future<Camp> seedV2TestCamp({required AppUser adminUser});
+  /// Admin-only: lists all users (pending & active) for manual approval/deactivation.
+  Future<List<AppUser>> listAllUsers();
+
+  /// Admin-only: approves (`active: true`) or deactivates (`active: false`) an instructor account.
+  Future<void> setUserActiveStatus({
+    required String uid,
+    required bool active,
+  });
 
   Future<void> resetDemoData();
 }
 
-class AdminCleanupSummary {
-  final int usersCleaned;
-  final int legacyCampsDeleted;
-  final int pendingUpdatesDeleted;
-  final int liftPointsSeeded;
-
-  const AdminCleanupSummary({
-    required this.usersCleaned,
-    required this.legacyCampsDeleted,
-    required this.pendingUpdatesDeleted,
-    required this.liftPointsSeeded,
-  });
-}

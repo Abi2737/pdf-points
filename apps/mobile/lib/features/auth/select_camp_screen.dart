@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/poiana_constants.dart';
@@ -16,6 +17,7 @@ class SelectCampScreen extends ConsumerWidget {
 
     final ctrl = TextEditingController();
     String? error;
+    bool busy = false;
 
     await showDialog<void>(
       context: context,
@@ -44,24 +46,58 @@ class SelectCampScreen extends ConsumerWidget {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
+                  onPressed: busy ? null : () => Navigator.of(ctx).pop(),
                   child: Text(s.cancel),
                 ),
                 FilledButton(
-                  onPressed: () async {
-                    final camp = await ref
-                        .read(campRepositoryProvider)
-                        .joinCampByCode(joinCode: ctrl.text, user: user);
-                    if (camp == null) {
-                      setState(() => error = s.invalidCampCode);
-                      return;
-                    }
-                    if (ctx.mounted) Navigator.of(ctx).pop();
-                    ref.read(activeCampIdProvider.notifier).state = camp.id;
-                    ref.read(selectedSkiDayProvider.notifier).state =
-                        camp.skiDays.isNotEmpty ? camp.skiDays.first : null;
-                  },
-                  child: Text(s.join),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          setState(() {
+                            busy = true;
+                            error = null;
+                          });
+                          try {
+                            final camp = await ref
+                                .read(campRepositoryProvider)
+                                .joinCampByCode(joinCode: ctrl.text, user: user);
+                            if (camp == null) {
+                              setState(() {
+                                error = s.invalidCampCode;
+                                busy = false;
+                              });
+                              return;
+                            }
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            ref.read(activeCampIdProvider.notifier).state = camp.id;
+                            ref.read(selectedSkiDayProvider.notifier).state =
+                                camp.skiDays.isNotEmpty ? camp.skiDays.first : null;
+                          } on FormatException catch (e) {
+                            setState(() {
+                              error = e.message == 'EXPIRED_CODE'
+                                  ? (s.isRo
+                                      ? 'Acest cod de tabără a expirat.'
+                                      : 'This camp code has expired.')
+                                  : s.invalidCampCode;
+                              busy = false;
+                            });
+                          } catch (_) {
+                            setState(() {
+                              error = s.invalidCampCode;
+                              busy = false;
+                            });
+                          }
+                        },
+                  child: busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(s.join),
                 ),
               ],
             );
@@ -92,10 +128,10 @@ class SelectCampScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
-    final isDemo = ref.watch(isDemoModeProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final campsAsync = ref.watch(enrolledCampsProvider);
     final theme = Theme.of(context);
+    final isAdmin = user?.role == UserRole.admin;
 
     return Scaffold(
       appBar: AppBar(
@@ -118,30 +154,6 @@ class SelectCampScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          if (isDemo)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: AppTheme.sprucePrimary.withValues(alpha: 0.12),
-              child: Row(
-                children: [
-                  const Icon(Icons.offline_bolt, size: 18, color: AppTheme.sprucePrimary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      s.isRo
-                          ? '${s.demoBanner} · Instructor: ${user?.fullName ?? 'Alex'} · Coduri: pdfiarna, pdfcopii, pdftura'
-                          : '${s.demoBanner} · Instructor: ${user?.fullName ?? 'Alex'} · Codes: pdfiarna, pdfcopii, pdftura',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.sprucePrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           Expanded(
             child: campsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -165,6 +177,18 @@ class SelectCampScreen extends ConsumerWidget {
                             style: theme.textTheme.titleMedium,
                             textAlign: TextAlign.center,
                           ),
+                          if (isAdmin) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              s.isRo
+                                  ? 'Ca Admin, poți importa taberele din fișierele Excel (.xlsx) din tab-ul Setări → Admin Firebase.'
+                                  : 'As Admin, you can import camps from Excel (.xlsx) files under Settings → Firebase Admin.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           FilledButton.icon(
                             onPressed: () => _showJoinDialog(context, ref),
@@ -308,6 +332,57 @@ class SelectCampScreen extends ConsumerWidget {
                                       ),
                                     ),
                                   ),
+                                  if (isAdmin && camp.joinCode.isNotEmpty) ...[
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () {
+                                        Clipboard.setData(
+                                          ClipboardData(text: camp.joinCode),
+                                        );
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            behavior: SnackBarBehavior.floating,
+                                            content: Text(
+                                              s.isRo
+                                                  ? 'Cod copiat: ${camp.joinCode}'
+                                                  : 'Code copied: ${camp.joinCode}',
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.sprucePrimary
+                                              .withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.key_rounded,
+                                              size: 13,
+                                              color: AppTheme.sprucePrimary,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              camp.joinCode,
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppTheme.sprucePrimary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
                                   const Icon(Icons.chevron_right_rounded),
                                 ],
                               ),

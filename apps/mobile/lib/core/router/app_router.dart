@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../domain/models/camp_models.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/auth/pending_activation_screen.dart';
 import '../../features/auth/select_camp_screen.dart';
 import '../../features/group/group_screen.dart';
 import '../../features/map/map_alerts_screen.dart';
@@ -34,7 +36,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loc == '/login' ? null : '/login';
       }
 
-      if (loc == '/login' || loc == '/camps' || loc == '/group') {
+      final isPending = !isDemo &&
+          user != null &&
+          !user.active &&
+          user.role != UserRole.admin;
+      if (isPending) {
+        return loc == '/pending' ? null : '/pending';
+      }
+
+      if (loc == '/login' || loc == '/pending' || loc == '/camps' || loc == '/group') {
         return '/home';
       }
 
@@ -44,6 +54,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/pending',
+        builder: (context, state) => const PendingActivationScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

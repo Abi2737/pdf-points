@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/app.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
+import 'package:pdf_points/domain/models/camp_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 1x1 transparent PNG so FlutterMap renders cleanly in headless widget tests without HTTP calls.
@@ -28,7 +29,7 @@ class _FakeTileProvider extends TileProvider {
 
 void main() {
   testWidgets(
-    'WoltModalSheet Variant B wizard + inline point editing + Guest Search + transfer banner + delete confirmations',
+    'LoginScreen hides Demo Mode and places Continue with Google below Sign In',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(412, 915);
@@ -40,6 +41,74 @@ void main() {
           overrides: [
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Demo Mode button is completely removed
+      expect(find.byKey(const Key('enter_demo_mode_btn')), findsNothing);
+
+      // Google Sign-In button is strictly BELOW the Sign In button
+      final signInBtn = find.byKey(const Key('email_sign_in_btn'));
+      final googleBtn = find.byKey(const Key('google_sign_in_btn'));
+      expect(signInBtn, findsOneWidget);
+      expect(googleBtn, findsOneWidget);
+      expect(
+        tester.getTopLeft(googleBtn).dy,
+        greaterThan(tester.getTopLeft(signInBtn).dy),
+      );
+    },
+  );
+
+  testWidgets(
+    'Inactive self-registered users are routed to PendingActivationScreen camp code gate',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const pendingUser = AppUser(
+        uid: 'u-pending',
+        role: UserRole.instructor,
+        firstName: 'Test',
+        lastName: 'Instructor',
+        email: 'test@example.com',
+        active: false,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(pendingUser)),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('camp_invite_code_input')), findsOneWidget);
+      expect(find.byKey(const Key('activate_with_code_btn')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'WoltModalSheet Variant B wizard + inline point editing + Guest Search + transfer banner + delete confirmations + phone skip checkbox',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isDemoModeProvider.overrideWith((ref) => true),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
             forceSimulatedGpsProvider.overrideWithValue(true),
           ],
@@ -48,9 +117,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Enter Demo Mode -> Select Adult Ski camp
-      await tester.tap(find.byKey(const Key('enter_demo_mode_btn')));
-      await tester.pumpAndSettle();
+      // 1. Select Adult Ski camp
       await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
       await tester.pumpAndSettle();
 
@@ -167,7 +234,7 @@ void main() {
 
       expect(find.text('Elevii grupei (1)'), findsOneWidget);
 
-      // 7. Add a missing student from the Add Student modal (flagged addedByInstructor)
+      // 7. Add a missing student -> verify Save is disabled until phone OR skip checkbox is ticked!
       await tester.tap(find.byKey(const Key('open_add_student_btn')));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -175,9 +242,21 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('open_add_missing_student_btn')));
       await tester.pumpAndSettle();
-      await tester.enterText(
-          find.byKey(const Key('new_student_phone')), '0744999888');
+
+      // Initially Save is disabled because neither phone nor skip checkbox is set
+      final saveBtnDisabled = tester.widget<FilledButton>(
+        find.byKey(const Key('save_missing_student_btn')),
+      );
+      expect(saveBtnDisabled.onPressed, isNull);
+
+      // Ticking "Nu are telefon / completez mai târziu" enables Save
+      await tester.tap(find.byKey(const Key('new_student_skip_phone_cb')));
       await tester.pumpAndSettle();
+      final saveBtnEnabled = tester.widget<FilledButton>(
+        find.byKey(const Key('save_missing_student_btn')),
+      );
+      expect(saveBtnEnabled.onPressed, isNotNull);
+
       await tester.tap(find.byKey(const Key('save_missing_student_btn')));
       await tester.pumpAndSettle();
 
@@ -198,6 +277,7 @@ void main() {
         ProviderScope(
           overrides: [
             firebaseReadyProvider.overrideWithValue(false),
+            isDemoModeProvider.overrideWith((ref) => true),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
             forceSimulatedGpsProvider.overrideWithValue(true),
@@ -207,9 +287,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Enter Demo Mode -> Adult Ski camp
-      await tester.tap(find.byKey(const Key('enter_demo_mode_btn')));
-      await tester.pumpAndSettle();
+      // Select Adult Ski camp
       await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
       await tester.pumpAndSettle();
 
@@ -310,6 +388,7 @@ void main() {
         ProviderScope(
           overrides: [
             firebaseReadyProvider.overrideWithValue(false),
+            isDemoModeProvider.overrideWith((ref) => true),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
             forceSimulatedGpsProvider.overrideWithValue(true),
@@ -317,14 +396,6 @@ void main() {
           child: const PdfPointsApp(),
         ),
       );
-      await tester.pumpAndSettle();
-
-      // Verify Sign in with Google button is present on LoginScreen
-      expect(find.byKey(const Key('google_sign_in_btn')), findsOneWidget);
-      expect(find.text('Continuă cu Google'), findsOneWidget);
-
-      // Enter Demo Mode -> lands on Home (SelectCampScreen) with NO camp selected yet
-      await tester.tap(find.byKey(const Key('enter_demo_mode_btn')));
       await tester.pumpAndSettle();
 
       // Permanent 3-tab bottom navigation bar is visible right on Home!
@@ -337,6 +408,8 @@ void main() {
       await tester.tap(find.text('Setări'));
       await tester.pumpAndSettle();
       expect(find.text('Limbă / Language'), findsOneWidget);
+      // Confirm legacy v1 cleanup & Demo reset are completely gone
+      expect(find.byKey(const Key('admin_cleanup_v1_btn')), findsNothing);
 
       // Tap Map & GPX directly from Home (Solo Mode — no camp selected!)
       await tester.tap(find.text('Hartă & GPX'));

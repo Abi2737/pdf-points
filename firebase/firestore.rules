@@ -12,16 +12,23 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && (
-        userDoc().get('role', '') == 'admin' ||
-        userDoc().get('is_super', false) == true
-      ) && userDoc().get('active', true) != false;
+      return isSignedIn() &&
+        userDoc().get('role', '') == 'admin' &&
+        userDoc().get('active', false) == true;
     }
 
     function isInstructor() {
       return isSignedIn() &&
         userDoc().get('role', '') == 'instructor' &&
-        userDoc().get('active', true) != false;
+        userDoc().get('active', false) == true;
+    }
+
+    function validInvite(code) {
+      return code is string &&
+        code.size() > 0 &&
+        exists(/databases/$(database)/documents/campInvites/$(code)) &&
+        get(/databases/$(database)/documents/campInvites/$(code)).data.get('active', true) == true &&
+        get(/databases/$(database)/documents/campInvites/$(code)).data.expiresAt > request.time;
     }
 
     function campDoc(campId) {
@@ -37,16 +44,34 @@ service cloud.firestore {
         campDoc(campId).get('status', 'active') != 'archived';
     }
 
-    // Users collection
+    // Users collection:
+    // - Self-registered accounts start with role='instructor' and active=false (pending)
+    // - Account activates either via a valid non-expired campInvites/{code} OR manually by an Admin
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin() || isInstructor());
-      allow create: if isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'instructor';
+      allow create: if isSignedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.role == 'instructor' &&
+        request.resource.data.active == false;
       allow update: if isAdmin() || (
         isSignedIn() &&
         request.auth.uid == uid &&
-        request.resource.data.get('role', '') == resource.data.get('role', '')
+        request.resource.data.get('role', '') == resource.data.get('role', '') &&
+        (
+          request.resource.data.get('active', false) == resource.data.get('active', false) ||
+          (
+            request.resource.data.get('active', false) == true &&
+            validInvite(request.resource.data.get('lastJoinCode', ''))
+          )
+        )
       );
       allow delete: if isAdmin();
+    }
+
+    // Camp invite codes (doc ID = secret lowercase code; cannot be listed by non-admins)
+    match /campInvites/{code} {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if isAdmin();
     }
 
     // Private OAuth tokens (Strava etc.) & Email OTP challenges: NEVER readable/writable by clients
@@ -64,11 +89,6 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Legacy v1 collection — allow Admin to clean up remaining docs
-    match /todays-pending-lifts-update/{docId} {
-      allow read, delete: if isAdmin();
-    }
-
     // Reusable season catalogs
     match /seasons/{seasonId} {
       allow read: if isAdmin() || isInstructor();
@@ -77,13 +97,15 @@ service cloud.firestore {
 
     // Camps and all camp subcollections
     match /camps/{campId} {
-      // Camp metadata has no participant PII; instructors can read to join via joinCode
-      allow read: if isAdmin() || isInstructor();
+      // Strictly Admin or enrolled instructors — unenrolled users cannot enumerate camps
+      allow read: if isAdmin() || isEnrolledInstructor(campId);
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (
         isInstructor() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['instructorIds']) &&
-        request.auth.uid in request.resource.data.instructorIds
+        request.auth.uid in request.resource.data.instructorIds &&
+        validInvite(userDoc().get('lastJoinCode', '')) &&
+        get(/databases/$(database)/documents/campInvites/$(userDoc().get('lastJoinCode', ''))).data.campId == campId
       );
 
       // Participants: strictly admin + enrolled instructors.
@@ -178,17 +200,6 @@ service cloud.firestore {
         );
         allow update: if isAdmin() || isEnrolledInstructor(campId);
         allow delete: if isAdmin();
-      }
-
-      // Legacy v1 subcollections under camps — allow Admin cleanup
-      match /lifts/{docId} {
-        allow read, delete: if isAdmin();
-      }
-      match /skiGroups/{docId} {
-        allow read, delete: if isAdmin();
-      }
-      match /liftOverrides/{docId} {
-        allow read, delete: if isAdmin();
       }
 
       // GPX tracks

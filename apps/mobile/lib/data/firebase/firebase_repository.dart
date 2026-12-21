@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/models/tracking_models.dart';
@@ -145,6 +145,8 @@ class FirebaseAuthRepository implements AuthRepository {
       fbUser.displayName,
       fbUser.email,
     );
+    // New self-registered accounts start pending (`active: false`) until they enter a valid
+    // non-expired camp invite code or are manually approved by an Admin.
     final created = AppUser(
       uid: uid,
       role: UserRole.instructor,
@@ -152,6 +154,7 @@ class FirebaseAuthRepository implements AuthRepository {
       lastName: lastName,
       email: fbUser.email ?? '',
       photoUrl: fbUser.photoURL,
+      active: false,
     );
     await docRef.set(created.toJson(), SetOptions(merge: true));
     _cached = created;
@@ -175,6 +178,7 @@ class FirebaseAuthRepository implements AuthRepository {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: email.trim(),
+      active: false,
     );
     await _db.collection('users').doc(user.uid).set(user.toJson());
     _cached = user;
@@ -297,8 +301,9 @@ extension _UserDocStream on Stream<User?> {
             lastName: lastName,
             email: fbUser.email ?? '',
             photoUrl: fbUser.photoURL,
+            active: false,
           );
-          // Auto-provision Firestore profile if signed in via Google redirect
+          // Auto-provision Firestore profile (pending activation) if signed in via Google redirect
           unawaited(
             db
                 .collection('users')
@@ -348,9 +353,7 @@ class FirebaseCampRepository implements CampDataRepository {
                     ? camp.copyWith(lifts: kPoianaDefaultLifts)
                     : camp,
               );
-            } catch (_) {
-              // Skip incompatible legacy v1 camp documents cleanly
-            }
+            } catch (_) {}
           }
           return camps;
         });
@@ -358,17 +361,52 @@ class FirebaseCampRepository implements CampDataRepository {
 
   @override
   Future<Camp?> joinCampByCode({required String joinCode, required AppUser user}) async {
-    final snap = await _db
-        .collection('camps')
-        .where('joinCode', isEqualTo: joinCode.trim())
-        .limit(1)
-        .get();
-    if (snap.docs.isEmpty) return null;
-    final doc = snap.docs.first;
-    await doc.reference.update({
+    final code = joinCode.trim().toLowerCase();
+    if (code.isEmpty) {
+      throw const FormatException('INVALID_CODE');
+    }
+
+    final inviteSnap = await _db.collection('campInvites').doc(code).get();
+    if (!inviteSnap.exists || inviteSnap.data() == null) {
+      throw const FormatException('INVALID_CODE');
+    }
+
+    final invite = inviteSnap.data()!;
+    if (invite['active'] == false) {
+      throw const FormatException('EXPIRED_CODE');
+    }
+
+    DateTime? expiresAt;
+    final rawExp = invite['expiresAt'];
+    if (rawExp is Timestamp) {
+      expiresAt = rawExp.toDate().toUtc();
+    } else if (rawExp is String) {
+      expiresAt = DateTime.tryParse(rawExp)?.toUtc();
+    }
+    if (expiresAt != null && expiresAt.isBefore(DateTime.now().toUtc())) {
+      throw const FormatException('EXPIRED_CODE');
+    }
+
+    final campId = (invite['campId'] as String?)?.trim() ?? '';
+    if (campId.isEmpty) {
+      throw const FormatException('INVALID_CODE');
+    }
+
+    // 1. Activate pending instructor account & record verified invite code (checked by firestore.rules)
+    await _db.collection('users').doc(user.uid).update({
+      'active': true,
+      'lastJoinCode': code,
+    });
+
+    // 2. Enroll user in the target camp
+    final campRef = _db.collection('camps').doc(campId);
+    await campRef.update({
       'instructorIds': FieldValue.arrayUnion([user.uid]),
     });
-    final camp = Camp.fromJson(_normalizeDoc(doc.id, doc.data()));
+
+    final campDoc = await campRef.get();
+    if (!campDoc.exists || campDoc.data() == null) return null;
+    final camp = Camp.fromJson(_normalizeDoc(campDoc.id, campDoc.data()!));
     return camp.lifts.isEmpty ? camp.copyWith(lifts: kPoianaDefaultLifts) : camp;
   }
 
@@ -511,6 +549,7 @@ class FirebaseCampRepository implements CampDataRepository {
     required String groupName,
     required String actorUid,
     required String actorName,
+    String? phone,
   }) async {
     final campRef = _db.collection('camps').doc(campId);
     final participantRef = campRef.collection('participants').doc(participantId);
@@ -538,10 +577,14 @@ class FirebaseCampRepository implements CampDataRepository {
     } catch (_) {}
 
     final batch = _db.batch();
-    batch.update(participantRef, {
+    final updateData = <String, dynamic>{
       'currentGroupId': groupId,
       'currentGroupName': groupName,
-    });
+    };
+    if (phone != null && phone.trim().isNotEmpty) {
+      updateData['phone'] = phone.trim();
+    }
+    batch.update(participantRef, updateData);
 
     if (oldGroupId != null && oldGroupId != groupId) {
       final noticeId = 'tr-${_uuid.v4().substring(0, 8)}';
@@ -831,200 +874,108 @@ class FirebaseCampRepository implements CampDataRepository {
   }
 
   @override
-  Future<AdminCleanupSummary> cleanupLegacyV1Data({
+  Future<Camp> importExcelCamp({
+    required ParsedExcelCamp parsed,
     required AppUser adminUser,
   }) async {
-    int usersCleaned = 0;
-    int legacyCampsDeleted = 0;
-    int pendingUpdatesDeleted = 0;
-    int liftPointsSeeded = 0;
-
-    // 1. Clean legacy v1 fields from `users` collection while preserving v2 profile & role
-    final usersSnap = await _db.collection('users').get();
-    for (final doc in usersSnap.docs) {
-      final raw = doc.data();
-      final hasLegacy = raw.containsKey('groupId') ||
-          raw.containsKey('isInstructor') ||
-          raw.containsKey('is_super') ||
-          raw.containsKey('id') ||
-          raw.containsKey('username') ||
-          raw.containsKey('image_url') ||
-          raw['role'] == null;
-      if (!hasLegacy) continue;
-      final parsed = _parseUserDoc(doc.id, raw);
-      await doc.reference.update({
-        'role': parsed.role == UserRole.admin ? 'admin' : 'instructor',
-        'firstName': parsed.firstName,
-        'lastName': parsed.lastName,
-        'email': parsed.email,
-        'active': parsed.active,
-        'preferredLanguage': parsed.preferredLanguage,
-        if (parsed.photoUrl != null) 'photoUrl': parsed.photoUrl,
-        'groupId': FieldValue.delete(),
-        'isInstructor': FieldValue.delete(),
-        'is_super': FieldValue.delete(),
-        'id': FieldValue.delete(),
-        'username': FieldValue.delete(),
-        'image_url': FieldValue.delete(),
-      });
-      usersCleaned++;
-    }
-
-    // 2. Delete all docs in legacy `todays-pending-lifts-update`
-    try {
-      final pendingSnap =
-          await _db.collection('todays-pending-lifts-update').get();
-      for (final doc in pendingSnap.docs) {
-        await doc.reference.delete();
-        pendingUpdatesDeleted++;
-      }
-    } catch (_) {}
-
-    // 3. Clean old v1 lift-points docs and seed clean v2 global Poiana Brașov `lift-points`
-    final validIds = kPoianaDefaultLifts.map((l) => l.id).toSet();
-    final existingLiftsSnap = await _db.collection('lift-points').get();
-    for (final doc in existingLiftsSnap.docs) {
-      if (!validIds.contains(doc.id)) {
-        await doc.reference.delete();
-      }
-    }
     final nowIso = DateTime.now().toUtc().toIso8601String();
-    final todayIso = nowIso.substring(0, 10);
-    for (final lift in kPoianaDefaultLifts) {
-      await _db.collection('lift-points').doc(lift.id).set(
-        {
-          'id': lift.id,
-          'name': lift.name,
-          'code': lift.code,
-          'type': lift.type.name,
-          'locationName': lift.locationName,
-          'verticalMeters': lift.verticalMeters,
-          'points': lift.defaultPoints,
-          'defaultPoints': lift.defaultPoints,
-          'verifiedDay': todayIso,
-          'updatedByUid': adminUser.uid,
-          'updatedByName': adminUser.fullName,
-          'updatedAt': nowIso,
-        },
-        SetOptions(merge: true),
-      );
-      liftPointsSeeded++;
-    }
-
-    // 4. Delete ONLY legacy v1 camps (docs missing v2 `campType` & `instructorIds`) + their subcollections
-    final campsSnap = await _db.collection('camps').get();
-    for (final doc in campsSnap.docs) {
-      final data = doc.data();
-      final isV2Camp =
-          data.containsKey('campType') && data.containsKey('instructorIds');
-      if (isV2Camp) continue;
-      for (final sub in const ['lifts', 'skiGroups', 'participants', 'liftOverrides']) {
-        try {
-          final subSnap = await doc.reference.collection(sub).get();
-          for (final sDoc in subSnap.docs) {
-            await sDoc.reference.delete();
-          }
-        } catch (_) {}
-      }
-      await doc.reference.delete();
-      legacyCampsDeleted++;
-    }
-
-    return AdminCleanupSummary(
-      usersCleaned: usersCleaned,
-      legacyCampsDeleted: legacyCampsDeleted,
-      pendingUpdatesDeleted: pendingUpdatesDeleted,
-      liftPointsSeeded: liftPointsSeeded,
-    );
-  }
-
-  @override
-  Future<Camp> seedV2TestCamp({required AppUser adminUser}) async {
-    final now = DateTime.now().toUtc();
-    final nowIso = now.toIso8601String();
-    final campId = 'camp-test-v2-${now.millisecondsSinceEpoch.toString().substring(7)}';
-    final skiDays = List.generate(
-      4,
-      (i) => now.add(Duration(days: i)).toIso8601String().substring(0, 10),
-    );
-    final camp = Camp(
-      id: campId,
-      name: 'Schi Adulți — Test v2 Poiana Brașov',
-      campCode: 'test-v2',
-      joinCode: 'pdftest',
-      campType: CampType.adultSki,
-      pricingCategory: PricingCategory.adult,
-      skiDays: skiDays,
-      lifts: kPoianaDefaultLifts,
+    final joinCode = parsed.camp.joinCode.trim().toLowerCase();
+    final camp = parsed.camp.copyWith(
+      joinCode: joinCode,
       instructorIds: [adminUser.uid],
     );
 
-    final campRef = _db.collection('camps').doc(campId);
-    final batch = _db.batch();
-    batch.set(campRef, camp.toJson());
+    final campRef = _db.collection('camps').doc(camp.id);
+    final inviteRef = _db.collection('campInvites').doc(joinCode);
 
-    final grpId = 'grp-${adminUser.uid.substring(0, 6)}';
-    final group = SkiGroup(
-      id: grpId,
-      name: adminUser.firstName.isNotEmpty ? adminUser.firstName : 'Grupa Mea',
-      instructorUid: adminUser.uid,
-      instructorName: adminUser.fullName,
-      discipline: 'ski',
-      createdAt: nowIso,
-    );
-    batch.set(campRef.collection('groups').doc(grpId), group.toJson());
+    final ops = <void Function(WriteBatch)>[
+      (b) => b.set(campRef, camp.toJson()),
+      (b) => b.set(inviteRef, {
+            'code': joinCode,
+            'campId': camp.id,
+            'campName': camp.name,
+            'active': true,
+            'expiresAt': Timestamp.fromDate(parsed.inviteExpiresAt.toUtc()),
+            'createdByUid': adminUser.uid,
+            'createdAt': nowIso,
+          }),
+    ];
 
-    final sampleParticipants = [
-      Participant(
-        id: 'p-test-1',
-        sortOrder: 1,
-        firstName: 'Andrei',
-        lastName: 'Test',
-        phone: '0722000111',
-        currentGroupId: grpId,
-        currentGroupName: group.name,
-        deposit: 300,
-      ),
-      Participant(
-        id: 'p-test-2',
-        sortOrder: 2,
-        firstName: 'Maria',
-        lastName: 'Test',
-        phone: '0722000222',
-        currentGroupId: grpId,
-        currentGroupName: group.name,
-        deposit: 300,
-      ),
-      Participant(
+    // Ensure the importing Admin is also present as an instructor participant so My Group works immediately
+    bool adminIncluded = false;
+    for (final p in parsed.participants) {
+      if (p.isInstructor &&
+          (p.linkedUserId == adminUser.uid || p.id == adminUser.uid)) {
+        adminIncluded = true;
+      }
+      ops.add(
+        (b) => b.set(campRef.collection('participants').doc(p.id), p.toJson()),
+      );
+    }
+    if (!adminIncluded) {
+      final adminParticipant = Participant(
         id: adminUser.uid,
-        sortOrder: 1001,
+        sortOrder: 1099,
         firstName: adminUser.firstName,
         lastName: adminUser.lastName,
         phone: adminUser.phone,
         email: adminUser.email,
         isInstructor: true,
         linkedUserId: adminUser.uid,
-        currentGroupId: grpId,
-        currentGroupName: group.name,
-      ),
-    ];
-    for (final p in sampleParticipants) {
-      batch.set(campRef.collection('participants').doc(p.id), p.toJson());
+      );
+      ops.add(
+        (b) => b.set(
+          campRef.collection('participants').doc(adminParticipant.id),
+          adminParticipant.toJson(),
+        ),
+      );
     }
 
-    final card = SkiCard(
-      id: 'card-test-a1',
-      serialNumber: '2026-1',
-      cardType: PricingCategory.adult,
-      assignedInstructorUid: adminUser.uid,
-      assignedInstructorName: adminUser.fullName,
-      pointsBeforeCamp: 0,
-      pointsLoadedInCamp: 240,
-    );
-    batch.set(campRef.collection('cards').doc(card.id), card.toJson());
+    for (final c in parsed.cards) {
+      ops.add((b) => b.set(campRef.collection('cards').doc(c.id), c.toJson()));
+    }
 
-    await batch.commit();
+    for (final e in parsed.liftEvents) {
+      ops.add(
+        (b) => b.set(campRef.collection('liftEvents').doc(e.id), e.toJson()),
+      );
+    }
+
+    // Commit in chunks of 400 to stay safely below Firestore's 500-op WriteBatch limit
+    const chunkSize = 400;
+    for (int i = 0; i < ops.length; i += chunkSize) {
+      final end = (i + chunkSize < ops.length) ? i + chunkSize : ops.length;
+      final batch = _db.batch();
+      for (int j = i; j < end; j++) {
+        ops[j](batch);
+      }
+      await batch.commit();
+    }
+
     return camp;
+  }
+
+  @override
+  Future<List<AppUser>> listAllUsers() async {
+    final snap = await _db.collection('users').get();
+    final users = snap.docs
+        .map((d) => _parseUserDoc(d.id, d.data()))
+        .toList();
+    users.sort((a, b) {
+      // Pending accounts first, then Admins, then Active instructors alphabetically
+      if (a.active != b.active) return a.active ? 1 : -1;
+      if (a.role != b.role) return a.role == UserRole.admin ? -1 : 1;
+      return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+    });
+    return users;
+  }
+
+  @override
+  Future<void> setUserActiveStatus({
+    required String uid,
+    required bool active,
+  }) async {
+    await _db.collection('users').doc(uid).update({'active': active});
   }
 
   @override

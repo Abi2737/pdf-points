@@ -1,3 +1,5 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
+import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -20,110 +23,478 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _uploadingAvatar = false;
   bool _adminBusy = false;
 
-  Future<void> _runV1Cleanup(AppUser adminUser) async {
+  Future<void> _openImportExcelDialog(AppUser adminUser) async {
     final s = ref.read(stringsProvider);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dCtx) => AlertDialog(
-        title: Text(
-          s.isRo ? 'Curăță datele vechi v1?' : 'Clean up legacy v1 data?',
-        ),
-        content: Text(
-          s.isRo
-              ? 'Această acțiune va:\n'
-                  '• Șterge câmpurile vechi din users (groupId, is_super, isInstructor, id, username, image_url)\n'
-                  '• Șterge colecția todays-pending-lifts-update\n'
-                  '• Inițializa colecția globală lift-points (Poiana Brașov)\n'
-                  '• Șterge taberele vechi din v1 (taberele noi v2 rămân intacte)'
-              : 'This action will:\n'
-                  '• Strip legacy v1 fields from users (groupId, is_super, isInstructor, id, username, image_url)\n'
-                  '• Delete todays-pending-lifts-update\n'
-                  '• Seed global lift-points (Poiana Brașov)\n'
-                  '• Delete legacy v1 camps (v2 camps are untouched)',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dCtx).pop(false),
-            child: Text(s.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppTheme.crimson),
-            onPressed: () => Navigator.of(dCtx).pop(true),
-            child: Text(s.isRo ? 'Curăță acum' : 'Clean up now'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    bool shiftTo2027 = true;
+    bool emptyCamp = true;
+    bool importing = false;
+    final rawFiles = <({String name, List<int> bytes})>[];
+    List<ParsedExcelCamp> parsedCamps = const [];
+    List<String> parseErrors = const [];
 
-    setState(() => _adminBusy = true);
-    try {
-      final res = await ref
-          .read(campRepositoryProvider)
-          .cleanupLegacyV1Data(adminUser: adminUser);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 6),
-            content: Text(
-              s.isRo
-                  ? 'Curățare gata ✓ Users: ${res.usersCleaned}, Tabere v1: ${res.legacyCampsDeleted}, Pending: ${res.pendingUpdatesDeleted}, lift-points: ${res.liftPointsSeeded}.'
-                  : 'Cleanup done ✓ Users: ${res.usersCleaned}, Legacy camps: ${res.legacyCampsDeleted}, Pending: ${res.pendingUpdatesDeleted}, lift-points: ${res.liftPointsSeeded}.',
-            ),
-          ),
-        );
+    void reparse() {
+      final nextCamps = <ParsedExcelCamp>[];
+      final nextErrors = <String>[];
+      for (final f in rawFiles) {
+        try {
+          nextCamps.add(ExcelCampParser.parse(
+            bytes: f.bytes is Uint8List
+                ? f.bytes as Uint8List
+                : Uint8List.fromList(f.bytes),
+            fileName: f.name,
+            targetYear: shiftTo2027 ? 2027 : null,
+            importExistingPoints: !emptyCamp,
+          ));
+        } catch (e) {
+          nextErrors.add('${f.name}: $e');
+        }
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 6),
-            content: Text('$e'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _adminBusy = false);
+      parsedCamps = nextCamps;
+      parseErrors = nextErrors;
     }
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: !importing,
+      builder: (dCtx) {
+        return StatefulBuilder(
+          builder: (dCtx, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                s.isRo
+                    ? 'Importă tabere din Excel (.xlsx)'
+                    : 'Import Camps from Excel (.xlsx)',
+              ),
+              content: SizedBox(
+                width: 440,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        s.isRo
+                            ? 'Fișierele sunt procesate local pe dispozitiv și salvate direct în Firestore-ul tău privat, cu cod de invitație și dată de expirare automate.'
+                            : 'Files are parsed locally on your device and saved directly to your private Firestore with expiring camp invite codes.',
+                        style: Theme.of(dCtx).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 10),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: shiftTo2027,
+                        onChanged: importing
+                            ? null
+                            : (v) {
+                                setDialogState(() {
+                                  shiftTo2027 = v ?? true;
+                                  reparse();
+                                });
+                              },
+                        title: Text(
+                          s.isRo
+                              ? 'Mută automat datele pe 2027'
+                              : 'Automatically shift dates to 2027',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: emptyCamp,
+                        onChanged: importing
+                            ? null
+                            : (v) {
+                                setDialogState(() {
+                                  emptyCamp = v ?? true;
+                                  reparse();
+                                });
+                              },
+                        title: Text(
+                          s.isRo
+                              ? 'Tabără goală (participanți, avansuri, cartele — fără punctele vechi)'
+                              : 'Empty camp (students, deposits, cards — skip old points)',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const Key('pick_excel_files_btn'),
+                        onPressed: importing
+                            ? null
+                            : () async {
+                                final result = await FilePicker.pickFiles(
+                                  allowMultiple: true,
+                                  type: FileType.custom,
+                                  allowedExtensions: const ['xlsx'],
+                                  withData: true,
+                                );
+                                if (result == null) return;
+                                setDialogState(() {
+                                  rawFiles.clear();
+                                  for (final file in result.files) {
+                                    if (file.bytes != null) {
+                                      rawFiles.add((
+                                        name: file.name,
+                                        bytes: file.bytes!,
+                                      ));
+                                    }
+                                  }
+                                  reparse();
+                                });
+                              },
+                        icon: const Icon(Icons.upload_file_rounded),
+                        label: Text(
+                          rawFiles.isEmpty
+                              ? (s.isRo
+                                  ? 'Alege fișiere .xlsx (poți selecta mai multe)'
+                                  : 'Choose .xlsx files (multi-select)')
+                              : (s.isRo
+                                  ? 'Schimbă fișierele (${rawFiles.length} selectate)'
+                                  : 'Change files (${rawFiles.length} selected)'),
+                        ),
+                      ),
+                      if (parsedCamps.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        ...parsedCamps.map((pc) {
+                          final expDate =
+                              pc.inviteExpiresAt.toIso8601String().substring(0, 10);
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppTheme.sprucePrimary.withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  pc.camp.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  s.isRo
+                                      ? '${pc.studentCount} elevi · ${pc.cards.length} cartele · ${pc.liftEvents.length} urcări'
+                                      : '${pc.studentCount} students · ${pc.cards.length} cards · ${pc.liftEvents.length} lifts',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                Text(
+                                  s.isRo
+                                      ? 'Cod: ${pc.camp.joinCode} (expiră $expDate)'
+                                      : 'Code: ${pc.camp.joinCode} (expires $expDate)',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.sprucePrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                      if (parseErrors.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        ...parseErrors.map(
+                          (err) => Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              err,
+                              style: const TextStyle(
+                                color: AppTheme.crimson,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: importing ? null : () => Navigator.of(dCtx).pop(),
+                  child: Text(s.cancel),
+                ),
+                FilledButton.icon(
+                  key: const Key('confirm_import_excel_btn'),
+                  onPressed: (importing || parsedCamps.isEmpty)
+                      ? null
+                      : () async {
+                          setDialogState(() => importing = true);
+                          try {
+                            final repo = ref.read(campRepositoryProvider);
+                            for (final pc in parsedCamps) {
+                              await repo.importExcelCamp(
+                                parsed: pc,
+                                adminUser: adminUser,
+                              );
+                            }
+                            if (dCtx.mounted) Navigator.of(dCtx).pop();
+                            if (mounted) {
+                              ref.read(activeCampIdProvider.notifier).state = null;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 5),
+                                  content: Text(
+                                    s.isRo
+                                        ? 'Am importat ${parsedCamps.length} tabere în Firestore ✓'
+                                        : 'Imported ${parsedCamps.length} camps into Firestore ✓',
+                                  ),
+                                ),
+                              );
+                              context.go('/home');
+                            }
+                          } catch (e) {
+                            setDialogState(() {
+                              importing = false;
+                              parseErrors = [...parseErrors, '$e'];
+                            });
+                          }
+                        },
+                  icon: importing
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.cloud_upload_rounded),
+                  label: Text(
+                    s.isRo
+                        ? 'Importă (${parsedCamps.length})'
+                        : 'Import (${parsedCamps.length})',
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
-  Future<void> _seedTestCamp(AppUser adminUser) async {
+  Future<void> _openManageUsersSheet(AppUser adminUser) async {
     final s = ref.read(stringsProvider);
     setState(() => _adminBusy = true);
+    List<AppUser> users;
     try {
-      final camp = await ref
-          .read(campRepositoryProvider)
-          .seedV2TestCamp(adminUser: adminUser);
-      if (mounted) {
-        ref.read(activeCampIdProvider.notifier).state = camp.id;
-        ref.read(selectedSkiDayProvider.notifier).state =
-            camp.skiDays.isNotEmpty ? camp.skiDays.first : null;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              s.isRo
-                  ? 'Tabără test creată ✓ Cod intrare: ${camp.joinCode}'
-                  : 'Test camp created ✓ Join code: ${camp.joinCode}',
-            ),
-          ),
-        );
-        context.go('/home');
-      }
+      users = await ref.read(campRepositoryProvider).listAllUsers();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text('$e'),
-          ),
+          SnackBar(behavior: SnackBarBehavior.floating, content: Text('$e')),
         );
       }
+      return;
     } finally {
       if (mounted) setState(() => _adminBusy = false);
     }
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(sheetCtx).size.height * 0.78,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: Text(
+                        s.isRo
+                            ? 'Instructori & Aprobări conturi (${users.length})'
+                            : 'Instructors & Account Approvals (${users.length})',
+                        style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: users.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, idx) {
+                          final u = users[idx];
+                          final isSelf = u.uid == adminUser.uid;
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: u.active
+                                  ? AppTheme.sprucePrimary
+                                  : AppTheme.amber,
+                              foregroundColor: Colors.white,
+                              child: Text(
+                                u.firstName.isNotEmpty
+                                    ? u.firstName[0].toUpperCase()
+                                    : '?',
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    u.fullName,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: (u.active
+                                            ? AppTheme.sprucePrimary
+                                            : AppTheme.amber)
+                                        .withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    u.role == UserRole.admin
+                                        ? 'ADMIN'
+                                        : (u.active
+                                            ? (s.isRo ? 'ACTIV' : 'ACTIVE')
+                                            : (s.isRo ? 'ÎN AȘTEPTARE' : 'PENDING')),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: u.active
+                                          ? AppTheme.sprucePrimary
+                                          : AppTheme.amber,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            subtitle: Text(
+                              u.email,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: isSelf
+                                ? null
+                                : u.active
+                                    ? TextButton(
+                                        onPressed: () async {
+                                          final ok = await showDialog<bool>(
+                                            context: sheetCtx,
+                                            builder: (cCtx) => AlertDialog(
+                                              title: Text(
+                                                s.isRo
+                                                    ? 'Dezactivezi contul?'
+                                                    : 'Deactivate account?',
+                                              ),
+                                              content: Text(
+                                                s.isRo
+                                                    ? '${u.fullName} nu va mai putea accesa taberele până la reactivare.'
+                                                    : '${u.fullName} will lose access to camps until reactivated.',
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.of(cCtx).pop(false),
+                                                  child: Text(s.cancel),
+                                                ),
+                                                FilledButton(
+                                                  style: FilledButton.styleFrom(
+                                                    backgroundColor: AppTheme.crimson,
+                                                  ),
+                                                  onPressed: () =>
+                                                      Navigator.of(cCtx).pop(true),
+                                                  child: Text(
+                                                    s.isRo
+                                                        ? 'Dezactivează'
+                                                        : 'Deactivate',
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                          if (ok != true) return;
+                                          await ref
+                                              .read(campRepositoryProvider)
+                                              .setUserActiveStatus(
+                                                uid: u.uid,
+                                                active: false,
+                                              );
+                                          setSheetState(() {
+                                            users[idx] = u.copyWith(active: false);
+                                          });
+                                        },
+                                        child: Text(
+                                          s.isRo ? 'Dezactivează' : 'Disable',
+                                          style: const TextStyle(
+                                            color: AppTheme.crimson,
+                                          ),
+                                        ),
+                                      )
+                                    : FilledButton(
+                                        style: FilledButton.styleFrom(
+                                          minimumSize: const Size(0, 36),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                          ),
+                                        ),
+                                        onPressed: () async {
+                                          await ref
+                                              .read(campRepositoryProvider)
+                                              .setUserActiveStatus(
+                                                uid: u.uid,
+                                                active: true,
+                                              );
+                                          setSheetState(() {
+                                            users[idx] = u.copyWith(active: true);
+                                          });
+                                        },
+                                        child: Text(s.isRo ? 'Aprobă' : 'Approve'),
+                                      ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _pickProfilePhoto() async {
@@ -172,7 +543,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(appLangProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final isDemo = ref.watch(isDemoModeProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
 
@@ -270,7 +640,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isDemo ? '${user.email} · ${s.demoBanner}' : user.email),
+                    Text(user.email),
                     const SizedBox(height: 2),
                     Text(
                       s.changeProfilePhoto,
@@ -317,7 +687,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
           ),
-          if (!isDemo && user != null && user.role == UserRole.admin) ...[
+          if (user != null && user.role == UserRole.admin) ...[
             const SizedBox(height: 14),
             Card(
               child: Column(
@@ -326,7 +696,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                     child: Text(
-                      s.isRo ? 'Admin Firebase (v2)' : 'Firebase Admin Tools (v2)',
+                      s.isRo ? 'Admin Firebase (v2)' : 'Firebase Admin (v2)',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -335,21 +705,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                   ListTile(
-                    key: const Key('admin_cleanup_v1_btn'),
+                    key: const Key('admin_import_excel_btn'),
                     enabled: !_adminBusy,
                     leading: const Icon(
-                      Icons.cleaning_services_rounded,
-                      color: AppTheme.amber,
+                      Icons.table_view_rounded,
+                      color: AppTheme.sprucePrimary,
                     ),
                     title: Text(
                       s.isRo
-                          ? 'Curăță datele vechi v1 & inițializează lift-points'
-                          : 'Clean legacy v1 data & seed global lift-points',
+                          ? 'Importă tabere din Excel (.xlsx)'
+                          : 'Import camps from Excel (.xlsx)',
                     ),
                     subtitle: Text(
                       s.isRo
-                          ? 'Curăță câmpurile vechi din users, șterge taberele v1 și populează lift-points'
-                          : 'Strips old user fields, removes legacy v1 camps & seeds Poiana lift-points',
+                          ? 'Încarcă unul sau mai multe fișiere .xlsx pe 2027 direct în Firestore'
+                          : 'Upload one or more .xlsx files for 2027 directly to Firestore',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openImportExcelDialog(user),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const Key('admin_manage_users_btn'),
+                    enabled: !_adminBusy,
+                    leading: const Icon(
+                      Icons.manage_accounts_rounded,
+                      color: AppTheme.sprucePrimary,
+                    ),
+                    title: Text(
+                      s.isRo
+                          ? 'Instructori & Aprobări conturi'
+                          : 'Instructors & Account Approvals',
+                    ),
+                    subtitle: Text(
+                      s.isRo
+                          ? 'Aprobă conturile în așteptare sau dezactivează accesul'
+                          : 'Approve pending instructor accounts or revoke access',
                       style: const TextStyle(fontSize: 12),
                     ),
                     trailing: _adminBusy
@@ -359,29 +751,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _runV1Cleanup(user),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    key: const Key('admin_seed_camp_btn'),
-                    enabled: !_adminBusy,
-                    leading: const Icon(
-                      Icons.add_business_rounded,
-                      color: AppTheme.sprucePrimary,
-                    ),
-                    title: Text(
-                      s.isRo
-                          ? 'Creează tabără de test v2 în Firestore'
-                          : 'Create v2 test camp in Firestore',
-                    ),
-                    subtitle: Text(
-                      s.isRo
-                          ? 'Creează o tabără Poiana Brașov (cod: pdftest) cu tine înrolat'
-                          : 'Creates a Poiana Brașov camp (code: pdftest) enrolled for your account',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _seedTestCamp(user),
+                    onTap: () => _openManageUsersSheet(user),
                   ),
                 ],
               ),
@@ -404,52 +774,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const Divider(height: 1),
                 ],
-                if (isDemo) ...[
-                  ListTile(
-                    leading: const Icon(Icons.restart_alt_rounded, color: AppTheme.amber),
-                    title: Text(s.resetDemo),
-                    onTap: () async {
-                      final confirmed = await showDialog<bool>(
-                        context: context,
-                        builder: (dCtx) => AlertDialog(
-                          title: Text(s.resetDemo),
-                          content: Text(
-                            s.isRo
-                                ? 'Sigur vrei să ștergi modificările din Modul Demo și să revii la datele inițiale?'
-                                : 'Are you sure you want to wipe Demo Mode changes and restore initial data?',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(dCtx).pop(false),
-                              child: Text(s.cancel),
-                            ),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.crimson,
-                                foregroundColor: Colors.white,
-                              ),
-                              onPressed: () => Navigator.of(dCtx).pop(true),
-                              child: Text(s.isRo ? 'Resetează' : 'Reset'),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirmed != true) return;
-                      await ref.read(campRepositoryProvider).resetDemoData();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text(
-                              s.isRo ? 'Datele Demo au fost resetate ✓' : 'Demo data reset ✓',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ],
-                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.logout_rounded, color: AppTheme.crimson),
                   title: Text(

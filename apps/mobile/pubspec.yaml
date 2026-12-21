@@ -35,6 +35,8 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   geolocator: ^14.0.2
+  file_picker: ^11.0.3
+  spreadsheet_decoder: ^2.3.0
 
 dev_dependencies:
   flutter_test:

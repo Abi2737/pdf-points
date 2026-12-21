@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/models/tracking_models.dart';
@@ -233,6 +234,7 @@ class LocalDemoCampRepository implements CampDataRepository {
     required String groupName,
     required String actorUid,
     required String actorName,
+    String? phone,
   }) async {
     await _ensureLoaded();
     final b = _bundles[campId];
@@ -278,7 +280,13 @@ class LocalDemoCampRepository implements CampDataRepository {
 
     final nextParticipants = b.participants.map((p) {
       if (p.id != participantId) return p;
-      return p.copyWith(currentGroupId: groupId, currentGroupName: groupName);
+      return p.copyWith(
+        currentGroupId: groupId,
+        currentGroupName: groupName,
+        phone: (phone != null && phone.trim().isNotEmpty)
+            ? phone.trim()
+            : p.phone,
+      );
     }).toList();
     _bundles[campId] = b.copyWith(
       participants: nextParticipants,
@@ -484,22 +492,34 @@ class LocalDemoCampRepository implements CampDataRepository {
   }
 
   @override
-  Future<AdminCleanupSummary> cleanupLegacyV1Data({
+  Future<Camp> importExcelCamp({
+    required ParsedExcelCamp parsed,
     required AppUser adminUser,
   }) async {
-    return const AdminCleanupSummary(
-      usersCleaned: 0,
-      legacyCampsDeleted: 0,
-      pendingUpdatesDeleted: 0,
-      liftPointsSeeded: 10,
+    await _ensureLoaded();
+    final camp = parsed.camp.copyWith(instructorIds: [adminUser.uid]);
+    _bundles[camp.id] = CampBundle(
+      camp: camp,
+      participants: parsed.participants,
+      groups: const [],
+      liftEvents: parsed.liftEvents,
+      cards: parsed.cards,
+      alerts: const [],
     );
+    await _persist();
+    return camp;
   }
 
   @override
-  Future<Camp> seedV2TestCamp({required AppUser adminUser}) async {
-    await _ensureLoaded();
-    return _bundles.values.first.camp;
+  Future<List<AppUser>> listAllUsers() async {
+    return const [kDemoInstructorUser];
   }
+
+  @override
+  Future<void> setUserActiveStatus({
+    required String uid,
+    required bool active,
+  }) async {}
 
   @override
   Future<void> resetDemoData() async {

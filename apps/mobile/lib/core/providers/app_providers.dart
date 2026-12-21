@@ -142,7 +142,9 @@ final selectedSkiDayProvider = StateProvider<String?>((ref) => null);
 final enrolledCampsProvider = StreamProvider<List<Camp>>((ref) {
   final userAsync = ref.watch(currentUserProvider);
   final user = userAsync.valueOrNull;
-  if (user == null) return Stream.value(const []);
+  if (user == null || (!user.active && user.role != UserRole.admin)) {
+    return Stream.value(const []);
+  }
   final repo = ref.watch(campRepositoryProvider);
   return repo.watchEnrolledCamps(user.uid);
 });

@@ -244,11 +244,20 @@ class GroupScreen extends ConsumerWidget {
     required SkiGroup group,
   }) async {
     final s = ref.read(stringsProvider);
+    final isKidsCamp = bundle.camp.campType == CampType.kids;
+    final phoneFieldLabel = isKidsCamp
+        ? (s.isRo ? 'Telefon participant / părinte' : 'Student / parent phone')
+        : s.phoneLabel;
+    final skipPhoneLabel = s.isRo
+        ? 'Nu are telefon / completez mai târziu'
+        : 'No phone / I will add it later';
+
     final pageIndexNotifier = ValueNotifier<int>(0);
     final searchNotifier = ValueNotifier<String>('');
-    String firstName = '';
+    final firstNameNotifier = ValueNotifier<String>('');
     String lastName = '';
-    String phone = '';
+    final phoneNotifier = ValueNotifier<String>('');
+    final skipPhoneNotifier = ValueNotifier<bool>(false);
     String comment = '';
     final savingNewNotifier = ValueNotifier<bool>(false);
 
@@ -325,7 +334,7 @@ class GroupScreen extends ConsumerWidget {
                         final q = search.trim();
                         if (q.isNotEmpty) {
                           final parts = q.split(RegExp(r'\s+'));
-                          firstName = parts.first;
+                          firstNameNotifier.value = parts.first;
                           lastName =
                               parts.length > 1 ? parts.sublist(1).join(' ') : '';
                         }
@@ -346,6 +355,10 @@ class GroupScreen extends ConsumerWidget {
                     else
                       ...List.generate(candidates.length, (idx) {
                         final p = candidates[idx];
+                        final hasPhone = (p.phone ?? '').trim().isNotEmpty;
+                        final groupSub = p.currentGroupName != null
+                            ? '${s.isRo ? 'Grupa actuală' : 'Current group'}: ${p.currentGroupName}'
+                            : (s.isRo ? 'Nealocat' : 'Unassigned');
                         return Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -356,19 +369,164 @@ class GroupScreen extends ConsumerWidget {
                                 p.fullName,
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
-                              subtitle: p.currentGroupName != null
-                                  ? Text(
-                                      '${s.isRo ? 'Grupa actuală' : 'Current group'}: ${p.currentGroupName}',
-                                    )
-                                  : Text(s.isRo ? 'Nealocat' : 'Unassigned'),
+                              subtitle: Text(
+                                hasPhone
+                                    ? groupSub
+                                    : '$groupSub · ${s.isRo ? 'Fără telefon' : 'No phone'}',
+                              ),
                               trailing: FilledButton(
+                                key: Key('assign_student_btn_${p.id}'),
                                 style: FilledButton.styleFrom(
                                   minimumSize: const Size(0, 38),
                                   padding: const EdgeInsets.symmetric(horizontal: 14),
                                 ),
                                 onPressed: () async {
-                                  if (p.currentGroupName != null &&
-                                      p.currentGroupName!.isNotEmpty) {
+                                  final isMoving = p.currentGroupName != null &&
+                                      p.currentGroupName!.isNotEmpty;
+                                  String? enteredPhone;
+
+                                  if (!hasPhone) {
+                                    // Prompt for phone number OR mandatory skip checkbox
+                                    final phoneResult =
+                                        await showDialog<({bool confirmed, String? phone})>(
+                                      context: ctx,
+                                      builder: (dCtx) {
+                                        final phoneCtrl = TextEditingController();
+                                        bool skipPhone = false;
+                                        return StatefulBuilder(
+                                          builder: (dCtx, setDialogState) {
+                                            final canConfirm =
+                                                phoneCtrl.text.trim().isNotEmpty ||
+                                                    skipPhone;
+                                            return AlertDialog(
+                                              title: Text(
+                                                '${s.isRo ? 'Telefon' : 'Phone'} · ${p.fullName}',
+                                              ),
+                                              content: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  if (isMoving) ...[
+                                                    Container(
+                                                      padding: const EdgeInsets.all(8),
+                                                      margin: const EdgeInsets.only(
+                                                          bottom: 10),
+                                                      decoration: BoxDecoration(
+                                                        color: AppTheme.amber
+                                                            .withValues(alpha: 0.12),
+                                                        borderRadius:
+                                                            BorderRadius.circular(8),
+                                                      ),
+                                                      child: Text(
+                                                        s.moveFromGroupBody(
+                                                          p.fullName,
+                                                          p.currentGroupName!,
+                                                        ),
+                                                        style: const TextStyle(
+                                                          fontSize: 12.5,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: AppTheme.amber,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                  Text(
+                                                    s.isRo
+                                                        ? 'Numărul de telefon lipsește. Introdu-l acum pentru urgențe pe pârtie sau bifează mai jos.'
+                                                        : 'Phone number is missing. Add it for slope emergencies or tick the skip option below.',
+                                                    style: Theme.of(dCtx)
+                                                        .textTheme
+                                                        .bodySmall,
+                                                  ),
+                                                  const SizedBox(height: 12),
+                                                  TextField(
+                                                    key: const Key(
+                                                      'assign_student_phone_input',
+                                                    ),
+                                                    controller: phoneCtrl,
+                                                    autofocus: true,
+                                                    keyboardType: TextInputType.phone,
+                                                    onChanged: (val) {
+                                                      setDialogState(() {
+                                                        if (val.trim().isNotEmpty &&
+                                                            skipPhone) {
+                                                          skipPhone = false;
+                                                        }
+                                                      });
+                                                    },
+                                                    decoration: InputDecoration(
+                                                      labelText: phoneFieldLabel,
+                                                      prefixIcon: const Icon(
+                                                        Icons.phone_outlined,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 6),
+                                                  CheckboxListTile(
+                                                    key: const Key(
+                                                      'assign_student_skip_phone_cb',
+                                                    ),
+                                                    contentPadding: EdgeInsets.zero,
+                                                    dense: true,
+                                                    controlAffinity:
+                                                        ListTileControlAffinity.leading,
+                                                    value: skipPhone,
+                                                    onChanged: (v) {
+                                                      setDialogState(() {
+                                                        skipPhone = v ?? false;
+                                                      });
+                                                    },
+                                                    title: Text(
+                                                      skipPhoneLabel,
+                                                      style: const TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.of(dCtx).pop(
+                                                    (confirmed: false, phone: null),
+                                                  ),
+                                                  child: Text(s.cancel),
+                                                ),
+                                                FilledButton(
+                                                  key: const Key(
+                                                    'confirm_assign_student_phone_btn',
+                                                  ),
+                                                  onPressed: canConfirm
+                                                      ? () => Navigator.of(dCtx).pop((
+                                                            confirmed: true,
+                                                            phone: skipPhone
+                                                                ? null
+                                                                : phoneCtrl.text.trim(),
+                                                          ))
+                                                      : null,
+                                                  child: Text(
+                                                    isMoving
+                                                        ? s.move
+                                                        : (s.isRo
+                                                            ? 'Adaugă în grupă'
+                                                            : 'Add to group'),
+                                                  ),
+                                                ),
+                                              ],
+                                            );
+                                          },
+                                        );
+                                      },
+                                    );
+                                    if (phoneResult == null ||
+                                        !phoneResult.confirmed) {
+                                      return;
+                                    }
+                                    enteredPhone = phoneResult.phone;
+                                  } else if (isMoving) {
                                     final ok = await showDialog<bool>(
                                       context: ctx,
                                       builder: (dCtx) => AlertDialog(
@@ -395,6 +553,7 @@ class GroupScreen extends ConsumerWidget {
                                     );
                                     if (ok != true) return;
                                   }
+
                                   final currentUser =
                                       ref.read(currentUserProvider).valueOrNull;
                                   await ref
@@ -408,6 +567,7 @@ class GroupScreen extends ConsumerWidget {
                                             currentUser?.uid ?? group.instructorUid,
                                         actorName: currentUser?.fullName ??
                                             group.instructorName,
+                                        phone: enteredPhone,
                                       );
                                   if (modalContext.mounted) {
                                     Navigator.of(modalContext).pop();
@@ -446,47 +606,57 @@ class GroupScreen extends ConsumerWidget {
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(modalContext).pop(),
           ),
-          stickyActionBar: ValueListenableBuilder<bool>(
-            valueListenable: savingNewNotifier,
-            builder: (_, busy, __) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: FilledButton.icon(
-                key: const Key('save_missing_student_btn'),
-                onPressed: busy
-                    ? null
-                    : () async {
-                        final fn = firstName.trim();
-                        final ln = lastName.trim();
-                        if (fn.isEmpty) return;
-                        savingNewNotifier.value = true;
-                        try {
-                          final currentUser =
-                              ref.read(currentUserProvider).valueOrNull;
-                          await ref
-                              .read(campRepositoryProvider)
-                              .addParticipantByInstructor(
-                                campId: bundle.camp.id,
-                                firstName: fn,
-                                lastName: ln,
-                                phone: phone,
-                                comment: comment,
-                                groupId: group.id,
-                                groupName: group.name,
-                                actorUid: currentUser?.uid ?? group.instructorUid,
-                                actorName:
-                                    currentUser?.fullName ?? group.instructorName,
-                              );
-                          if (modalContext.mounted) {
-                            Navigator.of(modalContext).pop();
+          stickyActionBar: ListenableBuilder(
+            listenable: Listenable.merge([
+              savingNewNotifier,
+              firstNameNotifier,
+              phoneNotifier,
+              skipPhoneNotifier,
+            ]),
+            builder: (_, __) {
+              final busy = savingNewNotifier.value;
+              final fn = firstNameNotifier.value.trim();
+              final ph = phoneNotifier.value.trim();
+              final skip = skipPhoneNotifier.value;
+              final canSave = !busy && fn.isNotEmpty && (ph.isNotEmpty || skip);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: FilledButton.icon(
+                  key: const Key('save_missing_student_btn'),
+                  onPressed: !canSave
+                      ? null
+                      : () async {
+                          savingNewNotifier.value = true;
+                          try {
+                            final currentUser =
+                                ref.read(currentUserProvider).valueOrNull;
+                            await ref
+                                .read(campRepositoryProvider)
+                                .addParticipantByInstructor(
+                                  campId: bundle.camp.id,
+                                  firstName: fn,
+                                  lastName: lastName.trim(),
+                                  phone: skip ? '' : ph,
+                                  comment: comment,
+                                  groupId: group.id,
+                                  groupName: group.name,
+                                  actorUid:
+                                      currentUser?.uid ?? group.instructorUid,
+                                  actorName: currentUser?.fullName ??
+                                      group.instructorName,
+                                );
+                            if (modalContext.mounted) {
+                              Navigator.of(modalContext).pop();
+                            }
+                          } finally {
+                            savingNewNotifier.value = false;
                           }
-                        } finally {
-                          savingNewNotifier.value = false;
-                        }
-                      },
-                icon: const Icon(Icons.check_rounded),
-                label: Text(s.save),
-              ),
-            ),
+                        },
+                  icon: const Icon(Icons.check_rounded),
+                  label: Text(s.save),
+                ),
+              );
+            },
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
@@ -517,9 +687,9 @@ class GroupScreen extends ConsumerWidget {
                     Expanded(
                       child: TextFormField(
                         key: const Key('new_student_first_name'),
-                        initialValue: firstName,
+                        initialValue: firstNameNotifier.value,
                         autofocus: true,
-                        onChanged: (v) => firstName = v,
+                        onChanged: (v) => firstNameNotifier.value = v,
                         decoration: InputDecoration(labelText: s.firstName),
                       ),
                     ),
@@ -537,15 +707,39 @@ class GroupScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 TextFormField(
                   key: const Key('new_student_phone'),
-                  initialValue: phone,
-                  onChanged: (v) => phone = v,
+                  initialValue: phoneNotifier.value,
+                  onChanged: (v) {
+                    phoneNotifier.value = v;
+                    if (v.trim().isNotEmpty && skipPhoneNotifier.value) {
+                      skipPhoneNotifier.value = false;
+                    }
+                  },
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    labelText: s.phoneLabel,
+                    labelText: phoneFieldLabel,
                     prefixIcon: const Icon(Icons.phone_outlined),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
+                ValueListenableBuilder<bool>(
+                  valueListenable: skipPhoneNotifier,
+                  builder: (_, skip, __) => CheckboxListTile(
+                    key: const Key('new_student_skip_phone_cb'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: skip,
+                    onChanged: (v) => skipPhoneNotifier.value = v ?? false,
+                    title: Text(
+                      skipPhoneLabel,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
                 TextFormField(
                   initialValue: comment,
                   onChanged: (v) => comment = v,

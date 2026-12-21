@@ -58,8 +58,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (repo == null) {
       setState(() {
         _error = s.isRo
-            ? 'Firebase nu este disponibil în acest mediu. Folosește Modul Demo de mai jos!'
-            : 'Firebase is not initialized here. Use Demo Mode below!';
+            ? 'Firebase nu este disponibil momentan. Verifică conexiunea și reîncearcă.'
+            : 'Firebase is currently unavailable. Please check your connection and retry.';
       });
       return;
     }
@@ -99,8 +99,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (repo == null) {
       setState(() {
         _error = s.isRo
-            ? 'Firebase nu este disponibil în acest mediu. Folosește Modul Demo de mai jos!'
-            : 'Firebase is not initialized here. Use Demo Mode below!';
+            ? 'Firebase nu este disponibil momentan. Verifică conexiunea și reîncearcă.'
+            : 'Firebase is currently unavailable. Please check your connection and retry.';
       });
       return;
     }
@@ -119,11 +119,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }
-  }
-
-  void _enterDemoMode() {
-    ref.read(activeCampIdProvider.notifier).state = null;
-    ref.read(isDemoModeProvider.notifier).state = true;
   }
 
   @override
@@ -205,72 +200,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Prominent Sign in with Google button
-                            OutlinedButton(
-                              key: const Key('google_sign_in_btn'),
-                              onPressed: anyBusy ? null : _signInWithGoogle,
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor:
-                                    isDark ? const Color(0xFF1E2D31) : Colors.white,
-                                foregroundColor:
-                                    isDark ? Colors.white : AppTheme.inkDark,
-                                side: BorderSide(
-                                  color: isDark
-                                      ? const Color(0xFF395157)
-                                      : const Color(0xFFC8D5DC),
-                                ),
-                                minimumSize: const Size(double.infinity, 50),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: _googleBusy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                      ),
-                                    )
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const _GoogleGIcon(size: 20),
-                                        const SizedBox(width: 10),
-                                        Flexible(
-                                          child: Text(
-                                            s.continueWithGoogle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              child: Row(
-                                children: [
-                                  const Expanded(child: Divider()),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    child: Text(
-                                      s.orDivider,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  const Expanded(child: Divider()),
-                                ],
-                              ),
-                            ),
                             if (_isRegister) ...[
                               Row(
                                 children: [
@@ -346,6 +275,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ],
                             const SizedBox(height: 16),
                             FilledButton(
+                              key: const Key('email_sign_in_btn'),
                               onPressed: anyBusy ? null : _submit,
                               child: _busy
                                   ? const SizedBox(
@@ -357,6 +287,72 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ),
                                     )
                                   : Text(_isRegister ? s.register : s.signIn),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(
+                                children: [
+                                  const Expanded(child: Divider()),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    child: Text(
+                                      s.orDivider,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const Expanded(child: Divider()),
+                                ],
+                              ),
+                            ),
+                            // Sign in with Google button directly below Sign In
+                            OutlinedButton(
+                              key: const Key('google_sign_in_btn'),
+                              onPressed: anyBusy ? null : _signInWithGoogle,
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor:
+                                    isDark ? const Color(0xFF1E2D31) : Colors.white,
+                                foregroundColor:
+                                    isDark ? Colors.white : AppTheme.inkDark,
+                                side: BorderSide(
+                                  color: isDark
+                                      ? const Color(0xFF395157)
+                                      : const Color(0xFFC8D5DC),
+                                ),
+                                minimumSize: const Size(double.infinity, 50),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: _googleBusy
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                      ),
+                                    )
+                                  : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        const _GoogleGIcon(size: 20),
+                                        const SizedBox(width: 10),
+                                        Flexible(
+                                          child: Text(
+                                            s.continueWithGoogle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                             ),
                             const SizedBox(height: 8),
                             TextButton(
@@ -374,20 +370,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    key: const Key('enter_demo_mode_btn'),
-                    onPressed: anyBusy ? null : _enterDemoMode,
-                    icon: const Icon(Icons.offline_bolt_outlined),
-                    label: Text(s.enterDemoMode),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 52),
-                      side: BorderSide(
-                        color: theme.colorScheme.primary,
-                        width: 1.5,
                       ),
                     ),
                   ),
