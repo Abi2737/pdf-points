@@ -7,12 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/demo/demo_repository.dart';
 import '../../data/firebase/firebase_repository.dart';
+import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/repositories/camp_repository.dart';
 import '../l10n/app_strings.dart';
 
 const _kLangPrefKey = 'pdf_points_lang';
 const _kThemePrefKey = 'pdf_points_theme';
+const _kLastCampPrefKey = 'pdf_points_last_camp_id';
 
 /// Overridden in main() after Firebase.initializeApp() attempt.
 final firebaseReadyProvider = Provider<bool>((ref) => false);
@@ -138,7 +140,8 @@ final activeCampIdProvider = StateProvider<String?>((ref) => null);
 /// Currently selected ski day (YYYY-MM-DD).
 final selectedSkiDayProvider = StateProvider<String?>((ref) => null);
 
-/// All camps enrolled for the current user.
+/// All visible camps for the current user (Admin sees ALL camps; instructors see enrolled camps),
+/// sorted LIVE -> Upcoming -> Past.
 final enrolledCampsProvider = StreamProvider<List<Camp>>((ref) {
   final userAsync = ref.watch(currentUserProvider);
   final user = userAsync.valueOrNull;
@@ -146,10 +149,19 @@ final enrolledCampsProvider = StreamProvider<List<Camp>>((ref) {
     return Stream.value(const []);
   }
   final repo = ref.watch(campRepositoryProvider);
-  return repo.watchEnrolledCamps(user.uid);
+  return repo
+      .watchEnrolledCamps(user.uid, isAdmin: user.role == UserRole.admin)
+      .map((camps) => CampLogic.sortCampsForDisplay(camps));
 });
 
-/// Live CampBundle stream for the active camp (works seamlessly offline via Firestore cache or Demo store).
+/// Live CampBundle stream for any specific camp ID (used by CampDetailScreen).
+final campBundleByIdProvider = StreamProvider.family<CampBundle?, String>((ref, campId) {
+  if (campId.isEmpty) return Stream.value(null);
+  final repo = ref.watch(campRepositoryProvider);
+  return repo.watchCampBundle(campId);
+});
+
+/// Live CampBundle stream for the active camp (works seamlessly offline via Firestore cache).
 final activeCampBundleProvider = StreamProvider<CampBundle?>((ref) {
   final campId = ref.watch(activeCampIdProvider);
   if (campId == null || campId.isEmpty) return Stream.value(null);
@@ -157,20 +169,59 @@ final activeCampBundleProvider = StreamProvider<CampBundle?>((ref) {
   return repo.watchCampBundle(campId);
 });
 
-/// Resolves the active ski day for the current camp (guarantees a valid day if skiDays is non-empty).
+/// Resolves the active ski day for the current camp (prefers today if inside skiDays, else first day).
 final effectiveSkiDayProvider = Provider<String>((ref) {
   final selected = ref.watch(selectedSkiDayProvider);
   final camp = ref.watch(activeCampBundleProvider).valueOrNull?.camp;
+  final now = DateTime.now();
+  final todayIso =
+      '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   if (camp == null || camp.skiDays.isEmpty) {
-    return selected ?? DateTime.now().toIso8601String().substring(0, 10);
+    return selected ?? todayIso;
   }
   if (selected != null && camp.skiDays.contains(selected)) {
     return selected;
   }
+  if (camp.skiDays.contains(todayIso)) {
+    return todayIso;
+  }
   return camp.skiDays.first;
 });
 
-/// Helper to sign out cleanly from either Demo or Firebase mode.
+Future<String?> loadPersistedCampId() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final id = prefs.getString(_kLastCampPrefKey);
+    return (id != null && id.isNotEmpty) ? id : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> persistActiveCampId(String? campId) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (campId == null || campId.isEmpty) {
+      await prefs.remove(_kLastCampPrefKey);
+    } else {
+      await prefs.setString(_kLastCampPrefKey, campId);
+    }
+  } catch (_) {}
+}
+
+/// Sets [camp] as the active camp for "Grupa Mea" & persists it across app launches.
+Future<void> selectActiveCamp(WidgetRef ref, Camp camp) async {
+  final now = DateTime.now();
+  final todayIso =
+      '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  ref.read(activeCampIdProvider.notifier).state = camp.id;
+  ref.read(selectedSkiDayProvider.notifier).state = camp.skiDays.contains(todayIso)
+      ? todayIso
+      : (camp.skiDays.isNotEmpty ? camp.skiDays.first : null);
+  await persistActiveCampId(camp.id);
+}
+
+/// Helper to sign out cleanly.
 Future<void> signOutAll(WidgetRef ref) async {
   final isDemo = ref.read(isDemoModeProvider);
   if (!isDemo) {
@@ -179,4 +230,5 @@ Future<void> signOutAll(WidgetRef ref) async {
   ref.read(activeCampIdProvider.notifier).state = null;
   ref.read(selectedSkiDayProvider.notifier).state = null;
   ref.read(isDemoModeProvider.notifier).state = false;
+  await persistActiveCampId(null);
 }

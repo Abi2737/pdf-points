@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/pending_activation_screen.dart';
 import '../../features/auth/select_camp_screen.dart';
+import '../../features/camps/camp_detail_screen.dart';
 import '../../features/group/group_screen.dart';
 import '../../features/map/map_alerts_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../providers/app_providers.dart';
 import '../providers/tracking_controller.dart';
+import '../theme/app_theme.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
@@ -44,8 +47,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loc == '/pending' ? null : '/pending';
       }
 
-      if (loc == '/login' || loc == '/pending' || loc == '/camps' || loc == '/group') {
-        return '/home';
+      if (loc == '/login' || loc == '/pending' || loc == '/home') {
+        final activeId = ref.read(activeCampIdProvider);
+        return (activeId != null && activeId.isNotEmpty) ? '/group' : '/camps';
       }
 
       return null;
@@ -64,14 +68,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return _InstructorShellScaffold(navigationShell: navigationShell);
         },
         branches: [
+          // Tab 0: Grupa Mea (active camp point-logging screen)
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/home',
-                builder: (context, state) => const _HomeOrGroupTab(),
+                path: '/group',
+                builder: (context, state) => const _GroupTabRoot(),
               ),
             ],
           ),
+          // Tab 1: Tabere (enrolled camps or all camps for Admin + Camp Details)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/camps',
+                builder: (context, state) => const SelectCampScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':campId',
+                    builder: (context, state) => CampDetailScreen(
+                      campId: state.pathParameters['campId']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          // Tab 2: Hartă & GPX (in-camp or Solo Mode)
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -80,6 +103,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          // Tab 3: Setări
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -94,35 +118,171 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Renders the Camps Home screen when no camp is selected, or My Group when inside a camp,
-/// keeping the 3-tab Bottom Navigation Bar permanently visible on both.
-class _HomeOrGroupTab extends ConsumerWidget {
-  const _HomeOrGroupTab();
+/// Renders GroupScreen when an active camp is selected, or a clean prompt to pick a camp.
+class _GroupTabRoot extends ConsumerWidget {
+  const _GroupTabRoot();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeCampId = ref.watch(activeCampIdProvider);
-    if (activeCampId == null || activeCampId.isEmpty) {
-      return const SelectCampScreen();
+    if (activeCampId != null && activeCampId.isNotEmpty) {
+      return const GroupScreen();
     }
-    return const GroupScreen();
+
+    final s = ref.watch(stringsProvider);
+    final camps = ref.watch(enrolledCampsProvider).valueOrNull ?? const [];
+    final nonPast = camps
+        .where((c) => CampLogic.classifyCampTime(c) != CampTimeState.past)
+        .toList();
+    final nextCamp = nonPast.isNotEmpty ? nonPast.first : null;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+        ),
+        title: Text(s.tabGroup),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: AppTheme.sprucePrimary.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.groups_rounded,
+                    size: 34,
+                    color: AppTheme.sprucePrimary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  s.isRo
+                      ? 'Nicio tabără activă selectată'
+                      : 'No active camp selected',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  s.isRo
+                      ? 'Când o tabără este în desfășurare, aplicația se va deschide automat aici. Între timp poți alege o tabără din lista Tabere.'
+                      : 'When a camp is live, the app opens right here automatically. Meanwhile, pick any camp from the Camps tab.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 18),
+                if (nextCamp != null) ...[
+                  FilledButton.icon(
+                    onPressed: () => selectActiveCamp(ref, nextCamp),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(
+                      s.isRo
+                          ? 'Deschide: ${nextCamp.name}'
+                          : 'Open: ${nextCamp.name}',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/camps'),
+                  icon: const Icon(Icons.terrain_rounded),
+                  label: Text(
+                    s.isRo ? 'Vezi toate taberele' : 'Browse Camps',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
-class _InstructorShellScaffold extends ConsumerWidget {
+class _InstructorShellScaffold extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
 
   const _InstructorShellScaffold({required this.navigationShell});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_InstructorShellScaffold> createState() =>
+      _InstructorShellScaffoldState();
+}
+
+class _InstructorShellScaffoldState
+    extends ConsumerState<_InstructorShellScaffold> {
+  String? _autoResolvedUid;
+  bool _resolving = false;
+
+  Future<void> _tryAutoSelectCamp(String uid, List<Camp> camps) async {
+    if (_autoResolvedUid == uid || _resolving) return;
+    _resolving = true;
+    try {
+      // If a camp was already explicitly selected in this session, keep it.
+      final currentActive = ref.read(activeCampIdProvider);
+      if (currentActive != null && currentActive.isNotEmpty) {
+        _autoResolvedUid = uid;
+        return;
+      }
+
+      final savedId = await loadPersistedCampId();
+      if (!mounted) return;
+
+      final autoId = CampLogic.resolveAutoActiveCampId(
+        camps,
+        savedCampId: savedId,
+      );
+      _autoResolvedUid = uid;
+
+      if (autoId != null) {
+        final match = camps.firstWhere((c) => c.id == autoId);
+        await selectActiveCamp(ref, match);
+        if (mounted && widget.navigationShell.currentIndex != 0) {
+          widget.navigationShell.goBranch(0);
+        }
+      }
+    } finally {
+      _resolving = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
+    final user = ref.watch(currentUserProvider).valueOrNull;
+    final campsAsync = ref.watch(enrolledCampsProvider);
     final activeCampId = ref.watch(activeCampIdProvider);
     final hasCamp = activeCampId != null && activeCampId.isNotEmpty;
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
     final tracking = ref.watch(trackingControllerProvider);
     final openAlertsCount =
         bundle?.alerts.where((a) => a.status == 'open').length ?? 0;
+
+    // Trigger automatic active camp selection once per signed-in session
+    if (user != null &&
+        _autoResolvedUid != user.uid &&
+        !_resolving &&
+        campsAsync.hasValue) {
+      final camps = campsAsync.value ?? const [];
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _tryAutoSelectCamp(user.uid, camps);
+      });
+    }
 
     Widget mapIcon(IconData icon) {
       if (hasCamp && openAlertsCount > 0) {
@@ -142,25 +302,30 @@ class _InstructorShellScaffold extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: navigationShell,
+      body: widget.navigationShell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
+        selectedIndex: widget.navigationShell.currentIndex,
         onDestinationSelected: (idx) {
-          navigationShell.goBranch(
+          widget.navigationShell.goBranch(
             idx,
-            initialLocation: idx == navigationShell.currentIndex,
+            initialLocation: idx == widget.navigationShell.currentIndex,
           );
         },
         destinations: [
           NavigationDestination(
-            icon: Icon(hasCamp ? Icons.groups_outlined : Icons.terrain_outlined),
-            selectedIcon: Icon(hasCamp ? Icons.groups : Icons.terrain),
-            label: hasCamp ? s.tabGroup : (s.isRo ? 'Tabere' : 'Camps'),
+            icon: const Icon(Icons.groups_outlined),
+            selectedIcon: const Icon(Icons.groups),
+            label: s.tabGroup,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.terrain_outlined),
+            selectedIcon: const Icon(Icons.terrain),
+            label: s.isRo ? 'Tabere' : 'Camps',
           ),
           NavigationDestination(
             icon: mapIcon(Icons.map_outlined),
             selectedIcon: mapIcon(Icons.map),
-            label: s.tabMap,
+            label: s.isRo ? 'Hartă' : 'Map',
           ),
           NavigationDestination(
             icon: const Icon(Icons.settings_outlined),

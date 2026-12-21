@@ -73,7 +73,7 @@ abstract class AuthRepository {
 abstract class CampDataRepository {
   bool get isDemoMode;
 
-  Stream<List<Camp>> watchEnrolledCamps(String userUid);
+  Stream<List<Camp>> watchEnrolledCamps(String userUid, {bool isAdmin = false});
 
   /// Validates an expiring `campInvites/{code}`, activates a pending instructor account,
   /// and enrolls [user] in the target camp. Throws a user-friendly FormatException if invalid/expired.
@@ -191,19 +191,49 @@ abstract class CampDataRepository {
     required String gpxXmlContent,
   });
 
-  /// Admin-only: imports a parsed `.xlsx` camp directly into private Firestore + creates its expiring `campInvites/{code}`.
+  /// Admin or Camp Manager: imports a parsed `.xlsx` camp directly into private Firestore + creates its expiring `campInvites/{code}`.
   Future<Camp> importExcelCamp({
     required ParsedExcelCamp parsed,
     required AppUser adminUser,
   });
 
-  /// Admin-only: lists all users (pending & active) for manual approval/deactivation.
+  /// Admin or Camp Manager: creates a new camp manually (automatically enrolling [creator] in `managerIds` and `instructorIds`).
+  Future<Camp> createManualCamp({
+    required Camp camp,
+    required DateTime inviteExpiresAt,
+    required AppUser creator,
+  });
+
+  /// Reads the expiration date of a camp's invite code from `campInvites/{code}`.
+  Future<DateTime?> getCampInviteExpiry(String joinCode);
+
+  /// Admin or Camp Lead (`managerIds`): updates camp metadata, pricing, skiDays, status, enrolled instructors/managers, and syncs `campInvites/{code}`.
+  Future<void> updateCamp({
+    required Camp updatedCamp,
+    String? previousJoinCode,
+    DateTime? inviteExpiresAt,
+    required AppUser adminUser,
+  });
+
+  /// Admin-only: permanently deletes a camp, its subcollections, and its invite code.
+  Future<void> deleteCamp({
+    required String campId,
+    String? joinCode,
+  });
+
+  /// Admin or Camp Manager: lists all users (pending & active) for approval or camp assignment.
   Future<List<AppUser>> listAllUsers();
 
-  /// Admin-only: approves (`active: true`) or deactivates (`active: false`) an instructor account.
+  /// Admin or Camp Manager (pending -> active only): approves or deactivates an account.
   Future<void> setUserActiveStatus({
     required String uid,
     required bool active,
+  });
+
+  /// Admin-only: changes a user's global role (`admin`, `camp_manager`, `instructor`).
+  Future<void> setUserRole({
+    required String uid,
+    required UserRole role,
   });
 
   Future<void> resetDemoData();

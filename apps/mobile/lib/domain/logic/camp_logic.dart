@@ -217,4 +217,98 @@ class CampLogic {
     }
     return parts.isEmpty ? '' : ' (${parts.join(', ')})';
   }
+
+  /// Classifies a camp relative to [now] (defaults to local current date):
+  /// - `past`: archived OR last ski day is strictly before today
+  /// - `live`: today is between `firstSkiDay - 1 day` (arrival eve) and `lastSkiDay`
+  /// - `upcoming`: starts after tomorrow (or has no skiDays configured yet)
+  static CampTimeState classifyCampTime(Camp camp, {DateTime? now}) {
+    if (camp.status == CampStatus.archived) return CampTimeState.past;
+    if (camp.skiDays.isEmpty) return CampTimeState.upcoming;
+
+    final sorted = [...camp.skiDays]..sort();
+    final first = DateTime.tryParse(sorted.first);
+    final last = DateTime.tryParse(sorted.last);
+    if (first == null || last == null) return CampTimeState.upcoming;
+
+    final refNow = now ?? DateTime.now();
+    final today = DateTime(refNow.year, refNow.month, refNow.day);
+    final liveStart = DateTime(first.year, first.month, first.day)
+        .subtract(const Duration(days: 1));
+    final lastDay = DateTime(last.year, last.month, last.day);
+
+    if (today.isAfter(lastDay)) return CampTimeState.past;
+    if (!today.isBefore(liveStart) && !today.isAfter(lastDay)) {
+      return CampTimeState.live;
+    }
+    return CampTimeState.upcoming;
+  }
+
+  /// Sorts camps cleanly: LIVE first, then upcoming (earliest start first), then past (most recent first).
+  static List<Camp> sortCampsForDisplay(List<Camp> camps, {DateTime? now}) {
+    int rank(Camp c) {
+      switch (classifyCampTime(c, now: now)) {
+        case CampTimeState.live:
+          return 0;
+        case CampTimeState.upcoming:
+          return 1;
+        case CampTimeState.past:
+          return 2;
+      }
+    }
+
+    String firstDayKey(Camp c) {
+      if (c.skiDays.isEmpty) return '9999-99-99';
+      final s = [...c.skiDays]..sort();
+      return s.first;
+    }
+
+    final copy = [...camps];
+    copy.sort((a, b) {
+      final ra = rank(a);
+      final rb = rank(b);
+      if (ra != rb) return ra.compareTo(rb);
+      final ka = firstDayKey(a);
+      final kb = firstDayKey(b);
+      // Past camps sorted newest first; live & upcoming sorted earliest first
+      return ra == 2 ? kb.compareTo(ka) : ka.compareTo(kb);
+    });
+    return copy;
+  }
+
+  /// Resolves the camp to open automatically in "Grupa Mea" on app startup:
+  /// 1. Any currently LIVE camp (if multiple live, prefer [savedCampId] if among them)
+  /// 2. Otherwise [savedCampId] if it exists in [camps] and is NOT past
+  /// 3. Otherwise null (so the app opens on the "Tabere" tab)
+  static String? resolveAutoActiveCampId(
+    List<Camp> camps, {
+    String? savedCampId,
+    DateTime? now,
+  }) {
+    if (camps.isEmpty) return null;
+
+    final liveCamps = camps
+        .where((c) => classifyCampTime(c, now: now) == CampTimeState.live)
+        .toList();
+    if (liveCamps.isNotEmpty) {
+      if (savedCampId != null && liveCamps.any((c) => c.id == savedCampId)) {
+        return savedCampId;
+      }
+      return liveCamps.first.id;
+    }
+
+    if (savedCampId != null) {
+      for (final c in camps) {
+        if (c.id == savedCampId &&
+            classifyCampTime(c, now: now) != CampTimeState.past) {
+          return c.id;
+        }
+      }
+    }
+
+    return null;
+  }
 }
+
+enum CampTimeState { live, upcoming, past }
+

@@ -371,4 +371,77 @@ void main() {
       expect(reportElena, contains('Total: 6 pct'));
     });
   });
+
+  group('CampLogic lifecycle & camp_manager permissions', () {
+    const campLive = Camp(
+      id: 'c-live',
+      name: 'Live Camp',
+      campCode: 'live',
+      joinCode: 'live',
+      campType: CampType.adultSki,
+      skiDays: ['2027-01-10', '2027-01-11', '2027-01-12'],
+      managerIds: ['mgr-1', 'instr-lead'],
+    );
+    const campUpcoming = Camp(
+      id: 'c-up',
+      name: 'Upcoming Camp',
+      campCode: 'up',
+      joinCode: 'up',
+      campType: CampType.kids,
+      skiDays: ['2027-02-01', '2027-02-04'],
+      managerIds: ['mgr-2'],
+    );
+    const campPast = Camp(
+      id: 'c-past',
+      name: 'Past Camp',
+      campCode: 'past',
+      joinCode: 'past',
+      campType: CampType.adultSnowboard,
+      skiDays: ['2026-12-01', '2026-12-04'],
+    );
+
+    test('classifyCampTime marks arrival eve and ski days as live, earlier as upcoming, after last day as past', () {
+      expect(CampLogic.classifyCampTime(campLive, now: DateTime(2027, 1, 8)), CampTimeState.upcoming);
+      expect(CampLogic.classifyCampTime(campLive, now: DateTime(2027, 1, 9)), CampTimeState.live);
+      expect(CampLogic.classifyCampTime(campLive, now: DateTime(2027, 1, 12)), CampTimeState.live);
+      expect(CampLogic.classifyCampTime(campLive, now: DateTime(2027, 1, 13)), CampTimeState.past);
+      expect(
+        CampLogic.classifyCampTime(campLive.copyWith(status: CampStatus.archived), now: DateTime(2027, 1, 10)),
+        CampTimeState.past,
+      );
+    });
+
+    test('resolveAutoActiveCampId prioritizes LIVE camp, then saved non-past camp, else null', () {
+      final camps = [campPast, campUpcoming, campLive];
+      // During live camp -> opens live camp even if another upcoming camp was previously saved
+      expect(
+        CampLogic.resolveAutoActiveCampId(camps, savedCampId: 'c-up', now: DateTime(2027, 1, 10)),
+        equals('c-live'),
+      );
+      // Outside live camp -> honors saved upcoming camp
+      expect(
+        CampLogic.resolveAutoActiveCampId(camps, savedCampId: 'c-up', now: DateTime(2027, 1, 20)),
+        equals('c-up'),
+      );
+      // Saved camp is past & none live -> returns null so user lands on Camps tab
+      expect(
+        CampLogic.resolveAutoActiveCampId(camps, savedCampId: 'c-past', now: DateTime(2027, 1, 20)),
+        isNull,
+      );
+    });
+
+    test('Camp.isManagedBy supports Admin, multiple camp managers, and delegated instructors', () {
+      const admin = AppUser(uid: 'adm', role: UserRole.admin, firstName: 'A', lastName: 'B', email: 'a@b.c');
+      const mgr1 = AppUser(uid: 'mgr-1', role: UserRole.campManager, firstName: 'M1', lastName: 'B', email: 'm1@b.c');
+      const mgr2 = AppUser(uid: 'mgr-2', role: UserRole.campManager, firstName: 'M2', lastName: 'B', email: 'm2@b.c');
+      const delegated = AppUser(uid: 'instr-lead', role: UserRole.instructor, firstName: 'I', lastName: 'L', email: 'i@b.c');
+
+      expect(campLive.isManagedBy(admin), isTrue);
+      expect(campLive.isManagedBy(mgr1), isTrue);
+      expect(campLive.isManagedBy(delegated), isTrue);
+      expect(campLive.isManagedBy(mgr2), isFalse);
+      expect(mgr1.canCreateCamps, isTrue);
+      expect(delegated.canCreateCamps, isFalse);
+    });
+  });
 }

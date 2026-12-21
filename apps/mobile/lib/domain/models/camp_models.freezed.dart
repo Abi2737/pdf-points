@@ -892,7 +892,7 @@ as double,
 /// @nodoc
 mixin _$Camp {
 
- String get id; String get name; String get campCode; String get joinCode; CampType get campType; PricingCategory get pricingCategory; String get locationMode; List<String> get skiDays; CampStatus get status; CampPricingConfig get pricing; List<LiftDefinition> get lifts; List<String> get instructorIds;
+ String get id; String get name; String get campCode; String get joinCode; CampType get campType; PricingCategory get pricingCategory; String get locationMode; List<String> get skiDays; CampStatus get status; CampPricingConfig get pricing; List<LiftDefinition> get lifts; List<String> get instructorIds; List<String> get managerIds;
 /// Create a copy of Camp
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -906,20 +906,20 @@ $CampCopyWith<Camp> get copyWith => _$CampCopyWithImpl<Camp>(this as Camp, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as Camp;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Camp&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.campCode, _this.campCode) || other.campCode == _this.campCode)&&(identical(other.joinCode, _this.joinCode) || other.joinCode == _this.joinCode)&&(identical(other.campType, _this.campType) || other.campType == _this.campType)&&(identical(other.pricingCategory, _this.pricingCategory) || other.pricingCategory == _this.pricingCategory)&&(identical(other.locationMode, _this.locationMode) || other.locationMode == _this.locationMode)&&const DeepCollectionEquality().equals(other.skiDays, _this.skiDays)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.pricing, _this.pricing) || other.pricing == _this.pricing)&&const DeepCollectionEquality().equals(other.lifts, _this.lifts)&&const DeepCollectionEquality().equals(other.instructorIds, _this.instructorIds));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Camp&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.campCode, _this.campCode) || other.campCode == _this.campCode)&&(identical(other.joinCode, _this.joinCode) || other.joinCode == _this.joinCode)&&(identical(other.campType, _this.campType) || other.campType == _this.campType)&&(identical(other.pricingCategory, _this.pricingCategory) || other.pricingCategory == _this.pricingCategory)&&(identical(other.locationMode, _this.locationMode) || other.locationMode == _this.locationMode)&&const DeepCollectionEquality().equals(other.skiDays, _this.skiDays)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.pricing, _this.pricing) || other.pricing == _this.pricing)&&const DeepCollectionEquality().equals(other.lifts, _this.lifts)&&const DeepCollectionEquality().equals(other.instructorIds, _this.instructorIds)&&const DeepCollectionEquality().equals(other.managerIds, _this.managerIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Camp;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.campCode,_this.joinCode,_this.campType,_this.pricingCategory,_this.locationMode,const DeepCollectionEquality().hash(_this.skiDays),_this.status,_this.pricing,const DeepCollectionEquality().hash(_this.lifts),const DeepCollectionEquality().hash(_this.instructorIds));
+  return Object.hash(runtimeType,_this.id,_this.name,_this.campCode,_this.joinCode,_this.campType,_this.pricingCategory,_this.locationMode,const DeepCollectionEquality().hash(_this.skiDays),_this.status,_this.pricing,const DeepCollectionEquality().hash(_this.lifts),const DeepCollectionEquality().hash(_this.instructorIds),const DeepCollectionEquality().hash(_this.managerIds));
 }
 
 @override
 String toString() {
   final _this = this as Camp;
-  return 'Camp(id: ${_this.id}, name: ${_this.name}, campCode: ${_this.campCode}, joinCode: ${_this.joinCode}, campType: ${_this.campType}, pricingCategory: ${_this.pricingCategory}, locationMode: ${_this.locationMode}, skiDays: ${_this.skiDays}, status: ${_this.status}, pricing: ${_this.pricing}, lifts: ${_this.lifts}, instructorIds: ${_this.instructorIds})';
+  return 'Camp(id: ${_this.id}, name: ${_this.name}, campCode: ${_this.campCode}, joinCode: ${_this.joinCode}, campType: ${_this.campType}, pricingCategory: ${_this.pricingCategory}, locationMode: ${_this.locationMode}, skiDays: ${_this.skiDays}, status: ${_this.status}, pricing: ${_this.pricing}, lifts: ${_this.lifts}, instructorIds: ${_this.instructorIds}, managerIds: ${_this.managerIds})';
 }
 
 
@@ -930,7 +930,7 @@ abstract mixin class $CampCopyWith<$Res>  {
   factory $CampCopyWith(Camp value, $Res Function(Camp) _then) = _$CampCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String campCode, String joinCode, CampType campType, PricingCategory pricingCategory, String locationMode, List<String> skiDays, CampStatus status, CampPricingConfig pricing, List<LiftDefinition> lifts, List<String> instructorIds
+ String id, String name, String campCode, String joinCode, CampType campType, PricingCategory pricingCategory, String locationMode, List<String> skiDays, CampStatus status, CampPricingConfig pricing, List<LiftDefinition> lifts, List<String> instructorIds, List<String> managerIds
 });
 
 
@@ -947,7 +947,7 @@ class _$CampCopyWithImpl<$Res>
 
 /// Create a copy of Camp
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? campCode = null,Object? joinCode = null,Object? campType = null,Object? pricingCategory = null,Object? locationMode = null,Object? skiDays = null,Object? status = null,Object? pricing = null,Object? lifts = null,Object? instructorIds = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? campCode = null,Object? joinCode = null,Object? campType = null,Object? pricingCategory = null,Object? locationMode = null,Object? skiDays = null,Object? status = null,Object? pricing = null,Object? lifts = null,Object? instructorIds = null,Object? managerIds = null,}) {
   return _then(Camp(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -961,6 +961,7 @@ as List<String>,status: null == status ? _self.status : status // ignore: cast_n
 as CampStatus,pricing: null == pricing ? _self.pricing : pricing // ignore: cast_nullable_to_non_nullable
 as CampPricingConfig,lifts: null == lifts ? _self.lifts : lifts // ignore: cast_nullable_to_non_nullable
 as List<LiftDefinition>,instructorIds: null == instructorIds ? _self.instructorIds : instructorIds // ignore: cast_nullable_to_non_nullable
+as List<String>,managerIds: null == managerIds ? _self.managerIds : managerIds // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }
@@ -1055,10 +1056,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String campCode,  String joinCode,  CampType campType,  PricingCategory pricingCategory,  String locationMode,  List<String> skiDays,  CampStatus status,  CampPricingConfig pricing,  List<LiftDefinition> lifts,  List<String> instructorIds)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String campCode,  String joinCode,  CampType campType,  PricingCategory pricingCategory,  String locationMode,  List<String> skiDays,  CampStatus status,  CampPricingConfig pricing,  List<LiftDefinition> lifts,  List<String> instructorIds,  List<String> managerIds)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Camp() when $default != null:
-return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType,_that.pricingCategory,_that.locationMode,_that.skiDays,_that.status,_that.pricing,_that.lifts,_that.instructorIds);case _:
+return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType,_that.pricingCategory,_that.locationMode,_that.skiDays,_that.status,_that.pricing,_that.lifts,_that.instructorIds,_that.managerIds);case _:
   return orElse();
 
 }
@@ -1076,10 +1077,10 @@ return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String campCode,  String joinCode,  CampType campType,  PricingCategory pricingCategory,  String locationMode,  List<String> skiDays,  CampStatus status,  CampPricingConfig pricing,  List<LiftDefinition> lifts,  List<String> instructorIds)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String campCode,  String joinCode,  CampType campType,  PricingCategory pricingCategory,  String locationMode,  List<String> skiDays,  CampStatus status,  CampPricingConfig pricing,  List<LiftDefinition> lifts,  List<String> instructorIds,  List<String> managerIds)  $default,) {final _that = this;
 switch (_that) {
 case _Camp():
-return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType,_that.pricingCategory,_that.locationMode,_that.skiDays,_that.status,_that.pricing,_that.lifts,_that.instructorIds);case _:
+return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType,_that.pricingCategory,_that.locationMode,_that.skiDays,_that.status,_that.pricing,_that.lifts,_that.instructorIds,_that.managerIds);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1096,10 +1097,10 @@ return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String campCode,  String joinCode,  CampType campType,  PricingCategory pricingCategory,  String locationMode,  List<String> skiDays,  CampStatus status,  CampPricingConfig pricing,  List<LiftDefinition> lifts,  List<String> instructorIds)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String campCode,  String joinCode,  CampType campType,  PricingCategory pricingCategory,  String locationMode,  List<String> skiDays,  CampStatus status,  CampPricingConfig pricing,  List<LiftDefinition> lifts,  List<String> instructorIds,  List<String> managerIds)?  $default,) {final _that = this;
 switch (_that) {
 case _Camp() when $default != null:
-return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType,_that.pricingCategory,_that.locationMode,_that.skiDays,_that.status,_that.pricing,_that.lifts,_that.instructorIds);case _:
+return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType,_that.pricingCategory,_that.locationMode,_that.skiDays,_that.status,_that.pricing,_that.lifts,_that.instructorIds,_that.managerIds);case _:
   return null;
 
 }
@@ -1111,7 +1112,7 @@ return $default(_that.id,_that.name,_that.campCode,_that.joinCode,_that.campType
 @JsonSerializable()
 
 class _Camp extends Camp {
-  const _Camp({required this.id, required this.name, required this.campCode, required this.joinCode, required this.campType, this.pricingCategory = PricingCategory.adult, this.locationMode = 'poiana_brasov',  List<String> skiDays = const <String>[], this.status = CampStatus.active, this.pricing = const CampPricingConfig(),  List<LiftDefinition> lifts = const <LiftDefinition>[],  List<String> instructorIds = const <String>[]}): _skiDays = skiDays,_lifts = lifts,_instructorIds = instructorIds,super._();
+  const _Camp({required this.id, required this.name, required this.campCode, required this.joinCode, required this.campType, this.pricingCategory = PricingCategory.adult, this.locationMode = 'poiana_brasov',  List<String> skiDays = const <String>[], this.status = CampStatus.active, this.pricing = const CampPricingConfig(),  List<LiftDefinition> lifts = const <LiftDefinition>[],  List<String> instructorIds = const <String>[],  List<String> managerIds = const <String>[]}): _skiDays = skiDays,_lifts = lifts,_instructorIds = instructorIds,_managerIds = managerIds,super._();
   factory _Camp.fromJson(Map<String, dynamic> json) => _$CampFromJson(json);
 
 @override final  String id;
@@ -1144,6 +1145,13 @@ class _Camp extends Camp {
   return EqualUnmodifiableListView(_instructorIds);
 }
 
+ final  List<String> _managerIds;
+@override@JsonKey() List<String> get managerIds {
+  if (_managerIds is EqualUnmodifiableListView) return _managerIds;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_managerIds);
+}
+
 
 /// Create a copy of Camp
 /// with the given fields replaced by the non-null parameter values.
@@ -1158,18 +1166,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Camp&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.campCode, campCode) || other.campCode == campCode)&&(identical(other.joinCode, joinCode) || other.joinCode == joinCode)&&(identical(other.campType, campType) || other.campType == campType)&&(identical(other.pricingCategory, pricingCategory) || other.pricingCategory == pricingCategory)&&(identical(other.locationMode, locationMode) || other.locationMode == locationMode)&&const DeepCollectionEquality().equals(other.skiDays, _skiDays)&&(identical(other.status, status) || other.status == status)&&(identical(other.pricing, pricing) || other.pricing == pricing)&&const DeepCollectionEquality().equals(other.lifts, _lifts)&&const DeepCollectionEquality().equals(other.instructorIds, _instructorIds));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Camp&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.campCode, campCode) || other.campCode == campCode)&&(identical(other.joinCode, joinCode) || other.joinCode == joinCode)&&(identical(other.campType, campType) || other.campType == campType)&&(identical(other.pricingCategory, pricingCategory) || other.pricingCategory == pricingCategory)&&(identical(other.locationMode, locationMode) || other.locationMode == locationMode)&&const DeepCollectionEquality().equals(other.skiDays, _skiDays)&&(identical(other.status, status) || other.status == status)&&(identical(other.pricing, pricing) || other.pricing == pricing)&&const DeepCollectionEquality().equals(other.lifts, _lifts)&&const DeepCollectionEquality().equals(other.instructorIds, _instructorIds)&&const DeepCollectionEquality().equals(other.managerIds, _managerIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,campCode,joinCode,campType,pricingCategory,locationMode,const DeepCollectionEquality().hash(_skiDays),status,pricing,const DeepCollectionEquality().hash(_lifts),const DeepCollectionEquality().hash(_instructorIds));
+    return Object.hash(runtimeType,id,name,campCode,joinCode,campType,pricingCategory,locationMode,const DeepCollectionEquality().hash(_skiDays),status,pricing,const DeepCollectionEquality().hash(_lifts),const DeepCollectionEquality().hash(_instructorIds),const DeepCollectionEquality().hash(_managerIds));
 }
 
 @override
 String toString() {
-    return 'Camp(id: $id, name: $name, campCode: $campCode, joinCode: $joinCode, campType: $campType, pricingCategory: $pricingCategory, locationMode: $locationMode, skiDays: $skiDays, status: $status, pricing: $pricing, lifts: $lifts, instructorIds: $instructorIds)';
+    return 'Camp(id: $id, name: $name, campCode: $campCode, joinCode: $joinCode, campType: $campType, pricingCategory: $pricingCategory, locationMode: $locationMode, skiDays: $skiDays, status: $status, pricing: $pricing, lifts: $lifts, instructorIds: $instructorIds, managerIds: $managerIds)';
 }
 
 
@@ -1180,7 +1188,7 @@ abstract mixin class _$CampCopyWith<$Res> implements $CampCopyWith<$Res> {
   factory _$CampCopyWith(_Camp value, $Res Function(_Camp) _then) = __$CampCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String campCode, String joinCode, CampType campType, PricingCategory pricingCategory, String locationMode, List<String> skiDays, CampStatus status, CampPricingConfig pricing, List<LiftDefinition> lifts, List<String> instructorIds
+ String id, String name, String campCode, String joinCode, CampType campType, PricingCategory pricingCategory, String locationMode, List<String> skiDays, CampStatus status, CampPricingConfig pricing, List<LiftDefinition> lifts, List<String> instructorIds, List<String> managerIds
 });
 
 
@@ -1197,7 +1205,7 @@ class __$CampCopyWithImpl<$Res>
 
 /// Create a copy of Camp
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? campCode = null,Object? joinCode = null,Object? campType = null,Object? pricingCategory = null,Object? locationMode = null,Object? skiDays = null,Object? status = null,Object? pricing = null,Object? lifts = null,Object? instructorIds = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? campCode = null,Object? joinCode = null,Object? campType = null,Object? pricingCategory = null,Object? locationMode = null,Object? skiDays = null,Object? status = null,Object? pricing = null,Object? lifts = null,Object? instructorIds = null,Object? managerIds = null,}) {
   return _then(_Camp(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -1211,6 +1219,7 @@ as List<String>,status: null == status ? _self.status : status // ignore: cast_n
 as CampStatus,pricing: null == pricing ? _self.pricing : pricing // ignore: cast_nullable_to_non_nullable
 as CampPricingConfig,lifts: null == lifts ? _self._lifts : lifts // ignore: cast_nullable_to_non_nullable
 as List<LiftDefinition>,instructorIds: null == instructorIds ? _self._instructorIds : instructorIds // ignore: cast_nullable_to_non_nullable
+as List<String>,managerIds: null == managerIds ? _self._managerIds : managerIds // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }

@@ -6,6 +6,8 @@ part 'camp_models.g.dart';
 enum UserRole {
   @JsonValue('admin')
   admin,
+  @JsonValue('camp_manager')
+  campManager,
   @JsonValue('instructor')
   instructor,
 }
@@ -74,6 +76,13 @@ abstract class AppUser with _$AppUser {
 
   String get fullName => '$firstName $lastName'.trim();
 
+  bool get isAdmin => role == UserRole.admin;
+  bool get isCampManager => role == UserRole.campManager;
+  bool get canCreateCamps =>
+      role == UserRole.admin || role == UserRole.campManager;
+  bool get canApproveInstructors =>
+      role == UserRole.admin || role == UserRole.campManager;
+
   factory AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
 }
 
@@ -128,10 +137,15 @@ abstract class Camp with _$Camp {
     @Default(CampPricingConfig()) CampPricingConfig pricing,
     @Default(<LiftDefinition>[]) List<LiftDefinition> lifts,
     @Default(<String>[]) List<String> instructorIds,
+    @Default(<String>[]) List<String> managerIds,
   }) = _Camp;
 
   bool get isLocked => status == CampStatus.locked || status == CampStatus.archived;
   bool get isSkiTouring => campType == CampType.skiTouring;
+
+  bool isManagedBy(AppUser? user) =>
+      user != null &&
+      (user.role == UserRole.admin || managerIds.contains(user.uid));
 
   factory Camp.fromJson(Map<String, dynamic> json) => _$CampFromJson(json);
 }

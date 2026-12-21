@@ -142,7 +142,7 @@ class LocalDemoCampRepository implements CampDataRepository {
   }
 
   @override
-  Stream<List<Camp>> watchEnrolledCamps(String userUid) async* {
+  Stream<List<Camp>> watchEnrolledCamps(String userUid, {bool isAdmin = false}) async* {
     await _ensureLoaded();
     yield _bundles.values.map((b) => b.camp).toList();
     await for (final _ in _ctrl.stream) {
@@ -497,7 +497,10 @@ class LocalDemoCampRepository implements CampDataRepository {
     required AppUser adminUser,
   }) async {
     await _ensureLoaded();
-    final camp = parsed.camp.copyWith(instructorIds: [adminUser.uid]);
+    final camp = parsed.camp.copyWith(
+      instructorIds: [adminUser.uid],
+      managerIds: [adminUser.uid],
+    );
     _bundles[camp.id] = CampBundle(
       camp: camp,
       participants: parsed.participants,
@@ -511,6 +514,69 @@ class LocalDemoCampRepository implements CampDataRepository {
   }
 
   @override
+  Future<Camp> createManualCamp({
+    required Camp camp,
+    required DateTime inviteExpiresAt,
+    required AppUser creator,
+  }) async {
+    await _ensureLoaded();
+    final finalCamp = camp.copyWith(
+      lifts: camp.lifts.isEmpty ? kPoianaDefaultLifts : camp.lifts,
+      instructorIds: {...camp.instructorIds, creator.uid}.toList(),
+      managerIds: {...camp.managerIds, creator.uid}.toList(),
+    );
+    _bundles[finalCamp.id] = CampBundle(
+      camp: finalCamp,
+      participants: [
+        Participant(
+          id: creator.uid,
+          sortOrder: 1001,
+          firstName: creator.firstName,
+          lastName: creator.lastName,
+          email: creator.email,
+          isInstructor: true,
+          linkedUserId: creator.uid,
+        ),
+      ],
+      groups: const [],
+      liftEvents: const [],
+      cards: const [],
+      alerts: const [],
+    );
+    await _persist();
+    return finalCamp;
+  }
+
+  @override
+  Future<DateTime?> getCampInviteExpiry(String joinCode) async {
+    return DateTime.now().toUtc().add(const Duration(days: 14));
+  }
+
+  @override
+  Future<void> updateCamp({
+    required Camp updatedCamp,
+    String? previousJoinCode,
+    DateTime? inviteExpiresAt,
+    required AppUser adminUser,
+  }) async {
+    await _ensureLoaded();
+    final b = _bundles[updatedCamp.id];
+    if (b == null) return;
+    _bundles[updatedCamp.id] = b.copyWith(camp: updatedCamp);
+    await _persist();
+  }
+
+  @override
+  Future<void> deleteCamp({
+    required String campId,
+    String? joinCode,
+  }) async {
+    await _ensureLoaded();
+    _bundles.remove(campId);
+    await _persist();
+  }
+
+  @override
   Future<List<AppUser>> listAllUsers() async {
     return const [kDemoInstructorUser];
   }
@@ -519,6 +585,12 @@ class LocalDemoCampRepository implements CampDataRepository {
   Future<void> setUserActiveStatus({
     required String uid,
     required bool active,
+  }) async {}
+
+  @override
+  Future<void> setUserRole({
+    required String uid,
+    required UserRole role,
   }) async {}
 
   @override

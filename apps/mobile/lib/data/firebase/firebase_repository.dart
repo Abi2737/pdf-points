@@ -217,10 +217,11 @@ AppUser _parseUserDoc(
 }) {
   final data = _normalizeMap(raw);
   final rawRole = data['role']?.toString().toLowerCase();
-  final isLegacySuper = data['is_super'] != null && data['is_super'] != false;
-  final role = (rawRole == 'admin' || isLegacySuper)
+  final role = rawRole == 'admin'
       ? UserRole.admin
-      : UserRole.instructor;
+      : (rawRole == 'camp_manager'
+          ? UserRole.campManager
+          : UserRole.instructor);
 
   final email = (data['email'] as String?)?.trim().isNotEmpty == true
       ? (data['email'] as String).trim()
@@ -338,25 +339,83 @@ class FirebaseCampRepository implements CampDataRepository {
   bool get isDemoMode => false;
 
   @override
-  Stream<List<Camp>> watchEnrolledCamps(String userUid) {
-    return _db
+  Stream<List<Camp>> watchEnrolledCamps(String userUid, {bool isAdmin = false}) {
+    Camp? parseCamp(QueryDocumentSnapshot<Map<String, dynamic>> d) {
+      try {
+        final camp = Camp.fromJson(_normalizeDoc(d.id, d.data()));
+        return camp.lifts.isEmpty
+            ? camp.copyWith(lifts: kPoianaDefaultLifts)
+            : camp;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    if (isAdmin) {
+      return _db.collection('camps').snapshots().map(
+            (snap) => snap.docs.map(parseCamp).whereType<Camp>().toList(),
+          );
+    }
+
+    // Merge camps where user is enrolled as instructor OR listed as camp manager
+    final ctrl = StreamController<List<Camp>>();
+    final byIdInstr = <String, Camp>{};
+    final byIdMgr = <String, Camp>{};
+    bool hasInstr = false;
+    bool hasMgr = false;
+
+    void emit() {
+      if (ctrl.isClosed || (!hasInstr && !hasMgr)) return;
+      final merged = <String, Camp>{...byIdInstr, ...byIdMgr};
+      ctrl.add(merged.values.toList());
+    }
+
+    final subInstr = _db
         .collection('camps')
         .where('instructorIds', arrayContains: userUid)
         .snapshots()
-        .map((snap) {
-          final camps = <Camp>[];
-          for (final d in snap.docs) {
-            try {
-              final camp = Camp.fromJson(_normalizeDoc(d.id, d.data()));
-              camps.add(
-                camp.lifts.isEmpty
-                    ? camp.copyWith(lifts: kPoianaDefaultLifts)
-                    : camp,
-              );
-            } catch (_) {}
-          }
-          return camps;
-        });
+        .listen((snap) {
+      byIdInstr
+        ..clear()
+        ..addEntries(
+          snap.docs
+              .map(parseCamp)
+              .whereType<Camp>()
+              .map((c) => MapEntry(c.id, c)),
+        );
+      hasInstr = true;
+      emit();
+    }, onError: (_) {
+      hasInstr = true;
+      emit();
+    });
+
+    final subMgr = _db
+        .collection('camps')
+        .where('managerIds', arrayContains: userUid)
+        .snapshots()
+        .listen((snap) {
+      byIdMgr
+        ..clear()
+        ..addEntries(
+          snap.docs
+              .map(parseCamp)
+              .whereType<Camp>()
+              .map((c) => MapEntry(c.id, c)),
+        );
+      hasMgr = true;
+      emit();
+    }, onError: (_) {
+      hasMgr = true;
+      emit();
+    });
+
+    ctrl.onCancel = () async {
+      await subInstr.cancel();
+      await subMgr.cancel();
+      await ctrl.close();
+    };
+    return ctrl.stream;
   }
 
   @override
@@ -883,6 +942,7 @@ class FirebaseCampRepository implements CampDataRepository {
     final camp = parsed.camp.copyWith(
       joinCode: joinCode,
       instructorIds: [adminUser.uid],
+      managerIds: [adminUser.uid],
     );
 
     final campRef = _db.collection('camps').doc(camp.id);
@@ -901,7 +961,7 @@ class FirebaseCampRepository implements CampDataRepository {
           }),
     ];
 
-    // Ensure the importing Admin is also present as an instructor participant so My Group works immediately
+    // Ensure the importing Admin/Manager is also present as an instructor participant so My Group works immediately
     bool adminIncluded = false;
     for (final p in parsed.participants) {
       if (p.isInstructor &&
@@ -956,15 +1016,184 @@ class FirebaseCampRepository implements CampDataRepository {
   }
 
   @override
+  Future<Camp> createManualCamp({
+    required Camp camp,
+    required DateTime inviteExpiresAt,
+    required AppUser creator,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final joinCode = camp.joinCode.trim().toLowerCase();
+    final finalCamp = camp.copyWith(
+      joinCode: joinCode,
+      lifts: camp.lifts.isEmpty ? kPoianaDefaultLifts : camp.lifts,
+      instructorIds: {...camp.instructorIds, creator.uid}.toList(),
+      managerIds: {...camp.managerIds, creator.uid}.toList(),
+    );
+
+    final campRef = _db.collection('camps').doc(finalCamp.id);
+    final batch = _db.batch();
+    batch.set(campRef, finalCamp.toJson());
+    if (joinCode.isNotEmpty) {
+      batch.set(_db.collection('campInvites').doc(joinCode), {
+        'code': joinCode,
+        'campId': finalCamp.id,
+        'campName': finalCamp.name,
+        'active': finalCamp.status == CampStatus.active,
+        'expiresAt': Timestamp.fromDate(inviteExpiresAt.toUtc()),
+        'createdByUid': creator.uid,
+        'createdAt': nowIso,
+      });
+    }
+    final creatorParticipant = Participant(
+      id: creator.uid,
+      sortOrder: 1001,
+      firstName: creator.firstName,
+      lastName: creator.lastName,
+      phone: creator.phone,
+      email: creator.email,
+      isInstructor: true,
+      linkedUserId: creator.uid,
+    );
+    batch.set(
+      campRef.collection('participants').doc(creatorParticipant.id),
+      creatorParticipant.toJson(),
+    );
+    await batch.commit();
+    return finalCamp;
+  }
+
+  @override
+  Future<DateTime?> getCampInviteExpiry(String joinCode) async {
+    final code = joinCode.trim().toLowerCase();
+    if (code.isEmpty) return null;
+    try {
+      final snap = await _db.collection('campInvites').doc(code).get();
+      if (!snap.exists || snap.data() == null) return null;
+      final raw = snap.data()!['expiresAt'];
+      if (raw is Timestamp) return raw.toDate().toUtc();
+      if (raw is String) return DateTime.tryParse(raw)?.toUtc();
+    } catch (_) {}
+    return null;
+  }
+
+  @override
+  Future<void> updateCamp({
+    required Camp updatedCamp,
+    String? previousJoinCode,
+    DateTime? inviteExpiresAt,
+    required AppUser adminUser,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final newCode = updatedCamp.joinCode.trim().toLowerCase();
+    final oldCode = previousJoinCode?.trim().toLowerCase();
+    final campToSave = updatedCamp.copyWith(joinCode: newCode);
+
+    // Default invite expiration if not explicitly provided: last ski day + 1 day
+    DateTime effectiveExpiry =
+        inviteExpiresAt?.toUtc() ?? DateTime.now().toUtc().add(const Duration(days: 14));
+    if (inviteExpiresAt == null && campToSave.skiDays.isNotEmpty) {
+      final sorted = [...campToSave.skiDays]..sort();
+      final lastDt = DateTime.tryParse('${sorted.last}T23:59:59Z');
+      if (lastDt != null) {
+        effectiveExpiry = lastDt.add(const Duration(days: 1));
+      }
+    }
+
+    final batch = _db.batch();
+    batch.set(
+      _db.collection('camps').doc(campToSave.id),
+      campToSave.toJson(),
+      SetOptions(merge: true),
+    );
+
+    if (oldCode != null && oldCode.isNotEmpty && oldCode != newCode) {
+      batch.delete(_db.collection('campInvites').doc(oldCode));
+    }
+    if (newCode.isNotEmpty) {
+      batch.set(
+        _db.collection('campInvites').doc(newCode),
+        {
+          'code': newCode,
+          'campId': campToSave.id,
+          'campName': campToSave.name,
+          'active': campToSave.status == CampStatus.active,
+          'expiresAt': Timestamp.fromDate(effectiveExpiry),
+          'updatedByUid': adminUser.uid,
+          'updatedAt': nowIso,
+        },
+        SetOptions(merge: true),
+      );
+    }
+
+    await batch.commit();
+  }
+
+  @override
+  Future<void> deleteCamp({
+    required String campId,
+    String? joinCode,
+  }) async {
+    final campRef = _db.collection('camps').doc(campId);
+    const subcollections = [
+      'participants',
+      'groups',
+      'liftEvents',
+      'cards',
+      'alerts',
+      'groupTransfers',
+      'liveLocations',
+      'gpxTracks',
+      'payments',
+      'cardTransactions',
+      'expenses',
+      'auditLogs',
+    ];
+
+    final deleteRefs = <DocumentReference<Map<String, dynamic>>>[];
+    for (final sub in subcollections) {
+      try {
+        final snap = await campRef.collection(sub).get();
+        for (final doc in snap.docs) {
+          deleteRefs.add(doc.reference);
+        }
+      } catch (_) {}
+    }
+
+    final code = joinCode?.trim().toLowerCase();
+    if (code != null && code.isNotEmpty) {
+      deleteRefs.add(_db.collection('campInvites').doc(code));
+    }
+    deleteRefs.add(campRef);
+
+    const chunkSize = 400;
+    for (int i = 0; i < deleteRefs.length; i += chunkSize) {
+      final end = (i + chunkSize < deleteRefs.length)
+          ? i + chunkSize
+          : deleteRefs.length;
+      final batch = _db.batch();
+      for (int j = i; j < end; j++) {
+        batch.delete(deleteRefs[j]);
+      }
+      await batch.commit();
+    }
+  }
+
+  @override
   Future<List<AppUser>> listAllUsers() async {
     final snap = await _db.collection('users').get();
     final users = snap.docs
         .map((d) => _parseUserDoc(d.id, d.data()))
         .toList();
     users.sort((a, b) {
-      // Pending accounts first, then Admins, then Active instructors alphabetically
+      // Pending accounts first, then Admins, then Camp Managers, then Instructors alphabetically
       if (a.active != b.active) return a.active ? 1 : -1;
-      if (a.role != b.role) return a.role == UserRole.admin ? -1 : 1;
+      int roleRank(UserRole r) => switch (r) {
+            UserRole.admin => 0,
+            UserRole.campManager => 1,
+            UserRole.instructor => 2,
+          };
+      final rr = roleRank(a.role).compareTo(roleRank(b.role));
+      if (rr != 0) return rr;
       return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
     });
     return users;
@@ -976,6 +1205,19 @@ class FirebaseCampRepository implements CampDataRepository {
     required bool active,
   }) async {
     await _db.collection('users').doc(uid).update({'active': active});
+  }
+
+  @override
+  Future<void> setUserRole({
+    required String uid,
+    required UserRole role,
+  }) async {
+    final raw = switch (role) {
+      UserRole.admin => 'admin',
+      UserRole.campManager => 'camp_manager',
+      UserRole.instructor => 'instructor',
+    };
+    await _db.collection('users').doc(uid).update({'role': raw});
   }
 
   @override

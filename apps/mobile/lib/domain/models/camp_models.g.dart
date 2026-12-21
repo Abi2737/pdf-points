@@ -32,6 +32,7 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
 
 const _$UserRoleEnumMap = {
   UserRole.admin: 'admin',
+  UserRole.campManager: 'camp_manager',
   UserRole.instructor: 'instructor',
 };
 
@@ -126,6 +127,11 @@ _Camp _$CampFromJson(Map<String, dynamic> json) => _Camp(
           ?.map((e) => e as String)
           .toList() ??
       const <String>[],
+  managerIds:
+      (json['managerIds'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
 );
 
 Map<String, dynamic> _$CampToJson(_Camp instance) => <String, dynamic>{
@@ -141,6 +147,7 @@ Map<String, dynamic> _$CampToJson(_Camp instance) => <String, dynamic>{
   'pricing': instance.pricing,
   'lifts': instance.lifts,
   'instructorIds': instance.instructorIds,
+  'managerIds': instance.managerIds,
 };
 
 const _$CampTypeEnumMap = {

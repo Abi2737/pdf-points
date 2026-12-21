@@ -117,8 +117,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Select Adult Ski camp
+      // 1. Tap Adult Ski camp card -> opens CampDetailScreen -> inspect groups/instructors -> Open in My Group!
       await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('open_camp_in_group_btn')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('open_camp_in_group_btn')));
       await tester.pumpAndSettle();
 
       expect(find.text('262 pct'), findsOneWidget);
@@ -266,7 +269,7 @@ void main() {
   );
 
   testWidgets(
-    'Unified 3-tab Map & GPX screen: instructor pins, compact alert picker (own group first), and GPX tracks sheet',
+    'Unified 4-tab Map & GPX screen: instructor pins, compact alert picker (own group first), and GPX tracks sheet',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(412, 915);
@@ -287,16 +290,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Select Adult Ski camp
-      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      // Quick-open Adult Ski camp directly into Grupa Mea
+      await tester.tap(find.byKey(const Key('open_group_quick_camp-adulti-2027')));
       await tester.pumpAndSettle();
 
-      // Verify exactly 3 bottom navigation tabs
-      expect(find.byType(NavigationDestination), findsNWidgets(3));
-      expect(find.text('Hartă & GPX'), findsOneWidget);
+      // Verify exactly 4 permanent bottom navigation tabs
+      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      expect(find.text('Hartă'), findsOneWidget);
 
-      // Switch to Hartă & GPX tab
-      await tester.tap(find.text('Hartă & GPX'));
+      // Switch to Hartă tab
+      await tester.tap(find.text('Hartă'));
       await tester.pumpAndSettle();
 
       // Map renders with seeded Poiana Brașov instructor pins
@@ -377,18 +380,28 @@ void main() {
   );
 
   testWidgets(
-    'Permanent 3-tab bottom navigation bar on Home (Camps) screen with Solo Map & GPX and Settings access',
+    'Permanent 4-tab bottom navigation bar on Camps screen with Solo Map & GPX, Settings, and Camp Manager Expandable FAB',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
+      const campManagerUser = AppUser(
+        uid: 'mgr-test',
+        role: UserRole.campManager,
+        firstName: 'Radu',
+        lastName: 'Manager',
+        email: 'mgr@example.com',
+        active: true,
+      );
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             firebaseReadyProvider.overrideWithValue(false),
             isDemoModeProvider.overrideWith((ref) => true),
+            currentUserProvider.overrideWith((ref) => Stream.value(campManagerUser)),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
             forceSimulatedGpsProvider.overrideWithValue(true),
@@ -398,21 +411,31 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Permanent 3-tab bottom navigation bar is visible right on Home!
-      expect(find.byType(NavigationDestination), findsNWidgets(3));
+      // Permanent 4-tab bottom navigation bar is visible right on Camps screen!
+      expect(find.byType(NavigationDestination), findsNWidgets(4));
       expect(find.text('Tabere'), findsOneWidget);
-      expect(find.text('Hartă & GPX'), findsOneWidget);
+      expect(find.text('Hartă'), findsOneWidget);
       expect(find.text('Setări'), findsOneWidget);
 
-      // Tap Settings directly from Home (no camp selected)
+      // Camp Manager sees v1-inspired Expandable FAB with From Excel & Create Manually!
+      await tester.tap(find.byKey(const Key('add_camp_expand_fab')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fab_import_excel')), findsOneWidget);
+      expect(find.byKey(const Key('fab_create_manual')), findsOneWidget);
+      // Collapse FAB
+      await tester.tap(find.byKey(const Key('add_camp_expand_fab')));
+      await tester.pumpAndSettle();
+
+      // Tap Settings directly from Camps -> Camp Manager sees Approve New Instructors + Import Excel
       await tester.tap(find.text('Setări'));
       await tester.pumpAndSettle();
       expect(find.text('Limbă / Language'), findsOneWidget);
-      // Confirm legacy v1 cleanup & Demo reset are completely gone
+      expect(find.byKey(const Key('admin_import_excel_btn')), findsOneWidget);
+      expect(find.byKey(const Key('admin_manage_users_btn')), findsOneWidget);
       expect(find.byKey(const Key('admin_cleanup_v1_btn')), findsNothing);
 
-      // Tap Map & GPX directly from Home (Solo Mode — no camp selected!)
-      await tester.tap(find.text('Hartă & GPX'));
+      // Tap Hartă directly from Camps (Solo Mode — no camp selected!)
+      await tester.tap(find.text('Hartă'));
       await tester.pumpAndSettle();
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(find.textContaining('Mod Solo'), findsOneWidget);
