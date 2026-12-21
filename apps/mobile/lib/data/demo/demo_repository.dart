@@ -61,6 +61,13 @@ class LocalDemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser?> signInWithGoogle() async {
+    _user = kDemoInstructorUser;
+    _ctrl.add(_user);
+    return _user;
+  }
+
+  @override
   Future<AppUser> registerInstructor({
     required String firstName,
     required String lastName,

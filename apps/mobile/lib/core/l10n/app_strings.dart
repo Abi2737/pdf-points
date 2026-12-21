@@ -17,6 +17,8 @@ class AppStrings {
   String get firstName => isRo ? 'Prenume' : 'First Name';
   String get lastName => isRo ? 'Nume' : 'Last Name';
   String get signIn => isRo ? 'Autentificare' : 'Sign In';
+  String get continueWithGoogle => isRo ? 'Continuă cu Google' : 'Continue with Google';
+  String get orDivider => isRo ? 'sau' : 'or';
   String get register => isRo ? 'Creează cont instructor' : 'Create Instructor Account';
   String get switchToRegister => isRo ? 'Nu ai cont? Înregistrează-te' : 'No account? Register';
   String get switchToLogin => isRo ? 'Ai deja cont? Autentifică-te' : 'Already have an account? Sign in';

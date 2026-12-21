@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/poiana_constants.dart';
@@ -86,6 +87,83 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser?> signInWithGoogle() async {
+    final provider = GoogleAuthProvider()
+      ..addScope('email')
+      ..addScope('profile')
+      ..setCustomParameters({'prompt': 'select_account'});
+
+    UserCredential? cred;
+    if (kIsWeb) {
+      try {
+        cred = await _auth.signInWithPopup(provider);
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'popup-closed-by-user' ||
+            e.code == 'cancelled-popup-request') {
+          return null;
+        }
+        if (e.code == 'popup-blocked' ||
+            e.code == 'operation-not-supported-in-this-environment') {
+          // Mobile standalone PWAs sometimes block popups — gracefully fall back to redirect
+          await _auth.signInWithRedirect(provider);
+          return null;
+        }
+        rethrow;
+      }
+    } else {
+      try {
+        cred = await _auth.signInWithProvider(provider);
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'web-context-canceled' ||
+            e.code == 'canceled' ||
+            e.code == 'user-cancelled') {
+          return null;
+        }
+        rethrow;
+      }
+    }
+
+    final fbUser = cred.user;
+    if (fbUser == null) return null;
+    return _syncFirebaseUserProfile(fbUser);
+  }
+
+  Future<AppUser> _syncFirebaseUserProfile(User fbUser) async {
+    final uid = fbUser.uid;
+    final docRef = _db.collection('users').doc(uid);
+    final snap = await docRef.get();
+    if (snap.exists && snap.data() != null) {
+      final data = _normalizeMap(snap.data()!);
+      data['uid'] = uid;
+      var existing = AppUser.fromJson(data);
+      if ((existing.photoUrl == null || existing.photoUrl!.isEmpty) &&
+          fbUser.photoURL != null &&
+          fbUser.photoURL!.isNotEmpty) {
+        existing = existing.copyWith(photoUrl: fbUser.photoURL);
+        await docRef.set({'photoUrl': fbUser.photoURL}, SetOptions(merge: true));
+      }
+      _cached = existing;
+      return existing;
+    }
+
+    final (firstName, lastName) = _splitDisplayName(
+      fbUser.displayName,
+      fbUser.email,
+    );
+    final created = AppUser(
+      uid: uid,
+      role: UserRole.instructor,
+      firstName: firstName,
+      lastName: lastName,
+      email: fbUser.email ?? '',
+      photoUrl: fbUser.photoURL,
+    );
+    await docRef.set(created.toJson(), SetOptions(merge: true));
+    _cached = created;
+    return created;
+  }
+
+  @override
   Future<AppUser> registerInstructor({
     required String firstName,
     required String lastName,
@@ -132,6 +210,17 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 }
 
+(String, String) _splitDisplayName(String? displayName, String? email) {
+  final cleaned = (displayName ?? '').trim();
+  if (cleaned.isNotEmpty) {
+    final parts = cleaned.split(RegExp(r'\s+'));
+    if (parts.length == 1) return (parts.first, '');
+    return (parts.first, parts.sublist(1).join(' '));
+  }
+  final fallback = (email ?? '').split('@').first.trim();
+  return (fallback.isNotEmpty ? fallback : 'Instructor', '');
+}
+
 extension _UserDocStream on Stream<User?> {
   Stream<AppUser?> switchMapUser(
     FirebaseFirestore db,
@@ -156,12 +245,25 @@ extension _UserDocStream on Stream<User?> {
           onValue(u);
           ctrl.add(u);
         } else {
+          final (firstName, lastName) = _splitDisplayName(
+            fbUser.displayName,
+            fbUser.email,
+          );
           final u = AppUser(
             uid: fbUser.uid,
             role: UserRole.instructor,
-            firstName: fbUser.displayName ?? fbUser.email?.split('@').first ?? 'Instructor',
-            lastName: '',
+            firstName: firstName,
+            lastName: lastName,
             email: fbUser.email ?? '',
+            photoUrl: fbUser.photoURL,
+          );
+          // Auto-provision Firestore profile if signed in via Google redirect
+          unawaited(
+            db
+                .collection('users')
+                .doc(fbUser.uid)
+                .set(u.toJson(), SetOptions(merge: true))
+                .catchError((_) {}),
           );
           onValue(u);
           ctrl.add(u);

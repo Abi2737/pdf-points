@@ -305,6 +305,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Verify Sign in with Google button is present on LoginScreen
+      expect(find.byKey(const Key('google_sign_in_btn')), findsOneWidget);
+      expect(find.text('Continuă cu Google'), findsOneWidget);
+
       // Enter Demo Mode -> lands on Home (SelectCampScreen) with NO camp selected yet
       await tester.tap(find.byKey(const Key('enter_demo_mode_btn')));
       await tester.pumpAndSettle();

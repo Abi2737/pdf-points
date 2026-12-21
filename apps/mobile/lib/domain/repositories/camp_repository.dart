@@ -57,6 +57,7 @@ abstract class AuthRepository {
   Stream<AppUser?> watchCurrentUser();
   AppUser? get currentUser;
   Future<AppUser> signInWithEmail({required String email, required String password});
+  Future<AppUser?> signInWithGoogle();
   Future<AppUser> registerInstructor({
     required String firstName,
     required String lastName,
