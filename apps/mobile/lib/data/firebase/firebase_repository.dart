@@ -68,22 +68,8 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<AppUser> signInWithEmail({required String email, required String password}) async {
     final cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
-    final uid = cred.user!.uid;
-    final snap = await _db.collection('users').doc(uid).get();
-    if (snap.exists && snap.data() != null) {
-      final data = _normalizeMap(snap.data()!);
-      data['uid'] = uid;
-      _cached = AppUser.fromJson(data);
-      return _cached!;
-    }
-    _cached = AppUser(
-      uid: uid,
-      role: UserRole.instructor,
-      firstName: email.split('@').first,
-      lastName: '',
-      email: email.trim(),
-    );
-    return _cached!;
+    final fbUser = cred.user!;
+    return _syncFirebaseUserProfile(fbUser);
   }
 
   @override
@@ -133,17 +119,26 @@ class FirebaseAuthRepository implements AuthRepository {
     final docRef = _db.collection('users').doc(uid);
     final snap = await docRef.get();
     if (snap.exists && snap.data() != null) {
-      final data = _normalizeMap(snap.data()!);
-      data['uid'] = uid;
-      var existing = AppUser.fromJson(data);
-      if ((existing.photoUrl == null || existing.photoUrl!.isEmpty) &&
-          fbUser.photoURL != null &&
-          fbUser.photoURL!.isNotEmpty) {
-        existing = existing.copyWith(photoUrl: fbUser.photoURL);
-        await docRef.set({'photoUrl': fbUser.photoURL}, SetOptions(merge: true));
+      final raw = snap.data()!;
+      final parsed = _parseUserDoc(uid, raw, fbUser: fbUser);
+      // Gently backfill missing v2 fields (e.g. role / firstName / photoUrl) on legacy v1 user docs
+      final patch = <String, dynamic>{};
+      if (raw['role'] == null) {
+        patch['role'] = parsed.role == UserRole.admin ? 'admin' : 'instructor';
       }
-      _cached = existing;
-      return existing;
+      if (raw['firstName'] == null) patch['firstName'] = parsed.firstName;
+      if (raw['lastName'] == null) patch['lastName'] = parsed.lastName;
+      if (raw['active'] == null) patch['active'] = true;
+      if ((raw['photoUrl'] == null || raw['photoUrl'] == '') &&
+          parsed.photoUrl != null &&
+          parsed.photoUrl!.isNotEmpty) {
+        patch['photoUrl'] = parsed.photoUrl;
+      }
+      if (patch.isNotEmpty) {
+        unawaited(docRef.set(patch, SetOptions(merge: true)).catchError((_) {}));
+      }
+      _cached = parsed;
+      return parsed;
     }
 
     final (firstName, lastName) = _splitDisplayName(
@@ -210,6 +205,54 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 }
 
+/// Parses both v2 `users/{uid}` docs and legacy v1 docs (`is_super`, `username`, `image_url`).
+AppUser _parseUserDoc(
+  String uid,
+  Map<String, dynamic> raw, {
+  User? fbUser,
+}) {
+  final data = _normalizeMap(raw);
+  final rawRole = data['role']?.toString().toLowerCase();
+  final isLegacySuper = data['is_super'] != null && data['is_super'] != false;
+  final role = (rawRole == 'admin' || isLegacySuper)
+      ? UserRole.admin
+      : UserRole.instructor;
+
+  final email = (data['email'] as String?)?.trim().isNotEmpty == true
+      ? (data['email'] as String).trim()
+      : (fbUser?.email ?? '');
+
+  String firstName = (data['firstName'] as String?)?.trim() ?? '';
+  String lastName = (data['lastName'] as String?)?.trim() ?? '';
+  if (firstName.isEmpty && lastName.isEmpty) {
+    final legacyName = (data['username'] as String?)?.trim();
+    final (fn, ln) = _splitDisplayName(
+      (legacyName != null && legacyName.isNotEmpty)
+          ? legacyName
+          : fbUser?.displayName,
+      email,
+    );
+    firstName = fn;
+    lastName = ln;
+  }
+
+  final rawPhoto = (data['photoUrl'] as String?)?.trim() ??
+      (data['image_url'] as String?)?.trim() ??
+      fbUser?.photoURL;
+
+  return AppUser(
+    uid: uid,
+    role: role,
+    firstName: firstName,
+    lastName: lastName,
+    email: email,
+    phone: data['phone'] as String?,
+    photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : null,
+    preferredLanguage: (data['preferredLanguage'] as String?) ?? 'ro',
+    active: data['active'] is bool ? data['active'] as bool : true,
+  );
+}
+
 (String, String) _splitDisplayName(String? displayName, String? email) {
   final cleaned = (displayName ?? '').trim();
   if (cleaned.isNotEmpty) {
@@ -239,9 +282,7 @@ extension _UserDocStream on Stream<User?> {
       }
       docSub = db.collection('users').doc(fbUser.uid).snapshots().listen((snap) {
         if (snap.exists && snap.data() != null) {
-          final data = _normalizeMap(snap.data()!);
-          data['uid'] = fbUser.uid;
-          final u = AppUser.fromJson(data);
+          final u = _parseUserDoc(fbUser.uid, snap.data()!, fbUser: fbUser);
           onValue(u);
           ctrl.add(u);
         } else {
@@ -297,10 +338,22 @@ class FirebaseCampRepository implements CampDataRepository {
         .collection('camps')
         .where('instructorIds', arrayContains: userUid)
         .snapshots()
-        .map((snap) => snap.docs.map((d) {
+        .map((snap) {
+          final camps = <Camp>[];
+          for (final d in snap.docs) {
+            try {
               final camp = Camp.fromJson(_normalizeDoc(d.id, d.data()));
-              return camp.lifts.isEmpty ? camp.copyWith(lifts: kPoianaDefaultLifts) : camp;
-            }).toList());
+              camps.add(
+                camp.lifts.isEmpty
+                    ? camp.copyWith(lifts: kPoianaDefaultLifts)
+                    : camp,
+              );
+            } catch (_) {
+              // Skip incompatible legacy v1 camp documents cleanly
+            }
+          }
+          return camps;
+        });
   }
 
   @override
