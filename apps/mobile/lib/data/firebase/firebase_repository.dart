@@ -386,13 +386,17 @@ class FirebaseCampRepository implements CampDataRepository {
     List<GroupTransferNotice> transferNotices = const [];
     List<LiveLocation> liveLocations = const [];
     List<GpxTrack> gpxTracks = const [];
-    Map<String, int> liftPointOverrides = const {};
+    Map<String, ({int? points, String? verifiedDay})> globalLiftPoints = const {};
 
     void emit() {
       if (camp == null || ctrl.isClosed) return;
       final effectiveLifts = camp!.lifts.map((l) {
-        final ov = liftPointOverrides[l.id];
-        return ov != null ? l.copyWith(defaultPoints: ov) : l;
+        final ov = globalLiftPoints[l.id];
+        if (ov == null) return l;
+        return l.copyWith(
+          defaultPoints: ov.points ?? l.defaultPoints,
+          verifiedDay: ov.verifiedDay ?? l.verifiedDay,
+        );
       }).toList();
       ctrl.add(CampBundle(
         camp: camp!.copyWith(lifts: effectiveLifts),
@@ -473,15 +477,18 @@ class FirebaseCampRepository implements CampDataRepository {
           ..sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
         emit();
       }),
-      campRef.collection('liftOverrides').snapshots().listen((snap) {
-        final next = <String, int>{};
+      _db.collection('lift-points').snapshots().listen((snap) {
+        final next = <String, ({int? points, String? verifiedDay})>{};
         for (final d in snap.docs) {
-          final pts = d.data()['defaultPoints'];
-          if (pts is num && pts.toInt() > 0) {
-            next[d.id] = pts.toInt();
-          }
+          final data = d.data();
+          final pts = data['points'] ?? data['defaultPoints'];
+          final vDay = data['verifiedDay'] as String?;
+          next[d.id] = (
+            points: (pts is num && pts.toInt() > 0) ? pts.toInt() : null,
+            verifiedDay: vDay,
+          );
         }
-        liftPointOverrides = next;
+        globalLiftPoints = next;
         emit();
       }),
     ];
@@ -770,18 +777,25 @@ class FirebaseCampRepository implements CampDataRepository {
     required String actorUid,
     required String actorName,
   }) async {
-    await _db
-        .collection('camps')
-        .doc(campId)
-        .collection('liftOverrides')
-        .doc(liftId)
-        .set({
-      'liftId': liftId,
-      'defaultPoints': newPoints,
-      'updatedByUid': actorUid,
-      'updatedByName': actorName,
-      'updatedAt': DateTime.now().toUtc().toIso8601String(),
-    });
+    final now = DateTime.now().toUtc();
+    final todayIso = now.toIso8601String().substring(0, 10);
+    final def = kPoianaDefaultLifts.where((l) => l.id == liftId).firstOrNull;
+    await _db.collection('lift-points').doc(liftId).set(
+      {
+        'id': liftId,
+        if (def != null) 'name': def.name,
+        if (def != null) 'code': def.code,
+        if (def != null) 'type': def.type.name,
+        if (def != null) 'locationName': def.locationName,
+        'points': newPoints,
+        'defaultPoints': newPoints,
+        'verifiedDay': todayIso,
+        'updatedByUid': actorUid,
+        'updatedByName': actorName,
+        'updatedAt': now.toIso8601String(),
+      },
+      SetOptions(merge: true),
+    );
   }
 
   @override
@@ -814,6 +828,203 @@ class FirebaseCampRepository implements CampDataRepository {
         .collection('gpxTracks')
         .doc(track.id)
         .set(track.toJson());
+  }
+
+  @override
+  Future<AdminCleanupSummary> cleanupLegacyV1Data({
+    required AppUser adminUser,
+  }) async {
+    int usersCleaned = 0;
+    int legacyCampsDeleted = 0;
+    int pendingUpdatesDeleted = 0;
+    int liftPointsSeeded = 0;
+
+    // 1. Clean legacy v1 fields from `users` collection while preserving v2 profile & role
+    final usersSnap = await _db.collection('users').get();
+    for (final doc in usersSnap.docs) {
+      final raw = doc.data();
+      final hasLegacy = raw.containsKey('groupId') ||
+          raw.containsKey('isInstructor') ||
+          raw.containsKey('is_super') ||
+          raw.containsKey('id') ||
+          raw.containsKey('username') ||
+          raw.containsKey('image_url') ||
+          raw['role'] == null;
+      if (!hasLegacy) continue;
+      final parsed = _parseUserDoc(doc.id, raw);
+      await doc.reference.update({
+        'role': parsed.role == UserRole.admin ? 'admin' : 'instructor',
+        'firstName': parsed.firstName,
+        'lastName': parsed.lastName,
+        'email': parsed.email,
+        'active': parsed.active,
+        'preferredLanguage': parsed.preferredLanguage,
+        if (parsed.photoUrl != null) 'photoUrl': parsed.photoUrl,
+        'groupId': FieldValue.delete(),
+        'isInstructor': FieldValue.delete(),
+        'is_super': FieldValue.delete(),
+        'id': FieldValue.delete(),
+        'username': FieldValue.delete(),
+        'image_url': FieldValue.delete(),
+      });
+      usersCleaned++;
+    }
+
+    // 2. Delete all docs in legacy `todays-pending-lifts-update`
+    try {
+      final pendingSnap =
+          await _db.collection('todays-pending-lifts-update').get();
+      for (final doc in pendingSnap.docs) {
+        await doc.reference.delete();
+        pendingUpdatesDeleted++;
+      }
+    } catch (_) {}
+
+    // 3. Clean old v1 lift-points docs and seed clean v2 global Poiana Brașov `lift-points`
+    final validIds = kPoianaDefaultLifts.map((l) => l.id).toSet();
+    final existingLiftsSnap = await _db.collection('lift-points').get();
+    for (final doc in existingLiftsSnap.docs) {
+      if (!validIds.contains(doc.id)) {
+        await doc.reference.delete();
+      }
+    }
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final todayIso = nowIso.substring(0, 10);
+    for (final lift in kPoianaDefaultLifts) {
+      await _db.collection('lift-points').doc(lift.id).set(
+        {
+          'id': lift.id,
+          'name': lift.name,
+          'code': lift.code,
+          'type': lift.type.name,
+          'locationName': lift.locationName,
+          'verticalMeters': lift.verticalMeters,
+          'points': lift.defaultPoints,
+          'defaultPoints': lift.defaultPoints,
+          'verifiedDay': todayIso,
+          'updatedByUid': adminUser.uid,
+          'updatedByName': adminUser.fullName,
+          'updatedAt': nowIso,
+        },
+        SetOptions(merge: true),
+      );
+      liftPointsSeeded++;
+    }
+
+    // 4. Delete ONLY legacy v1 camps (docs missing v2 `campType` & `instructorIds`) + their subcollections
+    final campsSnap = await _db.collection('camps').get();
+    for (final doc in campsSnap.docs) {
+      final data = doc.data();
+      final isV2Camp =
+          data.containsKey('campType') && data.containsKey('instructorIds');
+      if (isV2Camp) continue;
+      for (final sub in const ['lifts', 'skiGroups', 'participants', 'liftOverrides']) {
+        try {
+          final subSnap = await doc.reference.collection(sub).get();
+          for (final sDoc in subSnap.docs) {
+            await sDoc.reference.delete();
+          }
+        } catch (_) {}
+      }
+      await doc.reference.delete();
+      legacyCampsDeleted++;
+    }
+
+    return AdminCleanupSummary(
+      usersCleaned: usersCleaned,
+      legacyCampsDeleted: legacyCampsDeleted,
+      pendingUpdatesDeleted: pendingUpdatesDeleted,
+      liftPointsSeeded: liftPointsSeeded,
+    );
+  }
+
+  @override
+  Future<Camp> seedV2TestCamp({required AppUser adminUser}) async {
+    final now = DateTime.now().toUtc();
+    final nowIso = now.toIso8601String();
+    final campId = 'camp-test-v2-${now.millisecondsSinceEpoch.toString().substring(7)}';
+    final skiDays = List.generate(
+      4,
+      (i) => now.add(Duration(days: i)).toIso8601String().substring(0, 10),
+    );
+    final camp = Camp(
+      id: campId,
+      name: 'Schi Adulți — Test v2 Poiana Brașov',
+      campCode: 'test-v2',
+      joinCode: 'pdftest',
+      campType: CampType.adultSki,
+      pricingCategory: PricingCategory.adult,
+      skiDays: skiDays,
+      lifts: kPoianaDefaultLifts,
+      instructorIds: [adminUser.uid],
+    );
+
+    final campRef = _db.collection('camps').doc(campId);
+    final batch = _db.batch();
+    batch.set(campRef, camp.toJson());
+
+    final grpId = 'grp-${adminUser.uid.substring(0, 6)}';
+    final group = SkiGroup(
+      id: grpId,
+      name: adminUser.firstName.isNotEmpty ? adminUser.firstName : 'Grupa Mea',
+      instructorUid: adminUser.uid,
+      instructorName: adminUser.fullName,
+      discipline: 'ski',
+      createdAt: nowIso,
+    );
+    batch.set(campRef.collection('groups').doc(grpId), group.toJson());
+
+    final sampleParticipants = [
+      Participant(
+        id: 'p-test-1',
+        sortOrder: 1,
+        firstName: 'Andrei',
+        lastName: 'Test',
+        phone: '0722000111',
+        currentGroupId: grpId,
+        currentGroupName: group.name,
+        deposit: 300,
+      ),
+      Participant(
+        id: 'p-test-2',
+        sortOrder: 2,
+        firstName: 'Maria',
+        lastName: 'Test',
+        phone: '0722000222',
+        currentGroupId: grpId,
+        currentGroupName: group.name,
+        deposit: 300,
+      ),
+      Participant(
+        id: adminUser.uid,
+        sortOrder: 1001,
+        firstName: adminUser.firstName,
+        lastName: adminUser.lastName,
+        phone: adminUser.phone,
+        email: adminUser.email,
+        isInstructor: true,
+        linkedUserId: adminUser.uid,
+        currentGroupId: grpId,
+        currentGroupName: group.name,
+      ),
+    ];
+    for (final p in sampleParticipants) {
+      batch.set(campRef.collection('participants').doc(p.id), p.toJson());
+    }
+
+    final card = SkiCard(
+      id: 'card-test-a1',
+      serialNumber: '2026-1',
+      cardType: PricingCategory.adult,
+      assignedInstructorUid: adminUser.uid,
+      assignedInstructorName: adminUser.fullName,
+      pointsBeforeCamp: 0,
+      pointsLoadedInCamp: 240,
+    );
+    batch.set(campRef.collection('cards').doc(card.id), card.toJson());
+
+    await batch.commit();
+    return camp;
   }
 
   @override

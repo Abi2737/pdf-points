@@ -164,7 +164,7 @@ abstract class CampDataRepository {
     required String alertId,
   });
 
-  /// Updates a lift's default point value for the camp (e.g. weekday/conditions tariff change).
+  /// Updates a lift's point value globally in `lift-points` and marks it verified for today.
   Future<void> updateLiftDefaultPoints({
     required String campId,
     required String liftId,
@@ -186,5 +186,26 @@ abstract class CampDataRepository {
     required String gpxXmlContent,
   });
 
+  /// Admin-only tool: strips legacy v1 fields from `users`, removes `todays-pending-lifts-update`
+  /// & legacy v1 camps, and seeds the global `lift-points` collection with Poiana Brașov defaults.
+  Future<AdminCleanupSummary> cleanupLegacyV1Data({required AppUser adminUser});
+
+  /// Admin-only tool: creates a ready-to-test v2 Poiana Brașov camp in Firestore enrolled for [adminUser].
+  Future<Camp> seedV2TestCamp({required AppUser adminUser});
+
   Future<void> resetDemoData();
+}
+
+class AdminCleanupSummary {
+  final int usersCleaned;
+  final int legacyCampsDeleted;
+  final int pendingUpdatesDeleted;
+  final int liftPointsSeeded;
+
+  const AdminCleanupSummary({
+    required this.usersCleaned,
+    required this.legacyCampsDeleted,
+    required this.pendingUpdatesDeleted,
+    required this.liftPointsSeeded,
+  });
 }

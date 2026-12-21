@@ -12,11 +12,16 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && userDoc().role == 'admin' && userDoc().active == true;
+      return isSignedIn() && (
+        userDoc().get('role', '') == 'admin' ||
+        userDoc().get('is_super', false) == true
+      ) && userDoc().get('active', true) != false;
     }
 
     function isInstructor() {
-      return isSignedIn() && userDoc().role == 'instructor' && userDoc().active == true;
+      return isSignedIn() &&
+        userDoc().get('role', '') == 'instructor' &&
+        userDoc().get('active', true) != false;
     }
 
     function campDoc(campId) {
@@ -24,11 +29,12 @@ service cloud.firestore {
     }
 
     function isEnrolledInstructor(campId) {
-      return isInstructor() && request.auth.uid in campDoc(campId).instructorIds;
+      return isInstructor() && request.auth.uid in campDoc(campId).get('instructorIds', []);
     }
 
     function isCampEditable(campId) {
-      return campDoc(campId).status != 'locked' && campDoc(campId).status != 'archived';
+      return campDoc(campId).get('status', 'active') != 'locked' &&
+        campDoc(campId).get('status', 'active') != 'archived';
     }
 
     // Users collection
@@ -38,7 +44,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         isSignedIn() &&
         request.auth.uid == uid &&
-        request.resource.data.role == resource.data.role
+        request.resource.data.get('role', '') == resource.data.get('role', '')
       );
       allow delete: if isAdmin();
     }
@@ -52,7 +58,18 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Reusable season & lift catalogs
+    // Global Poiana Brașov lift points catalog (shared live across all camps, with verifiedDay)
+    match /lift-points/{liftId} {
+      allow read, create, update: if isAdmin() || isInstructor();
+      allow delete: if isAdmin();
+    }
+
+    // Legacy v1 collection — allow Admin to clean up remaining docs
+    match /todays-pending-lifts-update/{docId} {
+      allow read, delete: if isAdmin();
+    }
+
+    // Reusable season catalogs
     match /seasons/{seasonId} {
       allow read: if isAdmin() || isInstructor();
       allow write: if isAdmin();
@@ -60,8 +77,14 @@ service cloud.firestore {
 
     // Camps and all camp subcollections
     match /camps/{campId} {
-      allow read: if isAdmin() || isEnrolledInstructor(campId);
-      allow create, update, delete: if isAdmin();
+      // Camp metadata has no participant PII; instructors can read to join via joinCode
+      allow read: if isAdmin() || isInstructor();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isInstructor() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['instructorIds']) &&
+        request.auth.uid in request.resource.data.instructorIds
+      );
 
       // Participants: strictly admin + enrolled instructors.
       // Participants NEVER access Firestore directly; they use Cloud Functions with scoped OTP session tokens.
@@ -157,13 +180,15 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
-      // Dynamic lift point overrides (e.g. weekday/weather tariff changes during the camp)
-      match /liftOverrides/{liftId} {
-        allow read: if isAdmin() || isEnrolledInstructor(campId);
-        allow create, update: if isAdmin() || (
-          isEnrolledInstructor(campId) && isCampEditable(campId)
-        );
-        allow delete: if isAdmin();
+      // Legacy v1 subcollections under camps — allow Admin cleanup
+      match /lifts/{docId} {
+        allow read, delete: if isAdmin();
+      }
+      match /skiGroups/{docId} {
+        allow read, delete: if isAdmin();
+      }
+      match /liftOverrides/{docId} {
+        allow read, delete: if isAdmin();
       }
 
       // GPX tracks

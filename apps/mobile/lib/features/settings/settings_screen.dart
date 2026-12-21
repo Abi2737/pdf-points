@@ -7,6 +7,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
+import '../../domain/models/camp_models.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -17,6 +18,113 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _uploadingAvatar = false;
+  bool _adminBusy = false;
+
+  Future<void> _runV1Cleanup(AppUser adminUser) async {
+    final s = ref.read(stringsProvider);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: Text(
+          s.isRo ? 'Curăță datele vechi v1?' : 'Clean up legacy v1 data?',
+        ),
+        content: Text(
+          s.isRo
+              ? 'Această acțiune va:\n'
+                  '• Șterge câmpurile vechi din users (groupId, is_super, isInstructor, id, username, image_url)\n'
+                  '• Șterge colecția todays-pending-lifts-update\n'
+                  '• Inițializa colecția globală lift-points (Poiana Brașov)\n'
+                  '• Șterge taberele vechi din v1 (taberele noi v2 rămân intacte)'
+              : 'This action will:\n'
+                  '• Strip legacy v1 fields from users (groupId, is_super, isInstructor, id, username, image_url)\n'
+                  '• Delete todays-pending-lifts-update\n'
+                  '• Seed global lift-points (Poiana Brașov)\n'
+                  '• Delete legacy v1 camps (v2 camps are untouched)',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dCtx).pop(false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.crimson),
+            onPressed: () => Navigator.of(dCtx).pop(true),
+            child: Text(s.isRo ? 'Curăță acum' : 'Clean up now'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _adminBusy = true);
+    try {
+      final res = await ref
+          .read(campRepositoryProvider)
+          .cleanupLegacyV1Data(adminUser: adminUser);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 6),
+            content: Text(
+              s.isRo
+                  ? 'Curățare gata ✓ Users: ${res.usersCleaned}, Tabere v1: ${res.legacyCampsDeleted}, Pending: ${res.pendingUpdatesDeleted}, lift-points: ${res.liftPointsSeeded}.'
+                  : 'Cleanup done ✓ Users: ${res.usersCleaned}, Legacy camps: ${res.legacyCampsDeleted}, Pending: ${res.pendingUpdatesDeleted}, lift-points: ${res.liftPointsSeeded}.',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 6),
+            content: Text('$e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _adminBusy = false);
+    }
+  }
+
+  Future<void> _seedTestCamp(AppUser adminUser) async {
+    final s = ref.read(stringsProvider);
+    setState(() => _adminBusy = true);
+    try {
+      final camp = await ref
+          .read(campRepositoryProvider)
+          .seedV2TestCamp(adminUser: adminUser);
+      if (mounted) {
+        ref.read(activeCampIdProvider.notifier).state = camp.id;
+        ref.read(selectedSkiDayProvider.notifier).state =
+            camp.skiDays.isNotEmpty ? camp.skiDays.first : null;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              s.isRo
+                  ? 'Tabără test creată ✓ Cod intrare: ${camp.joinCode}'
+                  : 'Test camp created ✓ Join code: ${camp.joinCode}',
+            ),
+          ),
+        );
+        context.go('/home');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('$e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _adminBusy = false);
+    }
+  }
 
   Future<void> _pickProfilePhoto() async {
     final s = ref.read(stringsProvider);
@@ -130,9 +238,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                 ),
-                title: Text(
-                  user.fullName,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        user.fullName,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (user.role == UserRole.admin) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppTheme.sprucePrimary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'ADMIN',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.sprucePrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,6 +317,76 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
           ),
+          if (!isDemo && user != null && user.role == UserRole.admin) ...[
+            const SizedBox(height: 14),
+            Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      s.isRo ? 'Admin Firebase (v2)' : 'Firebase Admin Tools (v2)',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.sprucePrimary,
+                      ),
+                    ),
+                  ),
+                  ListTile(
+                    key: const Key('admin_cleanup_v1_btn'),
+                    enabled: !_adminBusy,
+                    leading: const Icon(
+                      Icons.cleaning_services_rounded,
+                      color: AppTheme.amber,
+                    ),
+                    title: Text(
+                      s.isRo
+                          ? 'Curăță datele vechi v1 & inițializează lift-points'
+                          : 'Clean legacy v1 data & seed global lift-points',
+                    ),
+                    subtitle: Text(
+                      s.isRo
+                          ? 'Curăță câmpurile vechi din users, șterge taberele v1 și populează lift-points'
+                          : 'Strips old user fields, removes legacy v1 camps & seeds Poiana lift-points',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: _adminBusy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _runV1Cleanup(user),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const Key('admin_seed_camp_btn'),
+                    enabled: !_adminBusy,
+                    leading: const Icon(
+                      Icons.add_business_rounded,
+                      color: AppTheme.sprucePrimary,
+                    ),
+                    title: Text(
+                      s.isRo
+                          ? 'Creează tabără de test v2 în Firestore'
+                          : 'Create v2 test camp in Firestore',
+                    ),
+                    subtitle: Text(
+                      s.isRo
+                          ? 'Creează o tabără Poiana Brașov (cod: pdftest) cu tine înrolat'
+                          : 'Creates a Poiana Brașov camp (code: pdftest) enrolled for your account',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _seedTestCamp(user),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Card(
             child: Column(

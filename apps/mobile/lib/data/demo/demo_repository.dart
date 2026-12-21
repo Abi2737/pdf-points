@@ -439,12 +439,17 @@ class LocalDemoCampRepository implements CampDataRepository {
     required String actorName,
   }) async {
     await _ensureLoaded();
-    final b = _bundles[campId];
-    if (b == null) return;
-    final nextLifts = b.camp.lifts
-        .map((l) => l.id == liftId ? l.copyWith(defaultPoints: newPoints) : l)
-        .toList();
-    _bundles[campId] = b.copyWith(camp: b.camp.copyWith(lifts: nextLifts));
+    final todayIso = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+    // Global Poiana Brașov lift-points update applies across all camps + marks verifiedDay
+    for (final entry in _bundles.entries.toList()) {
+      final b = entry.value;
+      final nextLifts = b.camp.lifts
+          .map((l) => l.id == liftId
+              ? l.copyWith(defaultPoints: newPoints, verifiedDay: todayIso)
+              : l)
+          .toList();
+      _bundles[entry.key] = b.copyWith(camp: b.camp.copyWith(lifts: nextLifts));
+    }
     await _persist();
   }
 
@@ -476,6 +481,24 @@ class LocalDemoCampRepository implements CampDataRepository {
     final next = [track, ...b.gpxTracks.where((t) => t.id != track.id)];
     _bundles[campId] = b.copyWith(gpxTracks: next);
     await _persist();
+  }
+
+  @override
+  Future<AdminCleanupSummary> cleanupLegacyV1Data({
+    required AppUser adminUser,
+  }) async {
+    return const AdminCleanupSummary(
+      usersCleaned: 0,
+      legacyCampsDeleted: 0,
+      pendingUpdatesDeleted: 0,
+      liftPointsSeeded: 10,
+    );
+  }
+
+  @override
+  Future<Camp> seedV2TestCamp({required AppUser adminUser}) async {
+    await _ensureLoaded();
+    return _bundles.values.first.camp;
   }
 
   @override

@@ -157,11 +157,15 @@ class _AddLiftState extends ChangeNotifier {
   void setLiftPointsOverride(String liftId, int newPoints, {bool updateDefault = false}) {
     sessionPointOverrides[liftId] = newPoints;
     if (updateDefault) {
+      final todayIso = DateTime.now().toUtc().toIso8601String().substring(0, 10);
       lifts = lifts
-          .map((l) => l.id == liftId ? l.copyWith(defaultPoints: newPoints) : l)
+          .map((l) => l.id == liftId
+              ? l.copyWith(defaultPoints: newPoints, verifiedDay: todayIso)
+              : l)
           .toList();
       if (selectedLift?.id == liftId) {
-        selectedLift = selectedLift!.copyWith(defaultPoints: newPoints);
+        selectedLift =
+            selectedLift!.copyWith(defaultPoints: newPoints, verifiedDay: todayIso);
       }
     }
     notifyListeners();
@@ -384,8 +388,8 @@ class AddLiftModal {
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(
                     s.isRo
-                        ? 'Actualizează ca nou default pentru toată tabăra'
-                        : 'Save as new camp default for all instructors',
+                        ? 'Actualizează global pentru toate taberele din Poiana Brașov și confirmă pt azi'
+                        : 'Update globally for all Poiana Brașov camps & verify for today',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -399,7 +403,9 @@ class AddLiftModal {
               FilledButton(
                 key: const Key('confirm_edit_pts_btn'),
                 onPressed: () => Navigator.of(dCtx).pop(true),
-                child: Text(s.isRo ? 'Aplică' : 'Apply'),
+                child: Text(
+                  s.isRo ? 'Confirmă $pts ${s.ptsUnit}' : 'Confirm $pts ${s.ptsUnit}',
+                ),
               ),
             ],
           );
@@ -705,8 +711,14 @@ class AddLiftModal {
                               final lift = liftsInCat[idx];
                               final isSelected = state.selectedLift?.id == lift.id;
                               final pts = state.effectivePoints(lift);
+                              final todayIso = DateTime.now()
+                                  .toUtc()
+                                  .toIso8601String()
+                                  .substring(0, 10);
+                              final verifiedToday = lift.verifiedDay == todayIso;
                               return ListTile(
                                 key: Key('lift_option_${lift.id}'),
+                                dense: !verifiedToday,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 1,
@@ -725,12 +737,26 @@ class AddLiftModal {
                                 title: Text(
                                   lift.name,
                                   style: TextStyle(
-                                    fontSize: 15.5,
+                                    fontSize: 15,
                                     fontWeight: isSelected
                                         ? FontWeight.w800
                                         : FontWeight.w600,
                                   ),
                                 ),
+                                subtitle: !verifiedToday
+                                    ? Text(
+                                        s.isRo
+                                            ? 'Neverificat azi · apasă pe puncte pt confirmare'
+                                            : 'Unverified today · tap points to confirm',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.amber.withValues(alpha: 0.9),
+                                        ),
+                                      )
+                                    : null,
                                 trailing: InkWell(
                                   key: Key('edit_lift_pts_${lift.id}'),
                                   borderRadius: BorderRadius.circular(10),

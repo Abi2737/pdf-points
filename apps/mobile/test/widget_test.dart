@@ -72,7 +72,14 @@ void main() {
       await tester.tap(find.byKey(const Key('lift_option_ruia-j')));
       await tester.pumpAndSettle();
 
-      // 2b. Edit Ruia (J) points from 4 -> 5 pct inline (e.g. weekend/conditions change)
+      // 2b. Edit Ruia (J) points from 4 -> 5 pct inline (global Poiana update + verify for today)
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('lift_option_ruia-j')),
+          matching: find.text('Neverificat azi · apasă pe puncte pt confirmare'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('edit_lift_pts_ruia-j')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('edit_pts_plus')));
@@ -80,6 +87,13 @@ void main() {
       expect(find.text('5 pct'), findsAtLeastNWidgets(1));
       await tester.tap(find.byKey(const Key('confirm_edit_pts_btn')));
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('lift_option_ruia-j')),
+          matching: find.text('Neverificat azi · apasă pe puncte pt confirmare'),
+        ),
+        findsNothing,
+      );
 
       // Advance to Page 1 (Select Participants) via WoltModalSheet smooth transition
       await tester.tap(find.byKey(const Key('add_lift_next_btn')));
