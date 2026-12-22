@@ -152,8 +152,8 @@ Map<String, dynamic> _$CampToJson(_Camp instance) => <String, dynamic>{
   'locationMode': instance.locationMode,
   'skiDays': instance.skiDays,
   'status': _$CampStatusEnumMap[instance.status]!,
-  'pricing': instance.pricing,
-  'lifts': instance.lifts,
+  'pricing': instance.pricing.toJson(),
+  'lifts': instance.lifts.map((e) => e.toJson()).toList(),
   'instructorIds': instance.instructorIds,
   'managerIds': instance.managerIds,
 };

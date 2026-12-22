@@ -134,7 +134,7 @@ Map<String, dynamic> _$GpxTrackToJson(_GpxTrack instance) => <String, dynamic>{
   'day': instance.day,
   'storagePath': instance.storagePath,
   'simplifiedPolyline': instance.simplifiedPolyline,
-  'stats': instance.stats,
+  'stats': instance.stats.toJson(),
   'associatedParticipantIds': instance.associatedParticipantIds,
   'startedAt': instance.startedAt,
   'endedAt': instance.endedAt,
