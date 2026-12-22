@@ -14,6 +14,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_modal.dart';
 import '../../core/utils/gpx_platform_helper.dart';
 import '../../domain/logic/gpx_logic.dart';
@@ -603,28 +604,20 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             ),
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<GpxActivityType>(
+          AlpineDropdownField<GpxActivityType>(
             key: const Key('gpx_activity_type_dropdown'),
             value: _activityType,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: s.isRo ? 'Tip activitate Strava' : 'Strava activity type',
-              isDense: true,
-            ),
+            isDense: true,
+            labelText: s.isRo ? 'Tip activitate Strava' : 'Strava activity type',
             items: GpxActivityType.values
                 .map(
-                  (t) => DropdownMenuItem(
+                  (t) => AlpineDropdownItem<GpxActivityType>(
                     value: t,
-                    child: Text(
-                      t.label(s.lang),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    label: t.label(s.lang),
                   ),
                 )
                 .toList(),
-            onChanged: (v) {
-              if (v != null) setState(() => _activityType = v);
-            },
+            onChanged: (v) => setState(() => _activityType = v),
           ),
           const SizedBox(height: 14),
 

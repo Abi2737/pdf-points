@@ -8,6 +8,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/lift_preferences_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_modal.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
@@ -1145,26 +1146,25 @@ class AddLiftModal {
                 if (state.mode == LiftPricingMode.points &&
                     state.bundle.cards.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String?>(
-                    isExpanded: true,
-                    initialValue: state.cardOverrideId,
-                    decoration: InputDecoration(labelText: s.cardOverride),
+                  AlpineDropdownField<String?>(
+                    value: state.cardOverrideId,
+                    labelText: s.cardOverride,
+                    prefixIcon: Icons.credit_card_rounded,
                     items: [
-                      DropdownMenuItem<String?>(
+                      AlpineDropdownItem<String?>(
                         value: null,
-                        child: Text(s.cardAuto, overflow: TextOverflow.ellipsis),
+                        label: s.cardAuto,
+                        icon: Icons.auto_awesome_rounded,
                       ),
                       ...state.bundle.cards.map((c) {
                         final t = c.cardType == PricingCategory.child ? 'C' : 'A';
                         final owner = c.assignedInstructorName != null
                             ? ' (${c.assignedInstructorName})'
                             : '';
-                        return DropdownMenuItem<String?>(
+                        return AlpineDropdownItem<String?>(
                           value: c.id,
-                          child: Text(
-                            '[$t] ${c.serialNumber}$owner',
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          label: '[$t] ${c.serialNumber}$owner',
+                          icon: Icons.nfc_rounded,
                         );
                       }),
                     ],

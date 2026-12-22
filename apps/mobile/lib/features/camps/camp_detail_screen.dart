@@ -8,10 +8,12 @@ import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 import '../../core/constants/poiana_constants.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../core/ui/app_modal.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
+import 'camp_date_range_section.dart';
 import 'pending_requests_widgets.dart';
 
 class CampDetailScreen extends ConsumerStatefulWidget {
@@ -24,19 +26,7 @@ class CampDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
-  DateTime? _inviteExpiry;
-  String? _loadedCodeForExpiry;
   List<AppUser>? _allUsersCache;
-
-  Future<void> _loadInviteExpiry(String joinCode) async {
-    final code = joinCode.trim().toLowerCase();
-    if (code.isEmpty || _loadedCodeForExpiry == code) return;
-    _loadedCodeForExpiry = code;
-    final exp = await ref.read(campRepositoryProvider).getCampInviteExpiry(code);
-    if (mounted) {
-      setState(() => _inviteExpiry = exp);
-    }
-  }
 
   Future<void> _callPhone(String phone) async {
     final uri = Uri(scheme: 'tel', path: phone.trim());
@@ -83,9 +73,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     if (timeState == CampTimeState.live) return AppTheme.emerald;
     return AppTheme.sprucePrimary;
   }
-
-  String _fmtIso(DateTime dt) =>
-      '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
   Future<void> _openManageManagersSheet(Camp camp, AppUser actor) async {
     final s = ref.read(stringsProvider);
@@ -203,7 +190,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                           instructorIds: nextInstructors,
                                         ),
                                         previousJoinCode: camp.joinCode,
-                                        inviteExpiresAt: _inviteExpiry,
                                         adminUser: actor,
                                       );
                                   if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
@@ -331,7 +317,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                           instructorIds: selectedUids.toList(),
                                         ),
                                         previousJoinCode: camp.joinCode,
-                                        inviteExpiresAt: _inviteExpiry,
                                         adminUser: adminUser,
                                       );
                                   if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
@@ -368,22 +353,12 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final s = ref.read(stringsProvider);
     final nameCtrl = TextEditingController(text: camp.name);
     final codeCtrl = TextEditingController(text: camp.joinCode);
-    final priceAdultCtrl = TextEditingController(
-      text: camp.pricing.fixedPointPriceAdult.toStringAsFixed(2),
-    );
-    final priceChildCtrl = TextEditingController(
-      text: camp.pricing.fixedPointPriceChild.toStringAsFixed(2),
-    );
 
     CampType campType = camp.campType;
     CampStatus status = camp.status;
-    final skiDays = List<String>.from(camp.skiDays)..sort();
-
-    DateTime inviteExpiry = _inviteExpiry ??
-        (skiDays.isNotEmpty
-            ? (DateTime.tryParse('${skiDays.last}T23:59:59Z') ?? DateTime.now().toUtc())
-                .add(const Duration(days: 1))
-            : DateTime.now().toUtc().add(const Duration(days: 14)));
+    final initialRange = CampLogic.extractCampDateRange(camp.skiDays);
+    DateTime startDate = initialRange.startDate;
+    DateTime endDate = initialRange.endDate;
 
     final savingNotifier = ValueNotifier<bool>(false);
     final formTickNotifier = ValueNotifier<int>(0);
@@ -409,372 +384,259 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(modalContext).pop(),
           ),
-          stickyActionBar: ValueListenableBuilder<bool>(
-            valueListenable: savingNotifier,
-            builder: (_, saving, __) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: FilledButton.icon(
-                key: const Key('save_camp_edits_btn'),
-                onPressed: saving
-                    ? null
-                    : () async {
-                        final newName = nameCtrl.text.trim();
-                        if (newName.isEmpty) return;
-                        savingNotifier.value = true;
-                        try {
-                          final adultPrice = double.tryParse(
-                                priceAdultCtrl.text.trim().replaceAll(',', '.'),
-                              ) ??
-                              camp.pricing.fixedPointPriceAdult;
-                          final childPrice = double.tryParse(
-                                priceChildCtrl.text.trim().replaceAll(',', '.'),
-                              ) ??
-                              camp.pricing.fixedPointPriceChild;
-
-                          final sortedDays = [...skiDays]..sort();
-                          final updated = camp.copyWith(
-                            name: newName,
-                            campType: campType,
-                            pricingCategory: campType == CampType.kids
-                                ? PricingCategory.child
-                                : PricingCategory.adult,
-                            status: status,
-                            skiDays: sortedDays,
-                            joinCode: codeCtrl.text.trim().toLowerCase(),
-                            pricing: camp.pricing.copyWith(
-                              fixedPointPriceAdult: adultPrice,
-                              fixedPointPriceChild: childPrice,
-                            ),
-                          );
-                          await ref.read(campRepositoryProvider).updateCamp(
-                                updatedCamp: updated,
-                                previousJoinCode: camp.joinCode,
-                                inviteExpiresAt: inviteExpiry,
-                                adminUser: adminUser,
-                              );
-                          if (mounted) {
-                            setState(() {
-                              _inviteExpiry = inviteExpiry;
-                              _loadedCodeForExpiry = updated.joinCode;
-                            });
-                          }
-                          if (modalContext.mounted) {
-                            Navigator.of(modalContext).pop();
-                          }
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text(
-                                  s.isRo
-                                      ? 'Tabăra a fost actualizată ✓'
-                                      : 'Camp updated ✓',
-                                ),
-                              ),
-                            );
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text('$e'),
-                              ),
-                            );
-                          }
-                        } finally {
-                          savingNotifier.value = false;
-                        }
-                      },
-                icon: saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.check_rounded),
-                label: Text(s.save),
-              ),
-            ),
-          ),
-          child: ValueListenableBuilder<int>(
-            valueListenable: formTickNotifier,
-            builder: (ctx, _, __) {
+          stickyActionBar: ListenableBuilder(
+            listenable: Listenable.merge([savingNotifier, formTickNotifier]),
+            builder: (_, __) {
+              final saving = savingNotifier.value;
+              final canSave = !saving &&
+                  nameCtrl.text.trim().isNotEmpty &&
+                  !startDate.isAfter(endDate);
               return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      key: const Key('edit_camp_name_input'),
-                      controller: nameCtrl,
-                      decoration: InputDecoration(
-                        labelText: s.isRo ? 'Nume tabără' : 'Camp name',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<CampType>(
-                      initialValue: campType,
-                      decoration: InputDecoration(
-                        labelText: s.isRo ? 'Tip tabără' : 'Camp type',
-                      ),
-                      items: CampType.values
-                          .map(
-                            (t) => DropdownMenuItem(
-                              value: t,
-                              child: Text(_campTypeLabel(t, s.isRo)),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          campType = v;
-                          formTickNotifier.value++;
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<CampStatus>(
-                      initialValue: status == CampStatus.draft ? CampStatus.active : status,
-                      decoration: InputDecoration(
-                        labelText: s.isRo ? 'Status tabără' : 'Camp status',
-                      ),
-                      items: [
-                        DropdownMenuItem(
-                          value: CampStatus.active,
-                          child: Text(s.isRo ? 'Activă' : 'Active'),
-                        ),
-                        DropdownMenuItem(
-                          value: CampStatus.locked,
-                          child: Text(s.isRo ? 'Blocată (doar citire)' : 'Locked (read-only)'),
-                        ),
-                        DropdownMenuItem(
-                          value: CampStatus.archived,
-                          child: Text(s.isRo ? 'Arhivată (trecută)' : 'Archived (past)'),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) {
-                          status = v;
-                          formTickNotifier.value++;
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Text(
-                          s.isRo ? 'Zile de schi' : 'Ski days',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: () async {
-                            final initial = skiDays.isNotEmpty
-                                ? (DateTime.tryParse(skiDays.last) ?? DateTime.now())
-                                    .add(const Duration(days: 1))
-                                : DateTime.now();
-                            final picked = await showDatePicker(
-                              context: ctx,
-                              initialDate: initial,
-                              firstDate: DateTime(2023),
-                              lastDate: DateTime(2032),
-                            );
-                            if (picked != null) {
-                              final iso = _fmtIso(picked);
-                              if (!skiDays.contains(iso)) {
-                                skiDays.add(iso);
-                                skiDays.sort();
-                                formTickNotifier.value++;
-                              }
-                            }
-                          },
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: Text(s.isRo ? 'Adaugă zi' : 'Add day'),
-                        ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: skiDays
-                          .map(
-                            (d) => InputChip(
-                              label: Text(d, style: const TextStyle(fontSize: 12.5)),
-                              onDeleted: skiDays.length > 1
-                                  ? () {
-                                      skiDays.remove(d);
-                                      formTickNotifier.value++;
-                                    }
-                                  : null,
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      key: const Key('edit_camp_code_input'),
-                      controller: codeCtrl,
-                      decoration: InputDecoration(
-                        labelText: s.isRo
-                            ? 'Cod invitație instructori'
-                            : 'Instructor invite code',
-                        prefixIcon: const Icon(Icons.key_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.event_available_rounded),
-                      title: Text(
-                        s.isRo ? 'Expirare cod invitație' : 'Invite code expiration',
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Text(_fmtIso(inviteExpiry.toLocal())),
-                      trailing: TextButton(
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            initialDate: inviteExpiry.toLocal(),
-                            firstDate: DateTime(2024),
-                            lastDate: DateTime(2032),
-                          );
-                          if (picked != null) {
-                            inviteExpiry = DateTime.utc(
-                              picked.year,
-                              picked.month,
-                              picked.day,
-                              23,
-                              59,
-                              59,
-                            );
-                            formTickNotifier.value++;
-                          }
-                        },
-                        child: Text(s.isRo ? 'Schimbă' : 'Change'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: priceAdultCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: s.isRo
-                                  ? 'Preț/pct Adulți (RON)'
-                                  : 'Adult price/pt (RON)',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: priceChildCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: s.isRo
-                                  ? 'Preț/pct Copii (RON)'
-                                  : 'Child price/pt (RON)',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (adminUser.isAdmin) ...[
-                      const SizedBox(height: 22),
-                      const Divider(),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        key: const Key('delete_camp_btn'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.crimson,
-                          side: const BorderSide(color: AppTheme.crimson),
-                        ),
-                        onPressed: () async {
-                          final ok = await showDialog<bool>(
-                            context: ctx,
-                            builder: (cCtx) => AlertDialog(
-                              title: Text(
-                                s.isRo ? 'Ștergi definitiv tabăra?' : 'Delete camp permanently?',
-                              ),
-                              content: Text(
-                                s.isRo
-                                    ? 'Sigur vrei să ștergi „${camp.name}” cu toți participanții, grupele și urcările ei? Acțiunea nu poate fi anulată.'
-                                    : 'Are you sure you want to permanently delete "${camp.name}" and all its students, groups, and lift events?',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(cCtx).pop(false),
-                                  child: Text(s.cancel),
-                                ),
-                                FilledButton(
-                                  key: const Key('confirm_delete_camp_btn'),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppTheme.crimson,
-                                  ),
-                                  onPressed: () => Navigator.of(cCtx).pop(true),
-                                  child: Text(s.isRo ? 'Șterge' : 'Delete'),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (ok != true) return;
-
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: FilledButton.icon(
+                  key: const Key('save_camp_edits_btn'),
+                  onPressed: !canSave
+                      ? null
+                      : () async {
+                          final newName = nameCtrl.text.trim();
+                          if (newName.isEmpty) return;
                           savingNotifier.value = true;
                           try {
-                            await ref.read(campRepositoryProvider).deleteCamp(
-                                  campId: camp.id,
-                                  joinCode: camp.joinCode,
+                            final skiDays = CampLogic.buildSkiDaysFromRange(
+                              startDate,
+                              endDate,
+                            );
+                            final inviteExpiry = CampLogic.defaultInviteExpiry(
+                              skiDays,
+                            );
+                            final updated = camp.copyWith(
+                              name: newName,
+                              campType: campType,
+                              pricingCategory: campType == CampType.kids
+                                  ? PricingCategory.child
+                                  : PricingCategory.adult,
+                              locationMode: campType == CampType.skiTouring
+                                  ? 'multi_location'
+                                  : 'poiana_brasov',
+                              status: status,
+                              skiDays: skiDays,
+                              joinCode: codeCtrl.text.trim().toLowerCase(),
+                            );
+                            await ref.read(campRepositoryProvider).updateCamp(
+                                  updatedCamp: updated,
+                                  previousJoinCode: camp.joinCode,
+                                  inviteExpiresAt: inviteExpiry,
+                                  adminUser: adminUser,
                                 );
-                            if (ref.read(activeCampIdProvider) == camp.id) {
-                              ref.read(activeCampIdProvider.notifier).state = null;
-                              await persistActiveCampId(null);
-                            }
                             if (modalContext.mounted) {
                               Navigator.of(modalContext).pop();
                             }
                             if (mounted) {
-                              context.go('/camps');
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  content: Text(
+                                    s.isRo
+                                        ? 'Tabăra a fost actualizată ✓'
+                                        : 'Camp updated ✓',
+                                  ),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  content: Text('$e'),
+                                ),
+                              );
                             }
                           } finally {
                             savingNotifier.value = false;
                           }
                         },
-                        icon: const Icon(Icons.delete_forever_rounded),
-                        label: Text(s.isRo ? 'Șterge tabăra' : 'Delete camp'),
-                      ),
-                    ],
-                  ],
+                  icon: saving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_rounded),
+                  label: Text(s.save),
                 ),
               );
             },
           ),
+          child: ModalDisposeScope(
+            onDispose: () {
+              nameCtrl.dispose();
+              codeCtrl.dispose();
+              savingNotifier.dispose();
+              formTickNotifier.dispose();
+            },
+            child: ValueListenableBuilder<int>(
+              valueListenable: formTickNotifier,
+              builder: (ctx, _, __) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        key: const Key('edit_camp_name_input'),
+                        controller: nameCtrl,
+                        onChanged: (_) => formTickNotifier.value++,
+                        decoration: InputDecoration(
+                          labelText: s.isRo ? 'Nume tabără' : 'Camp name',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      AlpineDropdownField<CampType>(
+                        key: const Key('edit_camp_type_dropdown'),
+                        value: campType,
+                        labelText: s.isRo ? 'Tip tabără' : 'Camp type',
+                        items: buildCampTypeDropdownItems(
+                          isRo: s.isRo,
+                          labelBuilder: _campTypeLabel,
+                        ),
+                        onChanged: (v) {
+                          campType = v;
+                          formTickNotifier.value++;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      AlpineDropdownField<CampStatus>(
+                        key: const Key('edit_camp_status_dropdown'),
+                        value: status == CampStatus.draft
+                            ? CampStatus.active
+                            : status,
+                        labelText: s.isRo ? 'Status tabără' : 'Camp status',
+                        items: [
+                          AlpineDropdownItem(
+                            value: CampStatus.active,
+                            label: s.isRo ? 'Activă' : 'Active',
+                            icon: Icons.play_circle_outline_rounded,
+                          ),
+                          AlpineDropdownItem(
+                            value: CampStatus.locked,
+                            label: s.isRo
+                                ? 'Blocată (doar citire)'
+                                : 'Locked (read-only)',
+                            icon: Icons.lock_outline_rounded,
+                          ),
+                          AlpineDropdownItem(
+                            value: CampStatus.archived,
+                            label: s.isRo
+                                ? 'Arhivată (trecută)'
+                                : 'Archived (past)',
+                            icon: Icons.inventory_2_outlined,
+                          ),
+                        ],
+                        onChanged: (v) {
+                          status = v;
+                          formTickNotifier.value++;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      CampDateRangeSection(
+                        startDate: startDate,
+                        endDate: endDate,
+                        lang: s.lang,
+                        onChanged: (nextStart, nextEnd) {
+                          startDate = nextStart;
+                          endDate = nextEnd;
+                          formTickNotifier.value++;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        key: const Key('edit_camp_code_input'),
+                        controller: codeCtrl,
+                        decoration: InputDecoration(
+                          labelText: s.isRo
+                              ? 'Cod invitație instructori'
+                              : 'Instructor invite code',
+                          prefixIcon: const Icon(Icons.key_rounded),
+                        ),
+                      ),
+                      if (adminUser.isAdmin) ...[
+                        const SizedBox(height: 22),
+                        const Divider(),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          key: const Key('delete_camp_btn'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.crimson,
+                            side: const BorderSide(color: AppTheme.crimson),
+                          ),
+                          onPressed: () async {
+                            final ok = await showDialog<bool>(
+                              context: ctx,
+                              builder: (cCtx) => AlertDialog(
+                                title: Text(
+                                  s.isRo ? 'Ștergi definitiv tabăra?' : 'Delete camp permanently?',
+                                ),
+                                content: Text(
+                                  s.isRo
+                                      ? 'Sigur vrei să ștergi „${camp.name}” cu toți participanții, grupele și urcările ei? Acțiunea nu poate fi anulată.'
+                                      : 'Are you sure you want to permanently delete "${camp.name}" and all its students, groups, and lift events?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(cCtx).pop(false),
+                                    child: Text(s.cancel),
+                                  ),
+                                  FilledButton(
+                                    key: const Key('confirm_delete_camp_btn'),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppTheme.crimson,
+                                    ),
+                                    onPressed: () => Navigator.of(cCtx).pop(true),
+                                    child: Text(s.isRo ? 'Șterge' : 'Delete'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (ok != true) return;
+
+                            savingNotifier.value = true;
+                            try {
+                              await ref.read(campRepositoryProvider).deleteCamp(
+                                    campId: camp.id,
+                                    joinCode: camp.joinCode,
+                                  );
+                              if (ref.read(activeCampIdProvider) == camp.id) {
+                                ref.read(activeCampIdProvider.notifier).state = null;
+                                await persistActiveCampId(null);
+                              }
+                              if (modalContext.mounted) {
+                                Navigator.of(modalContext).pop();
+                              }
+                              if (mounted) {
+                                context.go('/camps');
+                              }
+                            } finally {
+                              savingNotifier.value = false;
+                            }
+                          },
+                          icon: const Icon(Icons.delete_forever_rounded),
+                          label: Text(s.isRo ? 'Șterge tabăra' : 'Delete camp'),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ],
     );
-
-    nameCtrl.dispose();
-    codeCtrl.dispose();
-    priceAdultCtrl.dispose();
-    priceChildCtrl.dispose();
-    savingNotifier.dispose();
-    formTickNotifier.dispose();
   }
 
   @override
@@ -815,11 +677,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
         final camp = bundle.camp;
         final canManage = camp.isManagedBy(user);
-        if (canManage && camp.joinCode.isNotEmpty) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _loadInviteExpiry(camp.joinCode);
-          });
-        }
 
         final timeState = CampLogic.classifyCampTime(camp);
         final isCurrentActive = activeCampId == camp.id;
@@ -1104,7 +961,37 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          if (camp.skiDays.isNotEmpty)
+                          if (camp.skiDays.isNotEmpty) ...[
+                            Builder(
+                              builder: (_) {
+                                final range = CampLogic.extractCampDateRange(
+                                  camp.skiDays,
+                                );
+                                return Row(
+                                  children: [
+                                    Icon(
+                                      Icons.date_range_rounded,
+                                      size: 15,
+                                      color: primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        '${CampLogic.formatCampDate(range.startDate, s.lang)}  →  ${CampLogic.formatCampDate(range.endDate, s.lang)}',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 8),
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
@@ -1141,30 +1028,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   )
                                   .toList(),
                             ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _MiniStatTile(
-                                  label: s.isRo
-                                      ? 'Preț/pct Adulți'
-                                      : 'Adult RON/pt',
-                                  value:
-                                      '${camp.pricing.fixedPointPriceAdult.toStringAsFixed(2)} RON',
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _MiniStatTile(
-                                  label: s.isRo
-                                      ? 'Preț/pct Copii'
-                                      : 'Child RON/pt',
-                                  value:
-                                      '${camp.pricing.fixedPointPriceChild.toStringAsFixed(2)} RON',
-                                ),
-                              ),
-                            ],
-                          ),
+                          ],
                           if (canManage && camp.joinCode.isNotEmpty) ...[
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1179,26 +1043,12 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${s.isRo ? 'Cod invitație' : 'Invite code'}: ${camp.joinCode}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13.5,
-                                        ),
-                                      ),
-                                      if (_inviteExpiry != null)
-                                        Text(
-                                          '${s.isRo ? 'Expiră' : 'Expires'}: ${_fmtIso(_inviteExpiry!.toLocal())}',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: muted,
-                                          ),
-                                        ),
-                                    ],
+                                  child: Text(
+                                    '${s.isRo ? 'Cod invitație' : 'Invite code'}: ${camp.joinCode}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5,
+                                    ),
                                   ),
                                 ),
                                 OutlinedButton.icon(
@@ -1630,46 +1480,3 @@ class _BentoCountTile extends StatelessWidget {
   }
 }
 
-class _MiniStatTile extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _MiniStatTile({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = AppTheme.accentPrimary(context);
-    final muted = AppTheme.mutedText(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: primary.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: muted,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: primary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

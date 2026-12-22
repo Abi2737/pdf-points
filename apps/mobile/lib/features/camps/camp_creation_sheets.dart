@@ -8,9 +8,12 @@ import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 import '../../core/constants/poiana_constants.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_modal.dart';
+import '../../domain/logic/camp_logic.dart';
 import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
+import 'camp_date_range_section.dart';
 
 String _slugify(String input) {
   const rep = {
@@ -28,9 +31,6 @@ String _slugify(String input) {
   out = out.replaceAll(RegExp(r'^-+|-+$'), '');
   return out.isEmpty ? 'tabara' : out;
 }
-
-String _fmtIsoDate(DateTime dt) =>
-    '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
 String campTypeDisplayLabel(CampType type, bool isRo) {
   switch (type) {
@@ -334,24 +334,11 @@ Future<void> showCreateCampManuallySheet(
   final s = ref.read(stringsProvider);
   final nameCtrl = TextEditingController();
   final codeCtrl = TextEditingController();
-  final priceAdultCtrl = TextEditingController(text: '6.00');
-  final priceChildCtrl = TextEditingController(text: '3.50');
 
   CampType campType = CampType.adultSki;
-  final now = DateTime.now();
-  final startDefault = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
-  final skiDays = List.generate(
-    4,
-    (i) => _fmtIsoDate(startDefault.add(Duration(days: i))),
-  );
-  DateTime inviteExpiry = DateTime.utc(
-    startDefault.year,
-    startDefault.month,
-    startDefault.day + 4,
-    23,
-    59,
-    59,
-  );
+  final defaultRange = CampLogic.defaultNewCampDateRange();
+  DateTime startDate = defaultRange.startDate;
+  DateTime endDate = defaultRange.endDate;
   bool codeTouched = false;
   final savingNotifier = ValueNotifier<bool>(false);
   final tickNotifier = ValueNotifier<int>(0);
@@ -384,7 +371,7 @@ Future<void> showCreateCampManuallySheet(
             final canCreate = !saving &&
                 nameCtrl.text.trim().isNotEmpty &&
                 codeCtrl.text.trim().isNotEmpty &&
-                skiDays.isNotEmpty;
+                !startDate.isAfter(endDate);
             return Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: FilledButton.icon(
@@ -397,16 +384,13 @@ Future<void> showCreateCampManuallySheet(
                           final name = nameCtrl.text.trim();
                           final slug = _slugify(name);
                           final code = _slugify(codeCtrl.text.trim());
-                          final adultPrice = double.tryParse(
-                                priceAdultCtrl.text.trim().replaceAll(',', '.'),
-                              ) ??
-                              6.0;
-                          final childPrice = double.tryParse(
-                                priceChildCtrl.text.trim().replaceAll(',', '.'),
-                              ) ??
-                              3.5;
-
-                          final sortedDays = [...skiDays]..sort();
+                          final skiDays = CampLogic.buildSkiDaysFromRange(
+                            startDate,
+                            endDate,
+                          );
+                          final inviteExpiry = CampLogic.defaultInviteExpiry(
+                            skiDays,
+                          );
                           final campId =
                               'camp-$slug-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
 
@@ -422,12 +406,9 @@ Future<void> showCreateCampManuallySheet(
                             locationMode: campType == CampType.skiTouring
                                 ? 'multi_location'
                                 : 'poiana_brasov',
-                            skiDays: sortedDays,
+                            skiDays: skiDays,
                             lifts: kPoianaDefaultLifts,
-                            pricing: CampPricingConfig(
-                              fixedPointPriceAdult: adultPrice,
-                              fixedPointPriceChild: childPrice,
-                            ),
+                            pricing: const CampPricingConfig(),
                             instructorIds: [creator.uid],
                             managerIds: [creator.uid],
                           );
@@ -482,212 +463,85 @@ Future<void> showCreateCampManuallySheet(
             );
           },
         ),
-        child: ValueListenableBuilder<int>(
-          valueListenable: tickNotifier,
-          builder: (ctx, _, __) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    key: const Key('create_camp_name_input'),
-                    controller: nameCtrl,
-                    autofocus: true,
-                    onChanged: (v) {
-                      if (!codeTouched) {
-                        codeCtrl.text = _slugify(v);
-                      }
-                      tickNotifier.value++;
-                    },
-                    decoration: InputDecoration(
-                      labelText: s.isRo
-                          ? 'Nume tabără (ex. Ski de Tură - 2027)'
-                          : 'Camp name (e.g. Ski Touring - 2027)',
+        child: ModalDisposeScope(
+          onDispose: () {
+            nameCtrl.dispose();
+            codeCtrl.dispose();
+            savingNotifier.dispose();
+            tickNotifier.dispose();
+          },
+          child: ValueListenableBuilder<int>(
+            valueListenable: tickNotifier,
+            builder: (ctx, _, __) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      key: const Key('create_camp_name_input'),
+                      controller: nameCtrl,
+                      autofocus: true,
+                      onChanged: (v) {
+                        if (!codeTouched) {
+                          codeCtrl.text = _slugify(v);
+                        }
+                        tickNotifier.value++;
+                      },
+                      decoration: InputDecoration(
+                        labelText: s.isRo
+                            ? 'Nume tabără (ex. Ski de Tură - 2027)'
+                            : 'Camp name (e.g. Ski Touring - 2027)',
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<CampType>(
-                    initialValue: campType,
-                    decoration: InputDecoration(
+                    const SizedBox(height: 12),
+                    AlpineDropdownField<CampType>(
+                      key: const Key('create_camp_type_dropdown'),
+                      value: campType,
                       labelText: s.isRo ? 'Tip tabără' : 'Camp type',
-                    ),
-                    items: CampType.values
-                        .map(
-                          (t) => DropdownMenuItem(
-                            value: t,
-                            child: Text(campTypeDisplayLabel(t, s.isRo)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
+                      items: buildCampTypeDropdownItems(
+                        isRo: s.isRo,
+                        labelBuilder: campTypeDisplayLabel,
+                      ),
+                      onChanged: (v) {
                         campType = v;
                         tickNotifier.value++;
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('create_camp_code_input'),
-                    controller: codeCtrl,
-                    onChanged: (_) {
-                      codeTouched = true;
-                      tickNotifier.value++;
-                    },
-                    decoration: InputDecoration(
-                      labelText: s.isRo
-                          ? 'Cod invitație instructori'
-                          : 'Instructor invite code',
-                      prefixIcon: const Icon(Icons.key_rounded),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text(
-                        s.isRo ? 'Zile de schi' : 'Ski days',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: () async {
-                          final initial = skiDays.isNotEmpty
-                              ? (DateTime.tryParse(skiDays.last) ?? DateTime.now())
-                                  .add(const Duration(days: 1))
-                              : DateTime.now();
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            initialDate: initial,
-                            firstDate: DateTime(2024),
-                            lastDate: DateTime(2032),
-                          );
-                          if (picked != null) {
-                            final iso = _fmtIsoDate(picked);
-                            if (!skiDays.contains(iso)) {
-                              skiDays.add(iso);
-                              skiDays.sort();
-                              final lastDt = DateTime.tryParse(skiDays.last);
-                              if (lastDt != null) {
-                                inviteExpiry = DateTime.utc(
-                                  lastDt.year,
-                                  lastDt.month,
-                                  lastDt.day + 1,
-                                  23,
-                                  59,
-                                  59,
-                                );
-                              }
-                              tickNotifier.value++;
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.add_rounded, size: 18),
-                        label: Text(s.isRo ? 'Adaugă zi' : 'Add day'),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: skiDays
-                        .map(
-                          (d) => InputChip(
-                            label: Text(d, style: const TextStyle(fontSize: 12.5)),
-                            onDeleted: skiDays.length > 1
-                                ? () {
-                                    skiDays.remove(d);
-                                    tickNotifier.value++;
-                                  }
-                                : null,
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_available_rounded),
-                    title: Text(
-                      s.isRo ? 'Expirare cod invitație' : 'Invite code expiration',
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    subtitle: Text(_fmtIsoDate(inviteExpiry.toLocal())),
-                    trailing: TextButton(
-                      onPressed: () async {
-                        final picked = await showDatePicker(
-                          context: ctx,
-                          initialDate: inviteExpiry.toLocal(),
-                          firstDate: DateTime(2024),
-                          lastDate: DateTime(2032),
-                        );
-                        if (picked != null) {
-                          inviteExpiry = DateTime.utc(
-                            picked.year,
-                            picked.month,
-                            picked.day,
-                            23,
-                            59,
-                            59,
-                          );
-                          tickNotifier.value++;
-                        }
                       },
-                      child: Text(s.isRo ? 'Schimbă' : 'Change'),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: priceAdultCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(
-                            labelText: s.isRo
-                                ? 'Preț/pct Adulți (RON)'
-                                : 'Adult price/pt (RON)',
-                          ),
-                        ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const Key('create_camp_code_input'),
+                      controller: codeCtrl,
+                      onChanged: (_) {
+                        codeTouched = true;
+                        tickNotifier.value++;
+                      },
+                      decoration: InputDecoration(
+                        labelText: s.isRo
+                            ? 'Cod invitație instructori'
+                            : 'Instructor invite code',
+                        prefixIcon: const Icon(Icons.key_rounded),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: priceChildCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(
-                            labelText: s.isRo
-                                ? 'Preț/pct Copii (RON)'
-                                : 'Child price/pt (RON)',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
+                    ),
+                    const SizedBox(height: 14),
+                    CampDateRangeSection(
+                      startDate: startDate,
+                      endDate: endDate,
+                      lang: s.lang,
+                      onChanged: (nextStart, nextEnd) {
+                        startDate = nextStart;
+                        endDate = nextEnd;
+                        tickNotifier.value++;
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     ],
   );
-
-  nameCtrl.dispose();
-  codeCtrl.dispose();
-  priceAdultCtrl.dispose();
-  priceChildCtrl.dispose();
-  savingNotifier.dispose();
-  tickNotifier.dispose();
 }

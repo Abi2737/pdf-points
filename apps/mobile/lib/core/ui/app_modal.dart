@@ -11,3 +11,32 @@ WoltModalType appModalTypeBuilder(BuildContext context) {
       ? WoltModalType.bottomSheet()
       : WoltModalType.dialog();
 }
+
+/// Defers disposing controllers/notifiers until after a modal sheet's exit
+/// animation completes and the route fully unmounts from the widget tree.
+class ModalDisposeScope extends StatefulWidget {
+  final VoidCallback onDispose;
+  final Widget child;
+
+  const ModalDisposeScope({
+    super.key,
+    required this.onDispose,
+    required this.child,
+  });
+
+  @override
+  State<ModalDisposeScope> createState() => _ModalDisposeScopeState();
+}
+
+class _ModalDisposeScopeState extends State<ModalDisposeScope> {
+  @override
+  void dispose() {
+    final cb = widget.onDispose;
+    WidgetsBinding.instance.addPostFrameCallback((_) => cb());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+

@@ -20,7 +20,8 @@ Acest document păstrează centralizat toate cerințele confirmate pentru **apli
 - [ ] **Redesign Spreadsheet fidel Excel-ului actual (`04-Points-Chart-*.xlsx`)**
   - Layout familiar recepției, cu celule editabile direct pe zile, totaluri automate și evidențiere vizuală pentru elevii marcați `addedByInstructor: true`.
   - **Iconițe de Info (`ℹ️`)** lângă fiecare formulă/total care explică clar exact ce calcul s-a făcut (inclusiv corecția bug-ului `$J$86` vs `$J$85` din Copii 1).
-  - **Tarifare pe 4 paliere** (`fixed_adult`, `fixed_child`, `real_adult`, `real_child`) + preț fix per punct configurabil per tabără (`camps/{campId}.pricing`), în timp ce punctele instalațiilor Poiana Brașov se citesc global din `lift-points/{liftId}`.
+  - **Tarifare pe 4 paliere** (`fixed_adult`, `fixed_child`, `real_adult`, `real_child`) + preț fix per punct Adulți/Copii configurabil exclusiv în Web Admin per tabără (`camps/{campId}.pricing`, ascuns din aplicația mobilă), în timp ce punctele instalațiilor Poiana Brașov se citesc global din `lift-points/{liftId}`.
+  - **Expirare cod invitație (override opțional)** — în aplicația mobilă se calculează automat (`endDate + 1 zi`), fără câmp manual; eventuale prelungiri manuale se gestionează doar din Web Admin.
 - [ ] **Import `.xlsx` inițial + Export `.xlsx` fidel**
   - Import tabără din Excel-ul gol generat înainte de tabără (cu suport opțional pentru coloanele `Telefon` / `Email` pe viitor).
   - Export `.xlsx` identic ca structură și formule pentru arhiva contabilă.

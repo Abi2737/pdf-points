@@ -308,7 +308,101 @@ class CampLogic {
 
     return null;
   }
+
+  /// Default camp duration in calendar days matching v1 (`kCampDaysLength = 5`:
+  /// arrival evening on day 1 + 4 ski days through day 5).
+  static const int defaultCampDaysLength = 5;
+
+  /// Formats a [DateTime] as `YYYY-MM-DD`.
+  static String formatIsoDate(DateTime dt) =>
+      '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+  /// Formats a date in v1 style (`Tue 22-12-2026` / RO `Mar 22-12-2026`) without
+  /// requiring async `intl` locale initialization.
+  static String formatCampDate(DateTime dt, AppLang lang) {
+    const roDays = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
+    const enDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final weekdayLabel =
+        (lang == AppLang.ro ? roDays : enDays)[dt.weekday - 1];
+    final dd = dt.day.toString().padLeft(2, '0');
+    final mm = dt.month.toString().padLeft(2, '0');
+    final yyyy = dt.year.toString().padLeft(4, '0');
+    return '$weekdayLabel $dd-$mm-$yyyy';
+  }
+
+  /// Default `(startDate, endDate)` for a new camp matching v1:
+  /// `startDate = today`, `endDate = startDate + 4 days` (5 calendar days / 4 ski days).
+  static ({DateTime startDate, DateTime endDate}) defaultNewCampDateRange({
+    DateTime? now,
+  }) {
+    final ref = now ?? DateTime.now();
+    final start = DateTime(ref.year, ref.month, ref.day);
+    return (startDate: start, endDate: computeEndDateForStart(start));
+  }
+
+  /// Computes the default end date when the user changes start date (v1 rule: +4 days).
+  static DateTime computeEndDateForStart(DateTime startDate) {
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    return start.add(const Duration(days: defaultCampDaysLength - 1));
+  }
+
+  /// Converts camp `(startDate, endDate)` to `skiDays` using v1 semantics:
+  /// - Multi-day camp (`endDate > startDate`): `startDate` is arrival evening,
+  ///   so skiing runs from `startDate + 1 day` through `endDate` inclusive.
+  /// - Single-day camp (`endDate <= startDate`): returns `[startDate]`.
+  static List<String> buildSkiDaysFromRange(
+    DateTime startDate,
+    DateTime endDate,
+  ) {
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day);
+    if (!end.isAfter(start)) {
+      return [formatIsoDate(start)];
+    }
+    final days = <String>[];
+    var cursor = start.add(const Duration(days: 1));
+    while (!cursor.isAfter(end)) {
+      days.add(formatIsoDate(cursor));
+      cursor = cursor.add(const Duration(days: 1));
+    }
+    return days;
+  }
+
+  /// Inverse of [buildSkiDaysFromRange] for editing existing camps:
+  /// returns `startDate = firstSkiDay - 1 day` (arrival eve) and `endDate = lastSkiDay`.
+  static ({DateTime startDate, DateTime endDate}) extractCampDateRange(
+    List<String> skiDays, {
+    DateTime? now,
+  }) {
+    if (skiDays.isEmpty) return defaultNewCampDateRange(now: now);
+    final sorted = [...skiDays]..sort();
+    final first = DateTime.tryParse(sorted.first);
+    final last = DateTime.tryParse(sorted.last);
+    if (first == null || last == null) {
+      return defaultNewCampDateRange(now: now);
+    }
+    final firstNorm = DateTime(first.year, first.month, first.day);
+    final lastNorm = DateTime(last.year, last.month, last.day);
+    return (
+      startDate: firstNorm.subtract(const Duration(days: 1)),
+      endDate: lastNorm,
+    );
+  }
+
+  /// Auto-computes invite code expiration (`lastSkiDay + 1 day` at 23:59:59 UTC).
+  static DateTime defaultInviteExpiry(List<String> skiDays, {DateTime? now}) {
+    if (skiDays.isNotEmpty) {
+      final sorted = [...skiDays]..sort();
+      final last = DateTime.tryParse(sorted.last);
+      if (last != null) {
+        return DateTime.utc(last.year, last.month, last.day + 1, 23, 59, 59);
+      }
+    }
+    final ref = (now ?? DateTime.now()).toUtc();
+    return DateTime.utc(ref.year, ref.month, ref.day + 14, 23, 59, 59);
+  }
 }
 
 enum CampTimeState { live, upcoming, past }
+
 

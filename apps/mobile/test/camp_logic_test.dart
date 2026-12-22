@@ -444,4 +444,57 @@ void main() {
       expect(delegated.canCreateCamps, isFalse);
     });
   });
+
+  group('CampLogic v1 Start/End date range helpers', () {
+    test('defaultNewCampDateRange matches v1 (today to today + 4 days / 5 calendar days)', () {
+      final range = CampLogic.defaultNewCampDateRange(
+        now: DateTime(2026, 12, 22, 15, 30),
+      );
+      expect(range.startDate, DateTime(2026, 12, 22));
+      expect(range.endDate, DateTime(2026, 12, 26));
+      expect(CampLogic.formatCampDate(range.startDate, AppLang.en), 'Tue 22-12-2026');
+      expect(CampLogic.formatCampDate(range.endDate, AppLang.en), 'Sat 26-12-2026');
+      expect(CampLogic.formatCampDate(range.startDate, AppLang.ro), 'Mar 22-12-2026');
+    });
+
+    test('buildSkiDaysFromRange and extractCampDateRange round-trip cleanly with classifyCampTime', () {
+      final start = DateTime(2026, 12, 22);
+      final end = CampLogic.computeEndDateForStart(start);
+      expect(end, DateTime(2026, 12, 26));
+
+      final skiDays = CampLogic.buildSkiDaysFromRange(start, end);
+      expect(skiDays, ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
+
+      final extracted = CampLogic.extractCampDateRange(skiDays);
+      expect(extracted.startDate, start);
+      expect(extracted.endDate, end);
+
+      final camp = Camp(
+        id: 'c-v1',
+        name: 'Test',
+        campCode: 'test',
+        joinCode: 'test',
+        campType: CampType.adultSki,
+        skiDays: skiDays,
+      );
+      // Arrival day (startDate) and last day (endDate) are both LIVE!
+      expect(CampLogic.classifyCampTime(camp, now: DateTime(2026, 12, 21)), CampTimeState.upcoming);
+      expect(CampLogic.classifyCampTime(camp, now: DateTime(2026, 12, 22)), CampTimeState.live);
+      expect(CampLogic.classifyCampTime(camp, now: DateTime(2026, 12, 26)), CampTimeState.live);
+      expect(CampLogic.classifyCampTime(camp, now: DateTime(2026, 12, 27)), CampTimeState.past);
+
+      // Single-day camp produces 1 ski day without crashing
+      expect(
+        CampLogic.buildSkiDaysFromRange(DateTime(2027, 2, 10), DateTime(2027, 2, 10)),
+        ['2027-02-10'],
+      );
+
+      // Default invite expiry is last ski day + 1 day at 23:59:59 UTC
+      expect(
+        CampLogic.defaultInviteExpiry(skiDays),
+        DateTime.utc(2026, 12, 27, 23, 59, 59),
+      );
+    });
+  });
 }
+

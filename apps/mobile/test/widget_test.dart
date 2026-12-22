@@ -797,4 +797,97 @@ void main() {
       expect(find.byKey(const Key('floating_nav_dock')), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Create & Edit Camp modals use AlpineDropdownField, v1 Start/End dates, and hide invite expiry & web pricing',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const campManagerUser = AppUser(
+        uid: 'mgr-test',
+        role: UserRole.campManager,
+        firstName: 'Radu',
+        lastName: 'Manager',
+        email: 'mgr@example.com',
+        active: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isDemoModeProvider.overrideWith((ref) => true),
+            currentUserProvider.overrideWith((ref) => Stream.value(campManagerUser)),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Create New Camp modal via Expandable FAB
+      await tester.tap(find.byKey(const Key('add_camp_expand_fab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fab_create_manual')));
+      await tester.pumpAndSettle();
+
+      // Confirm Start date & End date rows exist (v1 4-ski-day default), and removed fields are gone
+      expect(find.byKey(const Key('camp_start_date_row')), findsOneWidget);
+      expect(find.byKey(const Key('camp_end_date_row')), findsOneWidget);
+      expect(find.textContaining('4 zile de schi'), findsOneWidget);
+      expect(find.text('Expirare cod invitație'), findsNothing);
+      expect(find.text('Preț/pct Adulți (RON)'), findsNothing);
+      expect(find.text('Preț/pct Copii (RON)'), findsNothing);
+      expect(find.text('Zile de schi'), findsNothing);
+
+      // Test AlpineDropdownField selection for Camp type
+      await tester.tap(find.byKey(const Key('create_camp_type_dropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ski de Tură (Multi-locație)').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('create_camp_type_dropdown')),
+          matching: find.text('Ski de Tură (Multi-locație)'),
+        ),
+        findsOneWidget,
+      );
+
+      // Fill name & submit
+      await tester.enterText(
+        find.byKey(const Key('create_camp_name_input')),
+        'TuraTest 2027',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_create_manual_camp_btn')));
+      await tester.pumpAndSettle();
+
+      // Open created camp detail screen -> verify pricing tiles & invite expiry are absent
+      await tester.tap(find.text('TuraTest 2027'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preț/pct Adulți'), findsNothing);
+      expect(find.text('Preț/pct Copii'), findsNothing);
+      expect(find.textContaining('Expiră:'), findsNothing);
+
+      // Open Edit Camp sheet -> verify AlpineDropdownField (type + status) + Start/End date rows
+      await tester.tap(find.byKey(const Key('edit_camp_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit_camp_type_dropdown')), findsOneWidget);
+      expect(find.byKey(const Key('edit_camp_status_dropdown')), findsOneWidget);
+      expect(find.byKey(const Key('camp_start_date_row')), findsOneWidget);
+      expect(find.byKey(const Key('camp_end_date_row')), findsOneWidget);
+      expect(find.text('Expirare cod invitație'), findsNothing);
+      expect(find.text('Preț/pct Adulți (RON)'), findsNothing);
+      expect(find.text('Preț/pct Copii (RON)'), findsNothing);
+
+      // Close modal cleanly before teardown
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+    },
+  );
 }
+
