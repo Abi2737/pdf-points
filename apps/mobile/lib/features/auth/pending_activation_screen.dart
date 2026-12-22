@@ -725,25 +725,9 @@ class _PendingActivationScreenState
                                     CapitalizeWordsInputFormatter(),
                                   ],
                                   textInputAction: TextInputAction.next,
-                                  onChanged: (_) => setState(() {}),
                                   decoration: InputDecoration(
                                     labelText: s.firstName,
                                     errorMaxLines: 2,
-                                    suffixIcon: _firstNameCtrl.text
-                                                .trim()
-                                                .isNotEmpty &&
-                                            FormValidators.validatePersonName(
-                                                  _firstNameCtrl.text,
-                                                  isRo: s.isRo,
-                                                  isFirstName: true,
-                                                ) ==
-                                                null
-                                        ? const Icon(
-                                            Icons.check_circle_rounded,
-                                            color: AppTheme.emerald,
-                                            size: 18,
-                                          )
-                                        : null,
                                   ),
                                   validator: (v) =>
                                       FormValidators.validatePersonName(
@@ -766,25 +750,9 @@ class _PendingActivationScreenState
                                     CapitalizeWordsInputFormatter(),
                                   ],
                                   textInputAction: TextInputAction.next,
-                                  onChanged: (_) => setState(() {}),
                                   decoration: InputDecoration(
                                     labelText: s.lastName,
                                     errorMaxLines: 2,
-                                    suffixIcon: _lastNameCtrl.text
-                                                .trim()
-                                                .isNotEmpty &&
-                                            FormValidators.validatePersonName(
-                                                  _lastNameCtrl.text,
-                                                  isRo: s.isRo,
-                                                  isFirstName: false,
-                                                ) ==
-                                                null
-                                        ? const Icon(
-                                            Icons.check_circle_rounded,
-                                            color: AppTheme.emerald,
-                                            size: 18,
-                                          )
-                                        : null,
                                   ),
                                   validator: (v) =>
                                       FormValidators.validatePersonName(
@@ -805,7 +773,6 @@ class _PendingActivationScreenState
                                 : AutovalidateMode.onUserInteraction,
                             keyboardType: TextInputType.phone,
                             textInputAction: TextInputAction.done,
-                            onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
                               labelText: s.isRo
                                   ? 'Telefon (obligatoriu)'
@@ -813,19 +780,6 @@ class _PendingActivationScreenState
                               hintText: '07xx xxx xxx',
                               prefixIcon: const Icon(Icons.phone_outlined),
                               errorMaxLines: 2,
-                              suffixIcon: _phoneCtrl.text.trim().isNotEmpty &&
-                                      FormValidators.validatePhone(
-                                            _phoneCtrl.text,
-                                            isRo: s.isRo,
-                                            required: true,
-                                          ) ==
-                                          null
-                                  ? const Icon(
-                                      Icons.check_circle_rounded,
-                                      color: AppTheme.emerald,
-                                      size: 18,
-                                    )
-                                  : null,
                             ),
                             validator: (v) => FormValidators.validatePhone(
                               v,

@@ -185,15 +185,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Widget? _validCheckIcon(bool isValid) {
-    if (!isValid) return null;
-    return const Icon(
-      Icons.check_circle_rounded,
-      color: AppTheme.emerald,
-      size: 18,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
@@ -208,68 +199,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final liveValidateMode = _submittedOnce
         ? AutovalidateMode.always
         : AutovalidateMode.onUserInteraction;
-
-    final firstNameValid = _firstNameCtrl.text.trim().isNotEmpty &&
-        FormValidators.validatePersonName(
-              _firstNameCtrl.text,
-              isRo: s.isRo,
-              isFirstName: true,
-            ) ==
-            null;
-    final lastNameValid = _lastNameCtrl.text.trim().isNotEmpty &&
-        FormValidators.validatePersonName(
-              _lastNameCtrl.text,
-              isRo: s.isRo,
-              isFirstName: false,
-            ) ==
-            null;
-    final phoneValid = _phoneCtrl.text.trim().isNotEmpty &&
-        FormValidators.validatePhone(
-              _phoneCtrl.text,
-              isRo: s.isRo,
-              required: true,
-            ) ==
-            null;
     final identifierIsPhone =
         !_isRegister && FormValidators.looksLikePhone(_emailCtrl.text);
-    final emailValid = _emailCtrl.text.trim().isNotEmpty &&
-        (_isRegister
-                ? FormValidators.validateEmail(_emailCtrl.text, isRo: s.isRo)
-                : FormValidators.validateLoginIdentifier(
-                    _emailCtrl.text,
-                    isRo: s.isRo,
-                  )) ==
-            null;
-    final passwordValid = _passwordCtrl.text.isNotEmpty &&
-        FormValidators.validatePassword(_passwordCtrl.text, isRo: s.isRo) ==
-            null;
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: SegmentedButton<AppLang>(
-                      segments: const [
-                        ButtonSegment(value: AppLang.ro, label: Text('RO')),
-                        ButtonSegment(value: AppLang.en, label: Text('EN')),
-                      ],
-                      selected: {lang},
-                      onSelectionChanged: (set) {
-                        ref.read(appLangProvider.notifier).setLang(set.first);
-                      },
-                      showSelectedIcon: false,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Center(
+        child: Stack(
+          children: [
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 62, 20, 18),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
                     child: Container(
                       width: 68,
                       height: 68,
@@ -497,11 +442,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         CapitalizeWordsInputFormatter(),
                                       ],
                                       textInputAction: TextInputAction.next,
-                                      onChanged: (_) => setState(() {}),
                                       decoration: InputDecoration(
                                         labelText: s.firstName,
                                         errorMaxLines: 2,
-                                        suffixIcon: _validCheckIcon(firstNameValid),
                                       ),
                                       validator: (v) =>
                                           FormValidators.validatePersonName(
@@ -522,11 +465,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         CapitalizeWordsInputFormatter(),
                                       ],
                                       textInputAction: TextInputAction.next,
-                                      onChanged: (_) => setState(() {}),
                                       decoration: InputDecoration(
                                         labelText: s.lastName,
                                         errorMaxLines: 2,
-                                        suffixIcon: _validCheckIcon(lastNameValid),
                                       ),
                                       validator: (v) =>
                                           FormValidators.validatePersonName(
@@ -545,7 +486,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 autovalidateMode: liveValidateMode,
                                 keyboardType: TextInputType.phone,
                                 textInputAction: TextInputAction.next,
-                                onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
                                   labelText: s.isRo
                                       ? 'Telefon (obligatoriu)'
@@ -553,7 +493,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   hintText: '07xx xxx xxx',
                                   prefixIcon: const Icon(Icons.phone_outlined),
                                   errorMaxLines: 2,
-                                  suffixIcon: _validCheckIcon(phoneValid),
                                 ),
                                 validator: (v) => FormValidators.validatePhone(
                                   v,
@@ -571,7 +510,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ? TextInputType.emailAddress
                                   : TextInputType.text,
                               textInputAction: TextInputAction.next,
-                              onChanged: (_) => setState(() {}),
+                              onChanged: (_) {
+                                if (!_isRegister) setState(() {});
+                              },
                               decoration: InputDecoration(
                                 labelText: _isRegister
                                     ? s.email
@@ -587,7 +528,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       : Icons.email_outlined,
                                 ),
                                 errorMaxLines: 2,
-                                suffixIcon: _validCheckIcon(emailValid),
                               ),
                               validator: (v) => _isRegister
                                   ? FormValidators.validateEmail(v, isRo: s.isRo)
@@ -603,34 +543,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             autovalidateMode: liveValidateMode,
                             obscureText: _obscurePassword,
                             textInputAction: TextInputAction.done,
-                            onChanged: (_) => setState(() {}),
                             onFieldSubmitted: (_) => _submit(),
                             decoration: InputDecoration(
                               labelText: s.password,
                               prefixIcon: const Icon(Icons.lock_outline),
                               errorMaxLines: 2,
-                              suffixIcon: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (_isRegister && passwordValid)
-                                    const Icon(
-                                      Icons.check_circle_rounded,
-                                      color: AppTheme.emerald,
-                                      size: 18,
-                                    ),
-                                  IconButton(
-                                    visualDensity: VisualDensity.compact,
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      size: 19,
-                                    ),
-                                    onPressed: () => setState(
-                                      () => _obscurePassword = !_obscurePassword,
-                                    ),
-                                  ),
-                                ],
+                              suffixIcon: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 19,
+                                ),
+                                onPressed: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
                               ),
                             ),
                             validator: (v) => FormValidators.validatePassword(
@@ -775,6 +703,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
           ),
+        ),
+            Positioned(
+              top: 10,
+              right: 16,
+              child: SegmentedButton<AppLang>(
+                key: const Key('login_lang_switch'),
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                ),
+                segments: const [
+                  ButtonSegment(value: AppLang.ro, label: Text('RO')),
+                  ButtonSegment(value: AppLang.en, label: Text('EN')),
+                ],
+                selected: {lang},
+                onSelectionChanged: (set) {
+                  ref.read(appLangProvider.notifier).setLang(set.first);
+                },
+                showSelectedIcon: false,
+              ),
+            ),
+          ],
         ),
       ),
     );

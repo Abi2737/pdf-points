@@ -72,6 +72,7 @@ void main() {
       expect(FormValidators.validatePhone('', isRo: true), isNotNull);
       expect(FormValidators.validatePhone('0722123', isRo: true), isNotNull);
       expect(FormValidators.validatePhone('0722abc456', isRo: true), isNotNull);
+      expect(FormValidators.validatePhone('(085468545', isRo: true), isNotNull);
       expect(FormValidators.validatePhone('+44 7911 123456', isRo: false), isNull);
     });
 

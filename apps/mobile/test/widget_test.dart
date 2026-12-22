@@ -671,6 +671,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Language switch is pinned in the top-right corner
+      final langSwitch = find.byKey(const Key('login_lang_switch'));
+      expect(langSwitch, findsOneWidget);
+      expect(tester.getTopRight(langSwitch).dy, lessThan(40));
+
       // In Login mode, first field accepts Email or Phone
       expect(find.text('Email sau Telefon'), findsOneWidget);
 
@@ -698,7 +703,7 @@ void main() {
       expect(find.text('Introdu adresa de email'), findsNothing);
       expect(find.text('Introdu parola'), findsNothing);
 
-      // Typing lowercase "andrei" auto-capitalizes live to "Andrei" and clears error
+      // Typing lowercase "andrei" auto-capitalizes live to "Andrei", clears error, with NO green check icon
       await tester.enterText(
         find.byKey(const Key('register_first_name_input')),
         'andrei',
@@ -706,6 +711,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(firstField.controller!.text, 'Andrei');
       expect(find.text('Minim 2 litere'), findsNothing);
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
 
       // Typing "Test1" immediately triggers live validation error ("Doar litere, fără cifre")
       await tester.enterText(

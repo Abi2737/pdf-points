@@ -181,6 +181,13 @@ class FormValidators {
           ? 'Format invalid (ex. 0722 123 456)'
           : 'Invalid phone format (e.g. +40 722 123 456)';
     }
+    final openParens = '('.allMatches(trimmed).length;
+    final closeParens = ')'.allMatches(trimmed).length;
+    if (openParens != closeParens) {
+      return isRo
+          ? 'Format invalid (ex. 0722 123 456)'
+          : 'Invalid phone format (e.g. +40 722 123 456)';
+    }
     final digits = trimmed.replaceAll(RegExp(r'\D'), '');
     if (trimmed.startsWith('+40') || trimmed.startsWith('0040')) {
       final expectedDigits = trimmed.startsWith('0040') ? 13 : 11;
