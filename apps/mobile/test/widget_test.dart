@@ -682,16 +682,30 @@ void main() {
       expect(find.byKey(const Key('register_last_name_input')), findsOneWidget);
       expect(find.byKey(const Key('register_phone_input')), findsOneWidget);
 
-      // Typing lowercase "andrei" auto-capitalizes live to "Andrei"
+      // Typing "d" auto-capitalizes to "D" and validates ONLY First Name (untouched fields stay clean!)
       await tester.enterText(
         find.byKey(const Key('register_first_name_input')),
-        'andrei',
+        'd',
       );
       await tester.pumpAndSettle();
       final firstField = tester.widget<TextFormField>(
         find.byKey(const Key('register_first_name_input')),
       );
+      expect(firstField.controller!.text, 'D');
+      expect(find.text('Minim 2 litere'), findsOneWidget);
+      expect(find.text('Introdu numele'), findsNothing);
+      expect(find.text('Numărul de telefon este obligatoriu'), findsNothing);
+      expect(find.text('Introdu adresa de email'), findsNothing);
+      expect(find.text('Introdu parola'), findsNothing);
+
+      // Typing lowercase "andrei" auto-capitalizes live to "Andrei" and clears error
+      await tester.enterText(
+        find.byKey(const Key('register_first_name_input')),
+        'andrei',
+      );
+      await tester.pumpAndSettle();
       expect(firstField.controller!.text, 'Andrei');
+      expect(find.text('Minim 2 litere'), findsNothing);
 
       // Typing "Test1" immediately triggers live validation error ("Doar litere, fără cifre")
       await tester.enterText(
@@ -700,8 +714,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Doar litere, fără cifre'), findsOneWidget);
+      expect(find.text('Numărul de telefon este obligatoriu'), findsNothing);
 
-      // Submit without phone -> shows mandatory phone error
+      // Submit without phone -> now shows mandatory phone error
       await tester.tap(find.byKey(const Key('email_sign_in_btn')));
       await tester.pumpAndSettle();
       expect(find.text('Numărul de telefon este obligatoriu'), findsOneWidget);

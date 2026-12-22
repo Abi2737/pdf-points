@@ -658,9 +658,7 @@ class _PendingActivationScreenState
                     padding: const EdgeInsets.all(16),
                     child: Form(
                       key: _profileFormKey,
-                      autovalidateMode: _profileSubmittedOnce
-                          ? AutovalidateMode.always
-                          : AutovalidateMode.onUserInteraction,
+                      autovalidateMode: AutovalidateMode.disabled,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -719,6 +717,9 @@ class _PendingActivationScreenState
                                 child: TextFormField(
                                   key: const Key('pending_first_name_input'),
                                   controller: _firstNameCtrl,
+                                  autovalidateMode: _profileSubmittedOnce
+                                      ? AutovalidateMode.always
+                                      : AutovalidateMode.onUserInteraction,
                                   textCapitalization: TextCapitalization.words,
                                   inputFormatters: const [
                                     CapitalizeWordsInputFormatter(),
@@ -757,6 +758,9 @@ class _PendingActivationScreenState
                                 child: TextFormField(
                                   key: const Key('pending_last_name_input'),
                                   controller: _lastNameCtrl,
+                                  autovalidateMode: _profileSubmittedOnce
+                                      ? AutovalidateMode.always
+                                      : AutovalidateMode.onUserInteraction,
                                   textCapitalization: TextCapitalization.words,
                                   inputFormatters: const [
                                     CapitalizeWordsInputFormatter(),
@@ -796,6 +800,9 @@ class _PendingActivationScreenState
                           TextFormField(
                             key: const Key('pending_phone_input'),
                             controller: _phoneCtrl,
+                            autovalidateMode: _profileSubmittedOnce
+                                ? AutovalidateMode.always
+                                : AutovalidateMode.onUserInteraction,
                             keyboardType: TextInputType.phone,
                             textInputAction: TextInputAction.done,
                             onChanged: (_) => setState(() {}),

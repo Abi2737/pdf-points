@@ -479,7 +479,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: const EdgeInsets.all(18),
                       child: Form(
                         key: _formKey,
-                        autovalidateMode: liveValidateMode,
+                        autovalidateMode: AutovalidateMode.disabled,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -491,6 +491,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     child: TextFormField(
                                       key: const Key('register_first_name_input'),
                                       controller: _firstNameCtrl,
+                                      autovalidateMode: liveValidateMode,
                                       textCapitalization: TextCapitalization.words,
                                       inputFormatters: const [
                                         CapitalizeWordsInputFormatter(),
@@ -515,6 +516,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     child: TextFormField(
                                       key: const Key('register_last_name_input'),
                                       controller: _lastNameCtrl,
+                                      autovalidateMode: liveValidateMode,
                                       textCapitalization: TextCapitalization.words,
                                       inputFormatters: const [
                                         CapitalizeWordsInputFormatter(),
@@ -540,6 +542,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               TextFormField(
                                 key: const Key('register_phone_input'),
                                 controller: _phoneCtrl,
+                                autovalidateMode: liveValidateMode,
                                 keyboardType: TextInputType.phone,
                                 textInputAction: TextInputAction.next,
                                 onChanged: (_) => setState(() {}),
@@ -563,6 +566,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             TextFormField(
                               key: const Key('auth_email_input'),
                               controller: _emailCtrl,
+                              autovalidateMode: liveValidateMode,
                               keyboardType: _isRegister
                                   ? TextInputType.emailAddress
                                   : TextInputType.text,
@@ -596,6 +600,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           TextFormField(
                             key: const Key('auth_password_input'),
                             controller: _passwordCtrl,
+                            autovalidateMode: liveValidateMode,
                             obscureText: _obscurePassword,
                             textInputAction: TextInputAction.done,
                             onChanged: (_) => setState(() {}),

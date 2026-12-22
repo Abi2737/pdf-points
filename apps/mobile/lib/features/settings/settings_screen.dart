@@ -59,9 +59,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 child: Form(
                   key: formKey,
-                  autovalidateMode: submittedOnce
-                      ? AutovalidateMode.always
-                      : AutovalidateMode.onUserInteraction,
+                  autovalidateMode: AutovalidateMode.disabled,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,6 +88,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             child: TextFormField(
                               key: const Key('edit_profile_first_name_input'),
                               controller: firstCtrl,
+                              autovalidateMode: submittedOnce
+                                  ? AutovalidateMode.always
+                                  : AutovalidateMode.onUserInteraction,
                               textCapitalization: TextCapitalization.words,
                               inputFormatters: const [
                                 CapitalizeWordsInputFormatter(),
@@ -113,6 +114,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             child: TextFormField(
                               key: const Key('edit_profile_last_name_input'),
                               controller: lastCtrl,
+                              autovalidateMode: submittedOnce
+                                  ? AutovalidateMode.always
+                                  : AutovalidateMode.onUserInteraction,
                               textCapitalization: TextCapitalization.words,
                               inputFormatters: const [
                                 CapitalizeWordsInputFormatter(),
@@ -137,6 +141,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       TextFormField(
                         key: const Key('edit_profile_phone_input'),
                         controller: phoneCtrl,
+                        autovalidateMode: submittedOnce
+                            ? AutovalidateMode.always
+                            : AutovalidateMode.onUserInteraction,
                         keyboardType: TextInputType.phone,
                         textInputAction: TextInputAction.done,
                         onChanged: (_) => setSheetState(() {}),
