@@ -102,13 +102,20 @@ final _demoCampRepoProvider = Provider<LocalDemoCampRepository>(
   (ref) => LocalDemoCampRepository(),
 );
 
+/// Set to true when a pending user's account doc is deleted by an Admin/Manager during their session.
+final authDeletedBannerProvider = StateProvider<bool>((ref) => false);
+
 /// Backend-agnostic AuthRepository provider (Demo offline vs Firebase).
 final authRepositoryProvider = Provider<AuthRepository?>((ref) {
   final isDemo = ref.watch(isDemoModeProvider);
   if (isDemo) return ref.watch(_demoAuthRepoProvider);
   final fbReady = ref.watch(firebaseReadyProvider);
   if (!fbReady) return null;
-  return FirebaseAuthRepository();
+  return FirebaseAuthRepository(
+    onAccountDeleted: () {
+      ref.read(authDeletedBannerProvider.notifier).state = true;
+    },
+  );
 });
 
 /// Backend-agnostic CampDataRepository provider (Demo offline vs Firebase; NAS REST later).
@@ -152,6 +159,39 @@ final enrolledCampsProvider = StreamProvider<List<Camp>>((ref) {
   return repo
       .watchEnrolledCamps(user.uid, isAdmin: user.role == UserRole.admin)
       .map((camps) => CampLogic.sortCampsForDisplay(camps));
+});
+
+/// Live stream of pending instructor verification requests visible to the current user:
+/// - Admin sees ALL pending requests that submitted a valid camp invite code
+/// - Camp Managers & delegated co-managers (`camp.managerIds`) see ONLY requests for camps they manage
+/// - Regular instructors (managing 0 camps) receive an empty list without subscribing
+final visiblePendingRequestsProvider = StreamProvider<List<AppUser>>((ref) {
+  final user = ref.watch(currentUserProvider).valueOrNull;
+  if (user == null || (!user.active && !user.isAdmin)) {
+    return Stream.value(const []);
+  }
+
+  final camps = ref.watch(enrolledCampsProvider).valueOrNull ?? const [];
+  final managedCampIds = camps
+      .where((c) => c.managerIds.contains(user.uid))
+      .map((c) => c.id)
+      .toSet();
+
+  if (!user.isAdmin && managedCampIds.isEmpty) {
+    return Stream.value(const []);
+  }
+
+  final repo = ref.watch(campRepositoryProvider);
+  return repo.watchPendingCampRequests().map((requests) {
+    if (user.isAdmin) return requests;
+    return requests
+        .where(
+          (u) =>
+              u.requestedCampId != null &&
+              managedCampIds.contains(u.requestedCampId),
+        )
+        .toList();
+  });
 });
 
 /// Live CampBundle stream for any specific camp ID (used by CampDetailScreen).

@@ -66,6 +66,11 @@ abstract class AuthRepository {
     required String password,
   });
   Future<String?> updateProfilePhoto({required Uint8List bytes});
+  Future<void> updateSelfProfile({
+    required String firstName,
+    required String lastName,
+    String? phone,
+  });
   Future<void> signOut();
 }
 
@@ -75,9 +80,31 @@ abstract class CampDataRepository {
 
   Stream<List<Camp>> watchEnrolledCamps(String userUid, {bool isAdmin = false});
 
-  /// Validates an expiring `campInvites/{code}`, activates a pending instructor account,
-  /// and enrolls [user] in the target camp. Throws a user-friendly FormatException if invalid/expired.
+  /// For already-verified active users: validates an expiring `campInvites/{code}` and enrolls
+  /// [user] directly in the target camp. Throws a FormatException (`INVALID_CODE` / `EXPIRED_CODE`).
   Future<Camp?> joinCampByCode({required String joinCode, required AppUser user});
+
+  /// For unverified pending accounts (`active == false`): validates an expiring `campInvites/{code}`
+  /// and links the account as a pending approval request for that camp.
+  Future<({String campId, String campName})> submitCampVerificationRequest({
+    required String joinCode,
+    required AppUser user,
+    String? firstName,
+    String? lastName,
+    String? phone,
+  });
+
+  /// Live stream of all unverified accounts that submitted a valid camp invite code (`active == false && requestedCampId != null`).
+  Stream<List<AppUser>> watchPendingCampRequests();
+
+  /// Approves a pending instructor request (`active: true`, clears `requested*`, and auto-enrolls them in `requestedCampId`).
+  Future<void> approvePendingUser({
+    required AppUser pendingUser,
+    required AppUser actor,
+  });
+
+  /// Permanently deletes a pending user request document from Firestore (triggers auto-logout on requester's device).
+  Future<void> deletePendingUser({required String uid});
 
   Stream<CampBundle?> watchCampBundle(String campId);
 

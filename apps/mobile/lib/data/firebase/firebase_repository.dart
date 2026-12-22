@@ -47,12 +47,14 @@ class FirebaseAuthRepository implements AuthRepository {
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
   final FirebaseStorage _storage;
+  final VoidCallback? onAccountDeleted;
   AppUser? _cached;
 
   FirebaseAuthRepository({
     FirebaseAuth? auth,
     FirebaseFirestore? db,
     FirebaseStorage? storage,
+    this.onAccountDeleted,
   })  : _auth = auth ?? FirebaseAuth.instance,
         _db = db ?? FirebaseFirestore.instance,
         _storage = storage ?? FirebaseStorage.instance;
@@ -62,7 +64,12 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AppUser?> watchCurrentUser() {
-    return _auth.authStateChanges().switchMapUser(_db, (u) => _cached = u);
+    return _auth.authStateChanges().switchMapUser(
+      _db,
+      _auth,
+      (u) => _cached = u,
+      onAccountDeleted: onAccountDeleted,
+    );
   }
 
   @override
@@ -203,13 +210,39 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> updateSelfProfile({
+    required String firstName,
+    required String lastName,
+    String? phone,
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    final fn = firstName.trim();
+    final ln = lastName.trim();
+    final ph = phone?.trim();
+    final updateData = <String, dynamic>{
+      'firstName': fn,
+      'lastName': ln,
+      'phone': (ph != null && ph.isNotEmpty) ? ph : null,
+    };
+    await _db.collection('users').doc(uid).update(updateData);
+    if (_cached != null) {
+      _cached = _cached!.copyWith(
+        firstName: fn,
+        lastName: ln,
+        phone: (ph != null && ph.isNotEmpty) ? ph : null,
+      );
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     await _auth.signOut();
     _cached = null;
   }
 }
 
-/// Parses both v2 `users/{uid}` docs and legacy v1 docs (`is_super`, `username`, `image_url`).
+/// Parses v2 `users/{uid}` docs including optional pending camp verification request fields.
 AppUser _parseUserDoc(
   String uid,
   Map<String, dynamic> raw, {
@@ -245,6 +278,11 @@ AppUser _parseUserDoc(
       (data['image_url'] as String?)?.trim() ??
       fbUser?.photoURL;
 
+  final reqCampId = (data['requestedCampId'] as String?)?.trim();
+  final reqCampName = (data['requestedCampName'] as String?)?.trim();
+  final reqJoinCode = (data['requestedJoinCode'] as String?)?.trim();
+  final reqAt = (data['requestedAt'] as String?)?.trim();
+
   return AppUser(
     uid: uid,
     role: role,
@@ -255,6 +293,13 @@ AppUser _parseUserDoc(
     photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : null,
     preferredLanguage: (data['preferredLanguage'] as String?) ?? 'ro',
     active: data['active'] is bool ? data['active'] as bool : true,
+    requestedCampId:
+        (reqCampId != null && reqCampId.isNotEmpty) ? reqCampId : null,
+    requestedCampName:
+        (reqCampName != null && reqCampName.isNotEmpty) ? reqCampName : null,
+    requestedJoinCode:
+        (reqJoinCode != null && reqJoinCode.isNotEmpty) ? reqJoinCode : null,
+    requestedAt: (reqAt != null && reqAt.isNotEmpty) ? reqAt : null,
   );
 }
 
@@ -272,8 +317,10 @@ AppUser _parseUserDoc(
 extension _UserDocStream on Stream<User?> {
   Stream<AppUser?> switchMapUser(
     FirebaseFirestore db,
-    void Function(AppUser?) onValue,
-  ) {
+    FirebaseAuth auth,
+    void Function(AppUser?) onValue, {
+    VoidCallback? onAccountDeleted,
+  }) {
     final ctrl = StreamController<AppUser?>();
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? docSub;
     late final StreamSubscription<User?> authSub;
@@ -285,11 +332,20 @@ extension _UserDocStream on Stream<User?> {
         ctrl.add(null);
         return;
       }
+      bool hadExistingDoc = false;
       docSub = db.collection('users').doc(fbUser.uid).snapshots().listen((snap) {
         if (snap.exists && snap.data() != null) {
+          hadExistingDoc = true;
           final u = _parseUserDoc(fbUser.uid, snap.data()!, fbUser: fbUser);
           onValue(u);
           ctrl.add(u);
+        } else if (hadExistingDoc) {
+          // Document existed during this session and was deleted by an Admin/Camp Manager:
+          // sign out cleanly without recreating the doc!
+          onValue(null);
+          ctrl.add(null);
+          onAccountDeleted?.call();
+          unawaited(auth.signOut().catchError((_) {}));
         } else {
           final (firstName, lastName) = _splitDisplayName(
             fbUser.displayName,
@@ -418,8 +474,9 @@ class FirebaseCampRepository implements CampDataRepository {
     return ctrl.stream;
   }
 
-  @override
-  Future<Camp?> joinCampByCode({required String joinCode, required AppUser user}) async {
+  Future<({String code, String campId, String campName})> _validateInviteCode(
+    String joinCode,
+  ) async {
     final code = joinCode.trim().toLowerCase();
     if (code.isEmpty) {
       throw const FormatException('INVALID_CODE');
@@ -447,18 +504,24 @@ class FirebaseCampRepository implements CampDataRepository {
     }
 
     final campId = (invite['campId'] as String?)?.trim() ?? '';
+    final campName = (invite['campName'] as String?)?.trim() ?? campId;
     if (campId.isEmpty) {
       throw const FormatException('INVALID_CODE');
     }
+    return (code: code, campId: campId, campName: campName);
+  }
 
-    // 1. Activate pending instructor account & record verified invite code (checked by firestore.rules)
+  @override
+  Future<Camp?> joinCampByCode({required String joinCode, required AppUser user}) async {
+    final valid = await _validateInviteCode(joinCode);
+
+    // 1. Record verified invite code on active user doc (checked by firestore.rules; never modifies `active`)
     await _db.collection('users').doc(user.uid).update({
-      'active': true,
-      'lastJoinCode': code,
+      'lastJoinCode': valid.code,
     });
 
     // 2. Enroll user in the target camp
-    final campRef = _db.collection('camps').doc(campId);
+    final campRef = _db.collection('camps').doc(valid.campId);
     await campRef.update({
       'instructorIds': FieldValue.arrayUnion([user.uid]),
     });
@@ -467,6 +530,99 @@ class FirebaseCampRepository implements CampDataRepository {
     if (!campDoc.exists || campDoc.data() == null) return null;
     final camp = Camp.fromJson(_normalizeDoc(campDoc.id, campDoc.data()!));
     return camp.lifts.isEmpty ? camp.copyWith(lifts: kPoianaDefaultLifts) : camp;
+  }
+
+  @override
+  Future<({String campId, String campName})> submitCampVerificationRequest({
+    required String joinCode,
+    required AppUser user,
+    String? firstName,
+    String? lastName,
+    String? phone,
+  }) async {
+    final valid = await _validateInviteCode(joinCode);
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final updateData = <String, dynamic>{
+      'requestedCampId': valid.campId,
+      'requestedCampName': valid.campName,
+      'requestedJoinCode': valid.code,
+      'requestedAt': nowIso,
+    };
+    if (firstName != null && firstName.trim().isNotEmpty) {
+      updateData['firstName'] = firstName.trim();
+    }
+    if (lastName != null) {
+      updateData['lastName'] = lastName.trim();
+    }
+    if (phone != null) {
+      final ph = phone.trim();
+      updateData['phone'] = ph.isNotEmpty ? ph : null;
+    }
+
+    await _db.collection('users').doc(user.uid).update(updateData);
+    return (campId: valid.campId, campName: valid.campName);
+  }
+
+  @override
+  Stream<List<AppUser>> watchPendingCampRequests() {
+    return _db
+        .collection('users')
+        .where('active', isEqualTo: false)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs
+          .map((d) => _parseUserDoc(d.id, d.data()))
+          .where((u) => u.hasPendingCampRequest)
+          .toList();
+      list.sort((a, b) => (b.requestedAt ?? '').compareTo(a.requestedAt ?? ''));
+      return list;
+    });
+  }
+
+  @override
+  Future<void> approvePendingUser({
+    required AppUser pendingUser,
+    required AppUser actor,
+  }) async {
+    final batch = _db.batch();
+    final userRef = _db.collection('users').doc(pendingUser.uid);
+    batch.update(userRef, {
+      'active': true,
+      'requestedCampId': FieldValue.delete(),
+      'requestedCampName': FieldValue.delete(),
+      'requestedJoinCode': FieldValue.delete(),
+      'requestedAt': FieldValue.delete(),
+    });
+
+    final campId = pendingUser.requestedCampId?.trim();
+    if (campId != null && campId.isNotEmpty) {
+      final campRef = _db.collection('camps').doc(campId);
+      batch.update(campRef, {
+        'instructorIds': FieldValue.arrayUnion([pendingUser.uid]),
+      });
+      final instrParticipant = Participant(
+        id: pendingUser.uid,
+        sortOrder: 1050,
+        firstName: pendingUser.firstName,
+        lastName: pendingUser.lastName,
+        phone: pendingUser.phone,
+        email: pendingUser.email,
+        isInstructor: true,
+        linkedUserId: pendingUser.uid,
+      );
+      batch.set(
+        campRef.collection('participants').doc(pendingUser.uid),
+        instrParticipant.toJson(),
+        SetOptions(merge: true),
+      );
+    }
+
+    await batch.commit();
+  }
+
+  @override
+  Future<void> deletePendingUser({required String uid}) async {
+    await _db.collection('users').doc(uid).delete();
   }
 
   @override
@@ -1183,6 +1339,8 @@ class FirebaseCampRepository implements CampDataRepository {
     final snap = await _db.collection('users').get();
     final users = snap.docs
         .map((d) => _parseUserDoc(d.id, d.data()))
+        // Hide unverified accounts that never entered a valid camp invite code (handled in Web Admin only)
+        .where((u) => u.active || u.hasPendingCampRequest)
         .toList();
     users.sort((a, b) {
       // Pending accounts first, then Admins, then Camp Managers, then Instructors alphabetically

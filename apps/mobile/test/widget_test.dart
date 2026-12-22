@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/app.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
+import 'package:pdf_points/data/demo/demo_repository.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,7 +30,7 @@ class _FakeTileProvider extends TileProvider {
 
 void main() {
   testWidgets(
-    'LoginScreen hides Demo Mode and places Continue with Google below Sign In',
+    'LoginScreen hides Demo Mode, places Google below Sign In, and shows deleted-request banner when flagged',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(412, 915);
@@ -41,6 +42,7 @@ void main() {
           overrides: [
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            authDeletedBannerProvider.overrideWith((ref) => true),
           ],
           child: const PdfPointsApp(),
         ),
@@ -49,6 +51,9 @@ void main() {
 
       // Demo Mode button is completely removed
       expect(find.byKey(const Key('enter_demo_mode_btn')), findsNothing);
+
+      // Deleted account request notice is visible
+      expect(find.byKey(const Key('account_deleted_banner')), findsOneWidget);
 
       // Google Sign-In button is strictly BELOW the Sign In button
       final signInBtn = find.byKey(const Key('email_sign_in_btn'));
@@ -63,7 +68,7 @@ void main() {
   );
 
   testWidgets(
-    'Inactive self-registered users are routed to PendingActivationScreen camp code gate',
+    'PendingActivationScreen Step 1 (no camp code): shows stepper, editable profile, and camp code form',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(412, 915);
@@ -90,8 +95,155 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('pending_code_form_card')), findsOneWidget);
       expect(find.byKey(const Key('camp_invite_code_input')), findsOneWidget);
-      expect(find.byKey(const Key('activate_with_code_btn')), findsOneWidget);
+      expect(find.byKey(const Key('submit_camp_code_btn')), findsOneWidget);
+      expect(find.byKey(const Key('pending_first_name_input')), findsOneWidget);
+      expect(find.byKey(const Key('pending_phone_input')), findsOneWidget);
+      expect(find.byKey(const Key('pending_waiting_card')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'PendingActivationScreen Step 2 (code submitted): shows waiting status card and Change Camp Code action',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const pendingWithCode = AppUser(
+        uid: 'u-pending-2',
+        role: UserRole.instructor,
+        firstName: 'Mara',
+        lastName: 'Ionescu',
+        email: 'mara@example.com',
+        phone: '0700111222',
+        active: false,
+        requestedCampId: 'camp-adulti-2027',
+        requestedCampName: 'Tabără Adulți — Poiana Brașov',
+        requestedJoinCode: 'pdf2027',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(pendingWithCode)),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('pending_waiting_card')), findsOneWidget);
+      expect(find.text('Tabără Adulți — Poiana Brașov'), findsOneWidget);
+      expect(find.byKey(const Key('change_camp_code_btn')), findsOneWidget);
+
+      // Tapping Change camp code toggles back to the camp code form
+      await tester.tap(find.byKey(const Key('change_camp_code_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pending_code_form_card')), findsOneWidget);
+      expect(find.byKey(const Key('camp_invite_code_input')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Pending camp requests: live dock badge, Camps banner & pill, CampDetail section, delete confirmation, and 1-tap approval',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final demoRepo = LocalDemoCampRepository();
+      demoRepo.setPendingUsersForTesting(const [
+        // Valid camp-linked pending request (MUST be visible)
+        AppUser(
+          uid: 'u-pending-valid',
+          role: UserRole.instructor,
+          firstName: 'Vlad',
+          lastName: 'Dumitru',
+          email: 'vlad@example.com',
+          phone: '0711222333',
+          active: false,
+          requestedCampId: 'camp-adulti-2027',
+          requestedCampName: 'Tabără Adulți — Poiana Brașov',
+          requestedJoinCode: 'pdf2027',
+        ),
+        // Unlinked spam account without camp code (MUST stay invisible in mobile!)
+        AppUser(
+          uid: 'u-spam-unlinked',
+          role: UserRole.instructor,
+          firstName: 'Random',
+          lastName: 'Stranger',
+          email: 'stranger@example.com',
+          active: false,
+        ),
+      ]);
+
+      const adminUser = AppUser(
+        uid: 'admin-test',
+        role: UserRole.admin,
+        firstName: 'Admin',
+        lastName: 'Test',
+        email: 'admin@example.com',
+        active: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isDemoModeProvider.overrideWith((ref) => true),
+            campRepositoryProvider.overrideWithValue(demoRepo),
+            currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Live numeric badge on Setări tab in Floating Glass Dock shows "1" (unlinked spam excluded!)
+      expect(find.byKey(const Key('pending_requests_nav_badge')), findsOneWidget);
+      expect(find.text('Random Stranger'), findsNothing);
+
+      // 2. Camps screen shows top summary banner + amber pill on camp-adulti-2027
+      expect(find.byKey(const Key('camps_pending_banner')), findsOneWidget);
+      expect(
+        find.byKey(const Key('camp_pending_pill_camp-adulti-2027')),
+        findsOneWidget,
+      );
+
+      // 3. Tap camp card -> CampDetailScreen shows "Instructori în așteptare (1)"
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('camp_pending_requests_section')), findsOneWidget);
+      expect(find.text('Vlad Dumitru'), findsOneWidget);
+
+      // 4. Delete always requires confirmation modal
+      await tester.ensureVisible(
+        find.byKey(const Key('delete_pending_u-pending-valid')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('delete_pending_u-pending-valid')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('confirm_delete_pending_btn')), findsOneWidget);
+      await tester.tap(find.text('Anulează'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vlad Dumitru'), findsOneWidget);
+
+      // 5. Switch to Settings tab -> approve directly -> card & dock badge disappear!
+      await tester.tap(find.byKey(const Key('nav_tab_3')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('settings_pending_requests_card')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('approve_pending_u-pending-valid')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('settings_pending_requests_card')), findsNothing);
+      expect(find.byKey(const Key('pending_requests_nav_badge')), findsNothing);
     },
   );
 

@@ -72,6 +72,10 @@ abstract class AppUser with _$AppUser {
     String? photoUrl,
     @Default('ro') String preferredLanguage,
     @Default(true) bool active,
+    String? requestedCampId,
+    String? requestedCampName,
+    String? requestedJoinCode,
+    String? requestedAt,
   }) = _AppUser;
 
   String get fullName => '$firstName $lastName'.trim();
@@ -82,6 +86,8 @@ abstract class AppUser with _$AppUser {
       role == UserRole.admin || role == UserRole.campManager;
   bool get canApproveInstructors =>
       role == UserRole.admin || role == UserRole.campManager;
+  bool get hasPendingCampRequest =>
+      !active && requestedCampId != null && requestedCampId!.isNotEmpty;
 
   factory AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
 }

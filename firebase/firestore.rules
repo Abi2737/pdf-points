@@ -66,8 +66,11 @@ service cloud.firestore {
 
     // Users collection:
     // - Self-registered accounts start with role='instructor' and active=false (pending)
-    // - Account activates via: (1) valid non-expired campInvites/{code}, (2) Admin, or (3) camp_manager approving a pending user
-    // - Only Admin can change user roles or deactivate accounts globally
+    // - Pending users can update their profile (name/phone) and submit a valid non-expired camp invite code
+    //   (`requestedCampId` / `requestedJoinCode`), but CANNOT self-activate (`active` stays false)
+    // - Admin OR any manager of `requestedCampId` (`canManageCamp`) can approve (`active: false -> true`)
+    //   OR delete the pending request document
+    // - Only Admin can change user roles or deactivate active accounts globally
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
       allow create: if isSignedIn() &&
@@ -75,24 +78,46 @@ service cloud.firestore {
         request.resource.data.role == 'instructor' &&
         request.resource.data.active == false;
       allow update: if isAdmin() || (
-        // Camp Manager can ONLY approve pending accounts (active: false -> true), never deactivate or change roles
-        isCampManagerRole() &&
+        // Camp Manager / Co-Manager of requestedCampId can approve pending request (active: false -> true)
         resource.data.get('active', false) == false &&
+        resource.data.get('requestedCampId', '') is string &&
+        resource.data.get('requestedCampId', '').size() > 0 &&
+        canManageCamp(resource.data.requestedCampId) &&
         request.resource.data.get('active', false) == true &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+        request.resource.data.get('role', '') == resource.data.get('role', '') &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'active',
+          'requestedCampId',
+          'requestedCampName',
+          'requestedJoinCode',
+          'requestedAt',
+        ])
       ) || (
+        // Self-update: role and active status must NEVER change; setting requestedCampId requires a valid invite code
         isSignedIn() &&
         request.auth.uid == uid &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
+        request.resource.data.get('active', false) == resource.data.get('active', false) &&
         (
-          request.resource.data.get('active', false) == resource.data.get('active', false) ||
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'requestedCampId',
+            'requestedCampName',
+            'requestedJoinCode',
+            'requestedAt',
+          ]) ||
           (
-            request.resource.data.get('active', false) == true &&
-            validInvite(request.resource.data.get('lastJoinCode', ''))
+            validInvite(request.resource.data.get('requestedJoinCode', '')) &&
+            get(/databases/$(database)/documents/campInvites/$(request.resource.data.requestedJoinCode)).data.campId ==
+              request.resource.data.get('requestedCampId', '')
           )
         )
       );
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (
+        resource.data.get('active', false) == false &&
+        resource.data.get('requestedCampId', '') is string &&
+        resource.data.get('requestedCampId', '').size() > 0 &&
+        canManageCamp(resource.data.requestedCampId)
+      );
     }
 
     // Camp invite codes (doc ID = secret lowercase code; cannot be listed by regular instructors)

@@ -305,6 +305,8 @@ class _InstructorShellScaffoldState
     final tracking = ref.watch(trackingControllerProvider);
     final openAlertsCount =
         bundle?.alerts.where((a) => a.status == 'open').length ?? 0;
+    final pendingRequestsCount =
+        ref.watch(visiblePendingRequestsProvider).valueOrNull?.length ?? 0;
 
     // Trigger automatic active camp selection once per signed-in session
     if (user != null &&
@@ -330,6 +332,23 @@ class _InstructorShellScaffoldState
         return Badge(
           backgroundColor: AppTheme.crimson,
           smallSize: 8,
+          child: iconWidget,
+        );
+      }
+      return iconWidget;
+    }
+
+    Widget settingsIcon(IconData icon, Color color) {
+      final iconWidget = Icon(icon, size: 21, color: color);
+      if (pendingRequestsCount > 0) {
+        return Badge(
+          key: const Key('pending_requests_nav_badge'),
+          backgroundColor: AppTheme.amber,
+          textColor: Colors.white,
+          label: Text(
+            pendingRequestsCount > 99 ? '99+' : '$pendingRequestsCount',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
           child: iconWidget,
         );
       }
@@ -362,10 +381,9 @@ class _InstructorShellScaffoldState
       ),
       _DockNavItem(
         label: s.tabSettings,
-        iconBuilder: (active, color) => Icon(
+        iconBuilder: (active, color) => settingsIcon(
           active ? Icons.settings_rounded : Icons.settings_outlined,
-          size: 21,
-          color: color,
+          color,
         ),
       ),
     ];

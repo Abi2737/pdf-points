@@ -6,13 +6,13 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../core/ui/app_modal.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
+import 'pending_requests_widgets.dart';
 
 class CampDetailScreen extends ConsumerStatefulWidget {
   final String campId;
@@ -240,7 +240,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final s = ref.read(stringsProvider);
     List<AppUser> users;
     try {
-      users = await ref.read(campRepositoryProvider).listAllUsers();
+      users = (await ref.read(campRepositoryProvider).listAllUsers())
+          .where((u) => u.active)
+          .toList();
       _allUsersCache = users;
     } catch (e) {
       if (mounted) {
@@ -781,6 +783,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final user = ref.watch(currentUserProvider).valueOrNull;
     final activeCampId = ref.watch(activeCampIdProvider);
     final bundleAsync = ref.watch(campBundleByIdProvider(widget.campId));
+    final allPendingRequests =
+        ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
     final theme = Theme.of(context);
 
     final primary = AppTheme.accentPrimary(context);
@@ -1055,6 +1059,34 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+
+                    if (canManage && user != null) ...[
+                      Builder(
+                        builder: (_) {
+                          final campPending = allPendingRequests
+                              .where((u) => u.requestedCampId == camp.id)
+                              .toList();
+                          if (campPending.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: PendingRequestsCard(
+                              key: const Key('camp_pending_requests_section'),
+                              requests: campPending,
+                              actor: user,
+                              showCampChip: false,
+                              titleOverride: s.isRo
+                                  ? 'Instructori în așteptare (${campPending.length})'
+                                  : 'Pending Instructors (${campPending.length})',
+                              subtitleOverride: s.isRo
+                                  ? 'Au introdus codul acestei tabere și așteaptă aprobarea ta.'
+                                  : 'Entered this camp code and are waiting for your approval.',
+                            ),
+                          );
+                        },
+                      ),
+                    ],
 
                     // 3. Camp Info, Pricing & Invite Code
                     Container(
@@ -1399,37 +1431,52 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                           ),
                         ),
                         if (canManage && user != null)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 0,
                             children: [
                               TextButton.icon(
                                 key: const Key('manage_camp_managers_btn'),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                ),
                                 onPressed: () =>
                                     _openManageManagersSheet(camp, user),
                                 icon: const Icon(
                                   Icons.admin_panel_settings_outlined,
-                                  size: 17,
+                                  size: 16,
                                 ),
                                 label: Text(
                                   s.isRo
                                       ? 'Responsabili (${camp.managerIds.length})'
                                       : 'Managers (${camp.managerIds.length})',
-                                  style: const TextStyle(fontSize: 12.5),
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               ),
                               TextButton.icon(
                                 key: const Key('manage_camp_instructors_btn'),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                ),
                                 onPressed: () =>
                                     _openManageInstructorsSheet(camp, user),
                                 icon: const Icon(
                                   Icons.person_add_alt_1_rounded,
-                                  size: 17,
+                                  size: 16,
                                 ),
                                 label: Text(
                                   s.isRo
                                       ? 'Înrolați (${camp.instructorIds.length})'
                                       : 'Enrolled (${camp.instructorIds.length})',
-                                  style: const TextStyle(fontSize: 12.5),
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               ),
                             ],

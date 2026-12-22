@@ -68,6 +68,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _busy = true;
       _error = null;
     });
+    ref.read(authDeletedBannerProvider.notifier).state = false;
 
     try {
       if (_isRegister) {
@@ -109,6 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _googleBusy = true;
       _error = null;
     });
+    ref.read(authDeletedBannerProvider.notifier).state = false;
 
     try {
       await repo.signInWithGoogle();
@@ -125,6 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(appLangProvider);
+    final showDeletedBanner = ref.watch(authDeletedBannerProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final anyBusy = _busy || _googleBusy;
@@ -194,6 +197,49 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: AppTheme.mutedText(context),
                     ),
                   ),
+                  if (showDeletedBanner) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      key: const Key('account_deleted_banner'),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.amber.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                        border: Border.all(
+                          color: AppTheme.amber.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            color: AppTheme.amber,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              s.isRo
+                                  ? 'Cererea ta de activare a fost ștearsă de un responsabil sau administrator. Te poți reconecta oricând cu un cod de tabără valid.'
+                                  : 'Your activation request was removed by a camp manager or admin. You can sign in again anytime with a valid camp code.',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: () {
+                              ref.read(authDeletedBannerProvider.notifier).state =
+                                  false;
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Container(
                     decoration: AppTheme.cardDecoration(context),

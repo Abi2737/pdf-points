@@ -97,6 +97,21 @@ class LocalDemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> updateSelfProfile({
+    required String firstName,
+    required String lastName,
+    String? phone,
+  }) async {
+    final current = _user ?? kDemoInstructorUser;
+    _user = current.copyWith(
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      phone: phone?.trim().isEmpty ?? true ? null : phone!.trim(),
+    );
+    _ctrl.add(_user);
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
     _ctrl.add(null);
@@ -109,8 +124,17 @@ class LocalDemoCampRepository implements CampDataRepository {
   bool get isDemoMode => true;
 
   Map<String, CampBundle> _bundles = {};
+  final List<AppUser> _pendingUsers = [];
   Future<void>? _loadFuture;
   final _ctrl = StreamController<void>.broadcast();
+
+  /// Seed/inject pending users in tests or demo scenarios.
+  void setPendingUsersForTesting(List<AppUser> users) {
+    _pendingUsers
+      ..clear()
+      ..addAll(users);
+    _ctrl.add(null);
+  }
 
   Future<void> _ensureLoaded() => _loadFuture ??= _doLoad();
 
@@ -160,6 +184,97 @@ class LocalDemoCampRepository implements CampDataRepository {
       }
     }
     return null;
+  }
+
+  @override
+  Future<({String campId, String campName})> submitCampVerificationRequest({
+    required String joinCode,
+    required AppUser user,
+    String? firstName,
+    String? lastName,
+    String? phone,
+  }) async {
+    await _ensureLoaded();
+    final code = joinCode.trim().toLowerCase();
+    if (code == 'expired') {
+      throw const FormatException('EXPIRED_CODE');
+    }
+    for (final b in _bundles.values) {
+      if (b.camp.joinCode.toLowerCase() == code) {
+        final now = DateTime.now().toUtc().toIso8601String();
+        final updated = user.copyWith(
+          firstName: firstName?.trim().isNotEmpty == true ? firstName!.trim() : user.firstName,
+          lastName: lastName?.trim().isNotEmpty == true ? lastName!.trim() : user.lastName,
+          phone: phone?.trim().isEmpty ?? true ? user.phone : phone!.trim(),
+          requestedCampId: b.camp.id,
+          requestedCampName: b.camp.name,
+          requestedJoinCode: code,
+          requestedAt: now,
+        );
+        _pendingUsers.removeWhere((u) => u.uid == user.uid);
+        _pendingUsers.add(updated);
+        _ctrl.add(null);
+        return (campId: b.camp.id, campName: b.camp.name);
+      }
+    }
+    throw const FormatException('INVALID_CODE');
+  }
+
+  @override
+  Stream<List<AppUser>> watchPendingCampRequests() async* {
+    await _ensureLoaded();
+    yield List<AppUser>.unmodifiable(
+      _pendingUsers.where((u) => !u.active && u.hasPendingCampRequest),
+    );
+    await for (final _ in _ctrl.stream) {
+      yield List<AppUser>.unmodifiable(
+        _pendingUsers.where((u) => !u.active && u.hasPendingCampRequest),
+      );
+    }
+  }
+
+  @override
+  Future<void> approvePendingUser({
+    required AppUser pendingUser,
+    required AppUser actor,
+  }) async {
+    await _ensureLoaded();
+    _pendingUsers.removeWhere((u) => u.uid == pendingUser.uid);
+    final campId = pendingUser.requestedCampId;
+    if (campId != null && _bundles.containsKey(campId)) {
+      final b = _bundles[campId]!;
+      final nextInstructors = {...b.camp.instructorIds, pendingUser.uid}.toList();
+      final alreadyParticipant = b.participants.any((p) => p.id == pendingUser.uid);
+      final nextParticipants = alreadyParticipant
+          ? b.participants
+          : [
+              ...b.participants,
+              Participant(
+                id: pendingUser.uid,
+                sortOrder: 1001,
+                firstName: pendingUser.firstName,
+                lastName: pendingUser.lastName,
+                email: pendingUser.email,
+                phone: pendingUser.phone,
+                isInstructor: true,
+                linkedUserId: pendingUser.uid,
+              ),
+            ];
+      _bundles[campId] = b.copyWith(
+        camp: b.camp.copyWith(instructorIds: nextInstructors),
+        participants: nextParticipants,
+      );
+      await _persist();
+      return;
+    }
+    _ctrl.add(null);
+  }
+
+  @override
+  Future<void> deletePendingUser({required String uid}) async {
+    await _ensureLoaded();
+    _pendingUsers.removeWhere((u) => u.uid == uid);
+    _ctrl.add(null);
   }
 
   @override
@@ -578,7 +693,10 @@ class LocalDemoCampRepository implements CampDataRepository {
 
   @override
   Future<List<AppUser>> listAllUsers() async {
-    return const [kDemoInstructorUser];
+    return [
+      ..._pendingUsers.where((u) => !u.active && u.hasPendingCampRequest),
+      kDemoInstructorUser,
+    ];
   }
 
   @override

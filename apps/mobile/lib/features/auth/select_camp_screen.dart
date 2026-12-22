@@ -147,6 +147,15 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
     final user = ref.watch(currentUserProvider).valueOrNull;
     final activeCampId = ref.watch(activeCampIdProvider);
     final campsAsync = ref.watch(enrolledCampsProvider);
+    final pendingRequests =
+        ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
+    final pendingCountByCampId = <String, int>{};
+    for (final req in pendingRequests) {
+      final cid = req.requestedCampId;
+      if (cid != null && cid.isNotEmpty) {
+        pendingCountByCampId[cid] = (pendingCountByCampId[cid] ?? 0) + 1;
+      }
+    }
     final theme = Theme.of(context);
     final isAdmin = user?.isAdmin ?? false;
     final canCreate = user?.canCreateCamps ?? false;
@@ -415,6 +424,76 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                         ],
                       ),
                     ),
+                    if (pendingRequests.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+                        child: Container(
+                          key: const Key('camps_pending_banner'),
+                          decoration: AppTheme.cardDecoration(
+                            context,
+                            radius: AppTheme.radiusControl,
+                            color: AppTheme.amber.withValues(alpha: 0.11),
+                            borderColor: AppTheme.amber.withValues(alpha: 0.45),
+                            elevated: false,
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                if (pendingCountByCampId.length == 1) {
+                                  context.push(
+                                    '/camps/${pendingCountByCampId.keys.first}',
+                                  );
+                                } else {
+                                  context.go('/settings');
+                                }
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.amber
+                                            .withValues(alpha: 0.20),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(
+                                        Icons.how_to_reg_rounded,
+                                        color: AppTheme.amber,
+                                        size: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        s.isRo
+                                            ? '${pendingRequests.length} ${pendingRequests.length == 1 ? 'instructor așteaptă aprobare' : 'instructori așteaptă aprobare'}'
+                                            : '${pendingRequests.length} ${pendingRequests.length == 1 ? 'instructor awaiting approval' : 'instructors awaiting approval'}',
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: AppTheme.amber,
+                                      size: 19,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     Expanded(
                       child: visibleCamps.isEmpty
                           ? Center(
@@ -482,6 +561,8 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                 final isSelectedActive =
                                     activeCampId == camp.id;
                                 final canManageCamp = camp.isManagedBy(user);
+                                final pendingForCamp =
+                                    pendingCountByCampId[camp.id] ?? 0;
                                 final cover = kCampCoverImages[camp.campType];
                                 final typeColor =
                                     AppTheme.colorForCampType(camp.campType);
@@ -491,8 +572,14 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                     context,
                                     borderColor: isSelectedActive
                                         ? primary
-                                        : border,
-                                    borderWidth: isSelectedActive ? 1.8 : 1.0,
+                                        : (pendingForCamp > 0
+                                            ? AppTheme.amber
+                                                .withValues(alpha: 0.55)
+                                            : border),
+                                    borderWidth:
+                                        (isSelectedActive || pendingForCamp > 0)
+                                            ? 1.6
+                                            : 1.0,
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: Material(
@@ -619,27 +706,91 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                 Positioned(
                                                   top: 10,
                                                   right: 12,
-                                                  child: Container(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 4,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: badgeColor,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              7),
-                                                    ),
-                                                    child: Text(
-                                                      badgeLabel,
-                                                      style: const TextStyle(
-                                                        fontSize: 10.5,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        color: Colors.white,
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      if (pendingForCamp > 0) ...[
+                                                        Container(
+                                                          key: Key(
+                                                            'camp_pending_pill_${camp.id}',
+                                                          ),
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .symmetric(
+                                                            horizontal: 7,
+                                                            vertical: 4,
+                                                          ),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color:
+                                                                AppTheme.amber,
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        7),
+                                                          ),
+                                                          child: Row(
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
+                                                            children: [
+                                                              const Icon(
+                                                                Icons
+                                                                    .hourglass_top_rounded,
+                                                                size: 11,
+                                                                color: Colors
+                                                                    .white,
+                                                              ),
+                                                              const SizedBox(
+                                                                  width: 3),
+                                                              Text(
+                                                                s.isRo
+                                                                    ? '$pendingForCamp în așteptare'
+                                                                    : '$pendingForCamp pending',
+                                                                style:
+                                                                    const TextStyle(
+                                                                  fontSize:
+                                                                      10.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w800,
+                                                                  color: Colors
+                                                                      .white,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 6),
+                                                      ],
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 4,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: badgeColor,
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(7),
+                                                        ),
+                                                        child: Text(
+                                                          badgeLabel,
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 10.5,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            color: Colors.white,
+                                                          ),
+                                                        ),
                                                       ),
-                                                    ),
+                                                    ],
                                                   ),
                                                 ),
                                                 Positioned(

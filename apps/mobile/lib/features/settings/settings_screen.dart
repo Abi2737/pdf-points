@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../domain/models/camp_models.dart';
 import '../camps/camp_creation_sheets.dart';
+import '../camps/pending_requests_widgets.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -37,7 +38,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() => _adminBusy = true);
     List<AppUser> users;
     try {
-      users = await ref.read(campRepositoryProvider).listAllUsers();
+      final fetched = await ref.read(campRepositoryProvider).listAllUsers();
+      final camps = ref.read(enrolledCampsProvider).valueOrNull ?? const <Camp>[];
+      final managedCampIds = camps
+          .where((c) => c.managerIds.contains(actor.uid))
+          .map((c) => c.id)
+          .toSet();
+      users = fetched.where((u) {
+        if (u.active) return true;
+        if (!u.hasPendingCampRequest) return false;
+        if (actor.isAdmin) return true;
+        return managedCampIds.contains(u.requestedCampId);
+      }).toList();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -83,8 +95,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             const SizedBox(height: 2),
                             Text(
                               s.isRo
-                                  ? 'Ca Responsabil de tabără poți aproba conturile noi în așteptare.'
-                                  : 'As Camp Manager you can approve pending accounts.',
+                                  ? 'Ca Responsabil de tabără poți aproba sau șterge cererile pentru taberele tale.'
+                                  : 'As Camp Manager you can approve or delete requests for your camps.',
                               style: Theme.of(sheetCtx).textTheme.bodySmall,
                             ),
                           ],
@@ -100,6 +112,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         itemBuilder: (_, idx) {
                           final u = users[idx];
                           final isSelf = u.uid == actor.uid;
+                          final subtitleText = !u.active &&
+                                  (u.requestedCampName?.isNotEmpty ?? false)
+                              ? '${u.email} · ${u.requestedCampName}'
+                              : u.email;
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: u.active
@@ -151,32 +167,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ],
                             ),
                             subtitle: Text(
-                              u.email,
+                              subtitleText,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             trailing: isSelf
                                 ? null
                                 : !u.active
-                                    ? FilledButton(
-                                        style: FilledButton.styleFrom(
-                                          minimumSize: const Size(0, 36),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                          ),
-                                        ),
-                                        onPressed: () async {
-                                          await ref
-                                              .read(campRepositoryProvider)
-                                              .setUserActiveStatus(
-                                                uid: u.uid,
-                                                active: true,
+                                    ? Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            tooltip: s.isRo ? 'Șterge cererea' : 'Delete request',
+                                            icon: const Icon(
+                                              Icons.delete_outline_rounded,
+                                              color: AppTheme.crimson,
+                                              size: 20,
+                                            ),
+                                            onPressed: () async {
+                                              final ok =
+                                                  await confirmDeletePendingUserDialog(
+                                                sheetCtx,
+                                                pendingUser: u,
+                                                strings: s,
                                               );
-                                          setSheetState(() {
-                                            users[idx] = u.copyWith(active: true);
-                                          });
-                                        },
-                                        child: Text(s.isRo ? 'Aprobă' : 'Approve'),
+                                              if (!ok) return;
+                                              await ref
+                                                  .read(campRepositoryProvider)
+                                                  .deletePendingUser(uid: u.uid);
+                                              setSheetState(() {
+                                                users.removeAt(idx);
+                                              });
+                                            },
+                                          ),
+                                          FilledButton(
+                                            style: FilledButton.styleFrom(
+                                              minimumSize: const Size(0, 36),
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                              ),
+                                            ),
+                                            onPressed: () async {
+                                              await ref
+                                                  .read(campRepositoryProvider)
+                                                  .approvePendingUser(
+                                                    pendingUser: u,
+                                                    actor: actor,
+                                                  );
+                                              setSheetState(() {
+                                                users[idx] = u.copyWith(
+                                                  active: true,
+                                                  requestedCampId: null,
+                                                  requestedCampName: null,
+                                                  requestedJoinCode: null,
+                                                  requestedAt: null,
+                                                );
+                                              });
+                                            },
+                                            child: Text(s.isRo ? 'Aprobă' : 'Approve'),
+                                          ),
+                                        ],
                                       )
                                     : actor.isAdmin
                                         ? PopupMenuButton<String>(
@@ -393,6 +443,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeMode = ref.watch(themeModeProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
+    final pendingRequests =
+        ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
 
     final theme = Theme.of(context);
     final primary = AppTheme.accentPrimary(context);
@@ -551,6 +603,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             const SizedBox(height: 12),
+
+            if (user != null && pendingRequests.isNotEmpty) ...[
+              PendingRequestsCard(
+                key: const Key('settings_pending_requests_card'),
+                requests: pendingRequests,
+                actor: user,
+                onOpenCamp: (campId) => context.push('/camps/$campId'),
+              ),
+              const SizedBox(height: 12),
+            ],
 
             Container(
               decoration: AppTheme.cardDecoration(context),
