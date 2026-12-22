@@ -247,17 +247,14 @@ class FormValidators {
     return validateEmail(trimmed, isRo: isRo);
   }
 
-  /// Validates password length with live remaining-character hint.
+  /// Validates minimum password length.
   static String? validatePassword(String? value, {required bool isRo}) {
     final text = value ?? '';
     if (text.isEmpty) {
       return isRo ? 'Introdu parola' : 'Enter your password';
     }
     if (text.length < 6) {
-      final missing = 6 - text.length;
-      return isRo
-          ? 'Minim 6 caractere (încă $missing)'
-          : 'At least 6 characters ($missing more)';
+      return isRo ? 'Minim 6 caractere' : 'At least 6 characters';
     }
     return null;
   }

@@ -98,5 +98,11 @@ void main() {
         isNotNull,
       );
     });
+
+    test('validatePassword shows concise min-length message without remaining count', () {
+      expect(FormValidators.validatePassword('123', isRo: true), 'Minim 6 caractere');
+      expect(FormValidators.validatePassword('123', isRo: false), 'At least 6 characters');
+      expect(FormValidators.validatePassword('123456', isRo: true), isNull);
+    });
   });
 }

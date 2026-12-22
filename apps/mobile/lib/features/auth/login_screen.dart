@@ -73,10 +73,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     if (msg.contains('email-already-in-use')) {
       return s.isRo
-          ? 'Există deja un cont cu această adresă de email. Autentifică-te sau folosește „Continuă cu Google”.'
-          : 'An account with this email already exists. Sign in or use "Continue with Google".';
+          ? 'Există deja un cont cu această adresă de email. Autentifică-te cu parola lui sau folosește alt email.'
+          : 'An account with this email already exists. Sign in with its password or use another email.';
     }
-    if (msg.contains('invalid-credential') || msg.contains('wrong-password')) {
+    if (msg.contains('invalid-email')) {
+      return s.isRo
+          ? 'Adresa de email nu este validă.'
+          : 'The email address is not valid.';
+    }
+    if (msg.contains('weak-password')) {
+      return s.isRo
+          ? 'Parola este prea slabă. Folosește minim 6 caractere.'
+          : 'Password is too weak. Use at least 6 characters.';
+    }
+    if (msg.contains('too-many-requests')) {
+      return s.isRo
+          ? 'Prea multe încercări consecutive. Așteaptă puțin și încearcă din nou.'
+          : 'Too many attempts. Please wait a moment and try again.';
+    }
+    if (msg.contains('network-request-failed')) {
+      return s.isRo
+          ? 'Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.'
+          : 'No internet connection. Check your network and try again.';
+    }
+    if (msg.contains('permission-denied')) {
+      return s.isRo
+          ? 'Acces respins de regulile Firestore (permission-denied). Verifică dacă ai publicat ultimele reguli în Firebase Console.'
+          : 'Firestore permission denied. Make sure the latest rules are published in Firebase Console.';
+    }
+    if (msg.contains('invalid-credential') ||
+        msg.contains('wrong-password') ||
+        msg.contains('user-not-found')) {
       return s.isRo
           ? 'Email/telefon sau parolă incorectă.'
           : 'Incorrect email/phone or password.';

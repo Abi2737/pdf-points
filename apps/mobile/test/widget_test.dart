@@ -726,6 +726,22 @@ void main() {
       await tester.tap(find.byKey(const Key('email_sign_in_btn')));
       await tester.pumpAndSettle();
       expect(find.text('Numărul de telefon este obligatoriu'), findsOneWidget);
+
+      // Short password shows concise error without "(încă X)"
+      await tester.enterText(find.byKey(const Key('auth_password_input')), '123');
+      await tester.pumpAndSettle();
+      expect(find.text('Minim 6 caractere'), findsOneWidget);
+
+      // Fill exact valid data (Aa, Aa, 0754585541, a@a.com, 123456) -> form validates cleanly!
+      await tester.enterText(find.byKey(const Key('register_first_name_input')), 'Aa');
+      await tester.enterText(find.byKey(const Key('register_last_name_input')), 'Aa');
+      await tester.enterText(find.byKey(const Key('register_phone_input')), '0754585541');
+      await tester.enterText(find.byKey(const Key('auth_email_input')), 'a@a.com');
+      await tester.enterText(find.byKey(const Key('auth_password_input')), '123456');
+      await tester.pumpAndSettle();
+      expect(find.text('Minim 6 caractere'), findsNothing);
+      expect(find.text('Doar litere, fără cifre'), findsNothing);
+      expect(find.text('Numărul de telefon este obligatoriu'), findsNothing);
     },
   );
 

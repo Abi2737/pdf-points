@@ -50,6 +50,7 @@ class FirebaseAuthRepository implements AuthRepository {
   final FirebaseStorage _storage;
   final VoidCallback? onAccountDeleted;
   AppUser? _cached;
+  bool _isRegistering = false;
 
   FirebaseAuthRepository({
     FirebaseAuth? auth,
@@ -70,6 +71,7 @@ class FirebaseAuthRepository implements AuthRepository {
       _auth,
       (u) => _cached = u,
       onAccountDeleted: onAccountDeleted,
+      isRegistering: () => _isRegistering,
     );
   }
 
@@ -261,36 +263,56 @@ class FirebaseAuthRepository implements AuthRepository {
     final normalizedPhone = FormValidators.normalizePhone(phone);
     final phoneHash = FormValidators.hashCanonicalPhone(normalizedPhone);
     if (phoneHash.isNotEmpty) {
-      final existing = await _db.collection('phoneLookup').doc(phoneHash).get();
-      if (existing.exists) {
-        throw const FormatException('PHONE_ALREADY_IN_USE');
+      try {
+        final existing = await _db
+            .collection('phoneLookup')
+            .doc(phoneHash)
+            .get()
+            .timeout(const Duration(seconds: 4));
+        if (existing.exists) {
+          throw const FormatException('PHONE_ALREADY_IN_USE');
+        }
+      } on FormatException {
+        rethrow;
+      } catch (e) {
+        // Don't block account creation if phoneLookup rules aren't live yet or network hiccups
+        debugPrint('phoneLookup pre-check skipped: $e');
       }
     }
 
-    final cred = await _auth.createUserWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-    final user = AppUser(
-      uid: cred.user!.uid,
-      role: UserRole.instructor,
-      firstName: FormValidators.capitalizeName(firstName),
-      lastName: FormValidators.capitalizeName(lastName),
-      email: email.trim(),
-      phone: normalizedPhone.isNotEmpty ? normalizedPhone : null,
-      active: false,
-    );
-    await _db.collection('users').doc(user.uid).set(user.toJson());
-    if (normalizedPhone.isNotEmpty) {
-      await _syncPhoneLookup(
-        uid: user.uid,
-        email: user.email,
-        newPhone: normalizedPhone,
-        authProvider: 'password',
+    _isRegistering = true;
+    try {
+      final cred = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
       );
+      final user = AppUser(
+        uid: cred.user!.uid,
+        role: UserRole.instructor,
+        firstName: FormValidators.capitalizeName(firstName),
+        lastName: FormValidators.capitalizeName(lastName),
+        email: email.trim(),
+        phone: normalizedPhone.isNotEmpty ? normalizedPhone : null,
+        active: false,
+      );
+      await _db.collection('users').doc(user.uid).set(user.toJson());
+      if (normalizedPhone.isNotEmpty) {
+        try {
+          await _syncPhoneLookup(
+            uid: user.uid,
+            email: user.email,
+            newPhone: normalizedPhone,
+            authProvider: 'password',
+          ).timeout(const Duration(seconds: 5));
+        } catch (e) {
+          debugPrint('phoneLookup post-register sync skipped: $e');
+        }
+      }
+      _cached = user;
+      return user;
+    } finally {
+      _isRegistering = false;
     }
-    _cached = user;
-    return user;
   }
 
   @override
@@ -448,6 +470,7 @@ extension _UserDocStream on Stream<User?> {
     FirebaseAuth auth,
     void Function(AppUser?) onValue, {
     VoidCallback? onAccountDeleted,
+    bool Function()? isRegistering,
   }) {
     final ctrl = StreamController<AppUser?>();
     StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? docSub;
@@ -461,45 +484,54 @@ extension _UserDocStream on Stream<User?> {
         return;
       }
       bool hadExistingDoc = false;
-      docSub = db.collection('users').doc(fbUser.uid).snapshots().listen((snap) {
-        if (snap.exists && snap.data() != null) {
-          hadExistingDoc = true;
-          final u = _parseUserDoc(fbUser.uid, snap.data()!, fbUser: fbUser);
-          onValue(u);
-          ctrl.add(u);
-        } else if (hadExistingDoc) {
-          // Document existed during this session and was deleted by an Admin/Camp Manager:
-          // sign out cleanly without recreating the doc!
-          onValue(null);
-          ctrl.add(null);
-          onAccountDeleted?.call();
-          unawaited(auth.signOut().catchError((_) {}));
-        } else {
-          final (firstName, lastName) = _splitDisplayName(
-            fbUser.displayName,
-            fbUser.email,
-          );
-          final u = AppUser(
-            uid: fbUser.uid,
-            role: UserRole.instructor,
-            firstName: firstName,
-            lastName: lastName,
-            email: fbUser.email ?? '',
-            photoUrl: fbUser.photoURL,
-            active: false,
-          );
-          // Auto-provision Firestore profile (pending activation) if signed in via Google redirect
-          unawaited(
-            db
-                .collection('users')
-                .doc(fbUser.uid)
-                .set(u.toJson(), SetOptions(merge: true))
-                .catchError((_) {}),
-          );
-          onValue(u);
-          ctrl.add(u);
-        }
-      });
+      docSub = db.collection('users').doc(fbUser.uid).snapshots().listen(
+        (snap) {
+          if (snap.exists && snap.data() != null) {
+            hadExistingDoc = true;
+            final u = _parseUserDoc(fbUser.uid, snap.data()!, fbUser: fbUser);
+            onValue(u);
+            ctrl.add(u);
+          } else if (hadExistingDoc) {
+            // Document existed during this session and was deleted by an Admin/Camp Manager:
+            // sign out cleanly without recreating the doc!
+            onValue(null);
+            ctrl.add(null);
+            onAccountDeleted?.call();
+            unawaited(auth.signOut().catchError((_) {}));
+          } else if (isRegistering?.call() == true) {
+            // registerInstructor() is actively writing users/{uid} with full Name & Phone;
+            // wait for its snapshot instead of racing to write a blank fallback profile.
+            return;
+          } else {
+            final (firstName, lastName) = _splitDisplayName(
+              fbUser.displayName,
+              fbUser.email,
+            );
+            final u = AppUser(
+              uid: fbUser.uid,
+              role: UserRole.instructor,
+              firstName: firstName,
+              lastName: lastName,
+              email: fbUser.email ?? '',
+              photoUrl: fbUser.photoURL,
+              active: false,
+            );
+            // Auto-provision Firestore profile (pending activation) if signed in via Google redirect
+            unawaited(
+              db
+                  .collection('users')
+                  .doc(fbUser.uid)
+                  .set(u.toJson(), SetOptions(merge: true))
+                  .catchError((_) {}),
+            );
+            onValue(u);
+            ctrl.add(u);
+          }
+        },
+        onError: (Object err) {
+          debugPrint('users/${fbUser.uid} snapshot error: $err');
+        },
+      );
     }, onError: ctrl.addError);
 
     ctrl.onCancel = () async {
