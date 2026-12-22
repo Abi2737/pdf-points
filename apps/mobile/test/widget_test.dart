@@ -835,10 +835,13 @@ void main() {
       await tester.tap(find.byKey(const Key('fab_create_manual')));
       await tester.pumpAndSettle();
 
-      // Confirm Start date & End date rows exist (v1 4-ski-day default), and removed fields are gone
+      // Confirm Start date & End date rows exist (v1 4-ski-day default with dd.MM format), and removed fields are gone
       expect(find.byKey(const Key('camp_start_date_row')), findsOneWidget);
       expect(find.byKey(const Key('camp_end_date_row')), findsOneWidget);
-      expect(find.textContaining('4 zile de schi'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'4 zile de schi \(\d{2}\.\d{2} → \d{2}\.\d{2}\)')),
+        findsOneWidget,
+      );
       expect(find.text('Expirare cod invitație'), findsNothing);
       expect(find.text('Preț/pct Adulți (RON)'), findsNothing);
       expect(find.text('Preț/pct Copii (RON)'), findsNothing);
@@ -857,17 +860,21 @@ void main() {
         findsOneWidget,
       );
 
-      // Fill name & submit
+      // Fill lowercase name -> auto-capitalizes first letter ("tura de test 2027" -> "Tura de test 2027") & submit
       await tester.enterText(
         find.byKey(const Key('create_camp_name_input')),
-        'TuraTest 2027',
+        'tura de test 2027',
       );
       await tester.pumpAndSettle();
+      final nameField = tester.widget<TextField>(
+        find.byKey(const Key('create_camp_name_input')),
+      );
+      expect(nameField.controller!.text, 'Tura de test 2027');
       await tester.tap(find.byKey(const Key('confirm_create_manual_camp_btn')));
       await tester.pumpAndSettle();
 
       // Open created camp detail screen -> verify pricing tiles & invite expiry are absent
-      await tester.tap(find.text('TuraTest 2027'));
+      await tester.tap(find.text('Tura de test 2027'));
       await tester.pumpAndSettle();
       expect(find.text('Preț/pct Adulți'), findsNothing);
       expect(find.text('Preț/pct Copii'), findsNothing);

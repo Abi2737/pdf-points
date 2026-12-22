@@ -47,6 +47,43 @@ class CapitalizeWordsInputFormatter extends TextInputFormatter {
   }
 }
 
+/// Automatically capitalizes the first letter of the input (e.g. camp names
+/// like "Ski de Tură - 2027") while leaving subsequent words untouched so
+/// prepositions ("de", "cu") stay lowercase.
+class CapitalizeFirstLetterInputFormatter extends TextInputFormatter {
+  const CapitalizeFirstLetterInputFormatter();
+
+  static final RegExp _letterRegex = RegExp(r'\p{L}', unicode: true);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (text.isEmpty) return newValue;
+
+    for (var i = 0; i < text.length; i++) {
+      final ch = text[i];
+      if (ch == ' ') continue;
+      if (_letterRegex.hasMatch(ch)) {
+        final upper = ch.toUpperCase();
+        if (upper == ch) return newValue;
+        final formatted =
+            '${text.substring(0, i)}$upper${text.substring(i + 1)}';
+        return TextEditingValue(
+          text: formatted,
+          selection: newValue.selection,
+          composing: newValue.composing,
+        );
+      }
+      // First non-space character is not a letter (e.g. digit) -> leave as-is
+      return newValue;
+    }
+    return newValue;
+  }
+}
+
 /// Pure, reusable form validators and normalizers for instructor accounts & profiles.
 class FormValidators {
   FormValidators._();

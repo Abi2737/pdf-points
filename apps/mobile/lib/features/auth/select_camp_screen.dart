@@ -877,6 +877,10 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                       );
                                                     },
                                                     child: Container(
+                                                      constraints:
+                                                          const BoxConstraints(
+                                                        maxWidth: 112,
+                                                      ),
                                                       padding: const EdgeInsets
                                                           .symmetric(
                                                         horizontal: 7,
@@ -901,14 +905,20 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                           ),
                                                           const SizedBox(
                                                               width: 3),
-                                                          Text(
-                                                            camp.joinCode,
-                                                            style: TextStyle(
-                                                              fontSize: 11,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800,
-                                                              color: primary,
+                                                          Flexible(
+                                                            child: Text(
+                                                              camp.joinCode,
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              style: TextStyle(
+                                                                fontSize: 11,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w800,
+                                                                color: primary,
+                                                              ),
                                                             ),
                                                           ),
                                                         ],

@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../core/ui/app_modal.dart';
+import '../../core/validation/form_validators.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import 'camp_date_range_section.dart';
@@ -490,6 +491,10 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       TextField(
                         key: const Key('edit_camp_name_input'),
                         controller: nameCtrl,
+                        textCapitalization: TextCapitalization.sentences,
+                        inputFormatters: const [
+                          CapitalizeFirstLetterInputFormatter(),
+                        ],
                         onChanged: (_) => formTickNotifier.value++,
                         decoration: InputDecoration(
                           labelText: s.isRo ? 'Nume tabără' : 'Camp name',

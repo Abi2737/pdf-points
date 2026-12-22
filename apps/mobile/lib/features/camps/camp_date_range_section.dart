@@ -60,7 +60,7 @@ class CampDateRangeSection extends StatelessWidget {
   String _shortDayMonth(String iso) {
     final parts = iso.split('-');
     if (parts.length != 3) return iso;
-    return '${parts[2]}-${parts[1]}';
+    return '${parts[2]}.${parts[1]}';
   }
 
   @override

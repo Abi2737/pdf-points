@@ -10,6 +10,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_modal.dart';
+import '../../core/validation/form_validators.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
@@ -483,6 +484,10 @@ Future<void> showCreateCampManuallySheet(
                       key: const Key('create_camp_name_input'),
                       controller: nameCtrl,
                       autofocus: true,
+                      textCapitalization: TextCapitalization.sentences,
+                      inputFormatters: const [
+                        CapitalizeFirstLetterInputFormatter(),
+                      ],
                       onChanged: (v) {
                         if (!codeTouched) {
                           codeCtrl.text = _slugify(v);
