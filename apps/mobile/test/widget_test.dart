@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/app.dart';
+import 'package:pdf_points/core/auth/biometric_controller.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
 import 'package:pdf_points/data/demo/demo_repository.dart';
@@ -25,6 +26,41 @@ class _FakeTileProvider extends TileProvider {
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
     return MemoryImage(_kTransparentPng);
+  }
+}
+
+class _FakeBiometricAdapter implements BiometricPlatformAdapter {
+  final bool available;
+  final bool authResult;
+  int enrollCalls = 0;
+  int authCalls = 0;
+
+  _FakeBiometricAdapter({
+    this.available = true,
+    this.authResult = true,
+  });
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<String?> enroll({
+    required String uid,
+    required String displayName,
+    required String email,
+    required String reason,
+  }) async {
+    enrollCalls++;
+    return available ? 'test-cred-$uid' : null;
+  }
+
+  @override
+  Future<bool> authenticate({
+    required String credentialId,
+    required String reason,
+  }) async {
+    authCalls++;
+    return authResult;
   }
 }
 
@@ -613,6 +649,115 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('1 trasee GPX'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Registration form auto-capitalizes names, enforces mandatory phone, and validates fields live',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // In Login mode, first field accepts Email or Phone
+      expect(find.text('Email sau Telefon'), findsOneWidget);
+
+      // Switch to Register mode
+      await tester.tap(find.byKey(const Key('toggle_register_mode_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('register_first_name_input')), findsOneWidget);
+      expect(find.byKey(const Key('register_last_name_input')), findsOneWidget);
+      expect(find.byKey(const Key('register_phone_input')), findsOneWidget);
+
+      // Typing lowercase "andrei" auto-capitalizes live to "Andrei"
+      await tester.enterText(
+        find.byKey(const Key('register_first_name_input')),
+        'andrei',
+      );
+      await tester.pumpAndSettle();
+      final firstField = tester.widget<TextFormField>(
+        find.byKey(const Key('register_first_name_input')),
+      );
+      expect(firstField.controller!.text, 'Andrei');
+
+      // Typing "Test1" immediately triggers live validation error ("Doar litere, fără cifre")
+      await tester.enterText(
+        find.byKey(const Key('register_last_name_input')),
+        'Test1',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Doar litere, fără cifre'), findsOneWidget);
+
+      // Submit without phone -> shows mandatory phone error
+      await tester.tap(find.byKey(const Key('email_sign_in_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Numărul de telefon este obligatoriu'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Biometrics / Face ID: enable in Settings, lock session manually, and unlock in 1 tap from LoginScreen',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final fakeBio = _FakeBiometricAdapter(available: true, authResult: true);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isDemoModeProvider.overrideWith((ref) => true),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            biometricPlatformAdapterProvider.overrideWithValue(fakeBio),
+            mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Settings tab
+      await tester.tap(find.byKey(const Key('nav_tab_3')));
+      await tester.pumpAndSettle();
+
+      // Enable Fingerprint / Face ID switch
+      expect(find.byKey(const Key('biometric_settings_switch')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('biometric_settings_switch')));
+      await tester.pumpAndSettle();
+      expect(fakeBio.enrollCalls, 1);
+
+      // "Blochează (Amprentă / Face ID)" appears -> tap it to lock session
+      await tester.ensureVisible(find.byKey(const Key('lock_now_biometric_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lock_now_biometric_btn')));
+      await tester.pumpAndSettle();
+
+      // Router automatically opens LoginScreen with the Biometric Quick Unlock card!
+      expect(find.byKey(const Key('biometric_unlock_card')), findsOneWidget);
+      expect(find.byKey(const Key('biometric_unlock_btn')), findsOneWidget);
+
+      // Tap 1-tap Unlock -> authenticates via FakeBiometricAdapter and returns into the app!
+      await tester.tap(find.byKey(const Key('biometric_unlock_btn')));
+      await tester.pumpAndSettle();
+      expect(fakeBio.authCalls, 1);
+      expect(find.byKey(const Key('biometric_unlock_card')), findsNothing);
+      expect(find.byKey(const Key('floating_nav_dock')), findsOneWidget);
     },
   );
 }

@@ -13,6 +13,7 @@ import '../../features/camps/camp_detail_screen.dart';
 import '../../features/group/group_screen.dart';
 import '../../features/map/map_alerts_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../auth/biometric_controller.dart';
 import '../providers/app_providers.dart';
 import '../providers/tracking_controller.dart';
 import '../theme/app_theme.dart';
@@ -21,6 +22,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
     ref.listen(currentUserProvider, (_, __) => notifyListeners());
     ref.listen(isDemoModeProvider, (_, __) => notifyListeners());
+    ref.listen(biometricControllerProvider, (_, __) => notifyListeners());
   }
 }
 
@@ -34,10 +36,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final isDemo = ref.read(isDemoModeProvider);
       final user = ref.read(currentUserProvider).valueOrNull;
+      final biometric = ref.read(biometricControllerProvider);
       final loggedIn = isDemo || user != null;
       final loc = state.matchedLocation;
 
       if (!loggedIn) {
+        return loc == '/login' ? null : '/login';
+      }
+
+      if (biometric.isLockedFor(user?.uid)) {
         return loc == '/login' ? null : '/login';
       }
 

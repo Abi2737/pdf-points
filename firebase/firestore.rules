@@ -120,6 +120,25 @@ service cloud.firestore {
       );
     }
 
+    // Hashed phone -> email lookup for Phone + Password login (cost 0 on Spark).
+    // Doc ID is SHA-256 of canonical E.164 phone (+407xxxxxxxx). Listing is strictly denied.
+    match /phoneLookup/{phoneHash} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.email is string &&
+        request.resource.data.email.size() > 0;
+      allow update: if isSignedIn() &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.email is string &&
+        request.resource.data.email.size() > 0;
+      allow delete: if isAdmin() || (
+        isSignedIn() && resource.data.uid == request.auth.uid
+      );
+    }
+
     // Camp invite codes (doc ID = secret lowercase code; cannot be listed by regular instructors)
     match /campInvites/{code} {
       allow get: if isSignedIn();

@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/auth/biometric_controller.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
+import '../../core/validation/form_validators.dart';
 import '../../domain/models/camp_models.dart';
 import '../camps/camp_creation_sheets.dart';
 import '../camps/pending_requests_widgets.dart';
@@ -21,6 +23,296 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _uploadingAvatar = false;
   bool _adminBusy = false;
+  bool _biometricBusy = false;
+
+  Future<void> _openEditProfileSheet(AppUser user) async {
+    final s = ref.read(stringsProvider);
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) return;
+
+    final formKey = GlobalKey<FormState>();
+    final firstCtrl = TextEditingController(
+      text: FormValidators.capitalizeName(user.firstName),
+    );
+    final lastCtrl = TextEditingController(
+      text: FormValidators.capitalizeName(user.lastName),
+    );
+    final phoneCtrl = TextEditingController(text: user.phone ?? '');
+    var saving = false;
+    var submittedOnce = false;
+    String? errorMsg;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  4,
+                  18,
+                  MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
+                ),
+                child: Form(
+                  key: formKey,
+                  autovalidateMode: submittedOnce
+                      ? AutovalidateMode.always
+                      : AutovalidateMode.onUserInteraction,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        s.isRo
+                            ? 'Editează datele de profil'
+                            : 'Edit Profile Details',
+                        style: Theme.of(sheetCtx)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        s.isRo
+                            ? 'Numărul de telefon poate fi folosit și pentru autentificarea în aplicație.'
+                            : 'Your phone number can also be used to sign in to the app.',
+                        style: Theme.of(sheetCtx).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              key: const Key('edit_profile_first_name_input'),
+                              controller: firstCtrl,
+                              textCapitalization: TextCapitalization.words,
+                              inputFormatters: const [
+                                CapitalizeWordsInputFormatter(),
+                              ],
+                              textInputAction: TextInputAction.next,
+                              onChanged: (_) => setSheetState(() {}),
+                              decoration: InputDecoration(
+                                labelText: s.firstName,
+                                errorMaxLines: 2,
+                              ),
+                              validator: (v) =>
+                                  FormValidators.validatePersonName(
+                                v,
+                                isRo: s.isRo,
+                                isFirstName: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextFormField(
+                              key: const Key('edit_profile_last_name_input'),
+                              controller: lastCtrl,
+                              textCapitalization: TextCapitalization.words,
+                              inputFormatters: const [
+                                CapitalizeWordsInputFormatter(),
+                              ],
+                              textInputAction: TextInputAction.next,
+                              onChanged: (_) => setSheetState(() {}),
+                              decoration: InputDecoration(
+                                labelText: s.lastName,
+                                errorMaxLines: 2,
+                              ),
+                              validator: (v) =>
+                                  FormValidators.validatePersonName(
+                                v,
+                                isRo: s.isRo,
+                                isFirstName: false,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('edit_profile_phone_input'),
+                        controller: phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.done,
+                        onChanged: (_) => setSheetState(() {}),
+                        decoration: InputDecoration(
+                          labelText: s.isRo
+                              ? 'Telefon (obligatoriu)'
+                              : 'Phone (required)',
+                          hintText: '07xx xxx xxx',
+                          prefixIcon: const Icon(Icons.phone_outlined),
+                          errorMaxLines: 2,
+                        ),
+                        validator: (v) => FormValidators.validatePhone(
+                          v,
+                          isRo: s.isRo,
+                          required: true,
+                        ),
+                      ),
+                      if (errorMsg != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          errorMsg!,
+                          style: const TextStyle(
+                            color: AppTheme.crimson,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        key: const Key('save_edit_profile_btn'),
+                        onPressed: saving
+                            ? null
+                            : () async {
+                                setSheetState(() {
+                                  submittedOnce = true;
+                                  errorMsg = null;
+                                });
+                                if (!formKey.currentState!.validate()) return;
+                                setSheetState(() => saving = true);
+                                try {
+                                  await repo.updateSelfProfile(
+                                    firstName: FormValidators.capitalizeName(
+                                      firstCtrl.text,
+                                    ),
+                                    lastName: FormValidators.capitalizeName(
+                                      lastCtrl.text,
+                                    ),
+                                    phone: FormValidators.normalizePhone(
+                                      phoneCtrl.text,
+                                    ),
+                                  );
+                                  if (sheetCtx.mounted) {
+                                    Navigator.of(sheetCtx).pop();
+                                  }
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        behavior: SnackBarBehavior.floating,
+                                        margin: const EdgeInsets.fromLTRB(
+                                          16,
+                                          0,
+                                          16,
+                                          AppTheme.floatingDockClearance + 12,
+                                        ),
+                                        content: Text(
+                                          s.isRo
+                                              ? 'Datele de profil au fost actualizate ✓'
+                                              : 'Profile updated ✓',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } on FormatException catch (e) {
+                                  setSheetState(() {
+                                    errorMsg = e.message ==
+                                            'PHONE_ALREADY_IN_USE'
+                                        ? (s.isRo
+                                            ? 'Acest număr de telefon este deja folosit de un alt cont.'
+                                            : 'This phone number is already linked to another account.')
+                                        : e.message;
+                                    saving = false;
+                                  });
+                                } catch (e) {
+                                  setSheetState(() {
+                                    errorMsg = '$e';
+                                    saving = false;
+                                  });
+                                }
+                              },
+                        icon: saving
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppTheme.onAccentPrimary(sheetCtx),
+                                ),
+                              )
+                            : const Icon(Icons.check_rounded),
+                        label: Text(s.save),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    firstCtrl.dispose();
+    lastCtrl.dispose();
+    phoneCtrl.dispose();
+  }
+
+  Future<void> _toggleBiometrics(AppUser user, bool enable) async {
+    final s = ref.read(stringsProvider);
+    final ctrl = ref.read(biometricControllerProvider.notifier);
+    setState(() => _biometricBusy = true);
+    try {
+      if (enable) {
+        final ok = await ctrl.enableForUser(
+          user,
+          reason: s.isRo
+              ? 'Confirmă amprenta sau Face ID pentru a activa autentificarea rapidă'
+              : 'Verify Fingerprint or Face ID to enable quick biometric unlock',
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                AppTheme.floatingDockClearance + 12,
+              ),
+              content: Text(
+                ok
+                    ? (s.isRo
+                        ? 'Autentificarea cu Amprentă / Face ID a fost activată ✓'
+                        : 'Fingerprint / Face ID enabled ✓')
+                    : (s.isRo
+                        ? 'Activarea a fost anulată sau senzorul biometric nu a răspuns.'
+                        : 'Activation cancelled or biometric sensor unavailable.'),
+              ),
+            ),
+          );
+        }
+      } else {
+        await ctrl.disable();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                AppTheme.floatingDockClearance + 12,
+              ),
+              content: Text(
+                s.isRo
+                    ? 'Autentificarea cu Amprentă / Face ID a fost dezactivată.'
+                    : 'Fingerprint / Face ID disabled.',
+              ),
+            ),
+          );
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _biometricBusy = false);
+    }
+  }
 
   String _roleBadgeLabel(UserRole role, bool isRo) {
     switch (role) {
@@ -445,6 +737,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
     final pendingRequests =
         ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
+    final biometric = ref.watch(biometricControllerProvider);
+    final biometricEnabled = biometric.isEnabledFor(user?.uid);
 
     final theme = Theme.of(context);
     final primary = AppTheme.accentPrimary(context);
@@ -587,6 +881,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           user.email,
                           style: TextStyle(fontSize: 12.5, color: muted),
                         ),
+                        if (user.phone != null && user.phone!.trim().isNotEmpty)
+                          Text(
+                            user.phone!,
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
                         const SizedBox(height: 2),
                         Text(
                           s.changeProfilePhoto,
@@ -597,6 +896,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    trailing: IconButton(
+                      key: const Key('edit_profile_btn'),
+                      tooltip: s.isRo
+                          ? 'Editează nume & telefon'
+                          : 'Edit name & phone',
+                      icon: Icon(Icons.edit_outlined, color: primary, size: 20),
+                      onPressed: () => _openEditProfileSheet(user),
                     ),
                     onTap: _uploadingAvatar ? null : _pickProfilePhoto,
                   ),
@@ -661,6 +968,42 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ref.read(themeModeProvider.notifier).setDark(val);
                       },
                     ),
+                    if (user != null) ...[
+                      Divider(height: 1, color: border),
+                      SwitchListTile(
+                        key: const Key('biometric_settings_switch'),
+                        secondary:
+                            Icon(Icons.fingerprint_rounded, color: primary),
+                        title: Text(
+                          s.isRo
+                              ? 'Amprentă / Face ID'
+                              : 'Fingerprint / Face ID',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        subtitle: Text(
+                          biometricEnabled
+                              ? (s.isRo
+                                  ? 'Activ · Deblocare rapidă la deschidere sau blocare manuală'
+                                  : 'Active · Quick unlock on launch or manual lock')
+                              : (biometric.isSupported
+                                  ? (s.isRo
+                                      ? 'Deblochează aplicația rapid cu amprenta sau Face ID (inclusiv offline)'
+                                      : 'Unlock the app quickly with Fingerprint or Face ID (works offline)')
+                                  : (s.isRo
+                                      ? 'Indisponibil pe acest dispozitiv sau browser'
+                                      : 'Unavailable on this device or browser')),
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        value: biometricEnabled,
+                        onChanged: (_biometricBusy ||
+                                (!biometricEnabled && !biometric.isSupported))
+                            ? null
+                            : (val) => _toggleBiometrics(user, val),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -795,13 +1138,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       Divider(height: 1, color: border),
                     ],
+                    if (user != null && biometricEnabled) ...[
+                      ListTile(
+                        key: const Key('lock_now_biometric_btn'),
+                        leading: Icon(Icons.lock_outline_rounded, color: primary),
+                        title: Text(
+                          s.isRo
+                              ? 'Blochează (Amprentă / Face ID)'
+                              : 'Lock (Fingerprint / Face ID)',
+                          style: TextStyle(
+                            color: primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        subtitle: Text(
+                          s.isRo
+                              ? 'Păstrează accesul rapid de pe ecranul de Login'
+                              : 'Keeps 1-tap biometric unlock on Login screen',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        onTap: () => ref
+                            .read(biometricControllerProvider.notifier)
+                            .lockNow(user),
+                      ),
+                      Divider(height: 1, color: border),
+                    ],
                     ListTile(
                       leading: const Icon(
                         Icons.logout_rounded,
                         color: AppTheme.crimson,
                       ),
                       title: Text(
-                        s.logout,
+                        biometricEnabled
+                            ? (s.isRo
+                                ? 'Deconectare completă'
+                                : 'Full Sign Out')
+                            : s.logout,
                         style: const TextStyle(
                           color: AppTheme.crimson,
                           fontWeight: FontWeight.w700,

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../core/validation/form_validators.dart';
 import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
@@ -62,6 +63,22 @@ class LocalDemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser> signInWithEmailOrPhone({
+    required String identifier,
+    required String password,
+  }) async {
+    final trimmed = identifier.trim();
+    if (FormValidators.looksLikePhone(trimmed)) {
+      _user = kDemoInstructorUser.copyWith(
+        phone: FormValidators.normalizePhone(trimmed),
+      );
+      _ctrl.add(_user);
+      return _user!;
+    }
+    return signInWithEmail(email: trimmed, password: password);
+  }
+
+  @override
   Future<AppUser?> signInWithGoogle() async {
     _user = kDemoInstructorUser;
     _ctrl.add(_user);
@@ -72,13 +89,15 @@ class LocalDemoAuthRepository implements AuthRepository {
   Future<AppUser> registerInstructor({
     required String firstName,
     required String lastName,
+    required String phone,
     required String email,
     required String password,
   }) async {
     _user = kDemoInstructorUser.copyWith(
-      firstName: firstName,
-      lastName: lastName,
-      email: email,
+      firstName: FormValidators.capitalizeName(firstName),
+      lastName: FormValidators.capitalizeName(lastName),
+      phone: FormValidators.normalizePhone(phone),
+      email: email.trim(),
     );
     _ctrl.add(_user);
     return _user!;
@@ -104,9 +123,11 @@ class LocalDemoAuthRepository implements AuthRepository {
   }) async {
     final current = _user ?? kDemoInstructorUser;
     _user = current.copyWith(
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      phone: phone?.trim().isEmpty ?? true ? null : phone!.trim(),
+      firstName: FormValidators.capitalizeName(firstName),
+      lastName: FormValidators.capitalizeName(lastName),
+      phone: phone?.trim().isEmpty ?? true
+          ? null
+          : FormValidators.normalizePhone(phone!),
     );
     _ctrl.add(_user);
   }

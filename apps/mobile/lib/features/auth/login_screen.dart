@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/biometric_controller.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_avatar_image.dart';
+import '../../core/validation/form_validators.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -20,10 +23,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordCtrl = TextEditingController();
   final _firstNameCtrl = TextEditingController();
   final _lastNameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
 
   bool _isRegister = false;
+  bool _obscurePassword = true;
+  bool _submittedOnce = false;
   bool _busy = false;
   bool _googleBusy = false;
+  bool _biometricBusy = false;
   String? _error;
 
   @override
@@ -32,10 +39,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _passwordCtrl.dispose();
     _firstNameCtrl.dispose();
     _lastNameCtrl.dispose();
+    _phoneCtrl.dispose();
     super.dispose();
   }
 
   String _friendlyAuthError(Object e, AppStrings s) {
+    if (e is FormatException) {
+      switch (e.message) {
+        case 'PHONE_NOT_FOUND':
+          return s.isRo
+              ? 'Nu am găsit niciun cont asociat acestui număr de telefon. Verifică numărul sau autentifică-te cu emailul.'
+              : 'No account found for this phone number. Check the number or sign in with email.';
+        case 'PHONE_ALREADY_IN_USE':
+          return s.isRo
+              ? 'Acest număr de telefon este deja asociat unui alt cont.'
+              : 'This phone number is already linked to another account.';
+        case 'GOOGLE_ONLY_ACCOUNT':
+          return s.isRo
+              ? 'Acest cont a fost creat cu Google (fără parolă). Apasă „Continuă cu Google” mai jos.'
+              : 'This account uses Google Sign-In (no password set). Tap "Continue with Google" below.';
+      }
+    }
     final msg = e.toString();
     if (msg.contains('unauthorized-domain')) {
       return s.isRo
@@ -47,10 +71,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ? 'Google Sign-In nu este activat încă în Firebase Console (Authentication → Sign-in method → Google).'
           : 'Google Sign-In is not enabled yet in Firebase Console (Authentication → Sign-in method → Google).';
     }
+    if (msg.contains('email-already-in-use')) {
+      return s.isRo
+          ? 'Există deja un cont cu această adresă de email. Autentifică-te sau folosește „Continuă cu Google”.'
+          : 'An account with this email already exists. Sign in or use "Continue with Google".';
+    }
+    if (msg.contains('invalid-credential') || msg.contains('wrong-password')) {
+      return s.isRo
+          ? 'Email/telefon sau parolă incorectă.'
+          : 'Incorrect email/phone or password.';
+    }
     return msg.replaceFirst('Exception: ', '');
   }
 
   Future<void> _submit() async {
+    setState(() => _submittedOnce = true);
     if (!_formKey.currentState!.validate()) return;
     final repo = ref.read(authRepositoryProvider);
     final s = ref.read(stringsProvider);
@@ -73,14 +108,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       if (_isRegister) {
         await repo.registerInstructor(
-          firstName: _firstNameCtrl.text.trim(),
-          lastName: _lastNameCtrl.text.trim(),
+          firstName: FormValidators.capitalizeName(_firstNameCtrl.text),
+          lastName: FormValidators.capitalizeName(_lastNameCtrl.text),
+          phone: FormValidators.normalizePhone(_phoneCtrl.text),
           email: _emailCtrl.text.trim(),
           password: _passwordCtrl.text,
         );
       } else {
-        await repo.signInWithEmail(
-          email: _emailCtrl.text.trim(),
+        await repo.signInWithEmailOrPhone(
+          identifier: _emailCtrl.text.trim(),
           password: _passwordCtrl.text,
         );
       }
@@ -123,14 +159,90 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _unlockWithBiometrics() async {
+    final s = ref.read(stringsProvider);
+    setState(() {
+      _biometricBusy = true;
+      _error = null;
+    });
+    try {
+      final ok = await ref
+          .read(biometricControllerProvider.notifier)
+          .unlockWithBiometrics(
+            reason: s.isRo
+                ? 'Confirmă identitatea pentru a debloca PdF Points'
+                : 'Authenticate to unlock PdF Points',
+          );
+      if (!ok && mounted) {
+        setState(() {
+          _error = s.isRo
+              ? 'Verificarea biometrică a fost anulată sau nu a reușit. Încearcă din nou.'
+              : 'Biometric verification was cancelled or failed. Please try again.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _biometricBusy = false);
+    }
+  }
+
+  Widget? _validCheckIcon(bool isValid) {
+    if (!isValid) return null;
+    return const Icon(
+      Icons.check_circle_rounded,
+      color: AppTheme.emerald,
+      size: 18,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(appLangProvider);
+    final currentUser = ref.watch(currentUserProvider).valueOrNull;
+    final biometric = ref.watch(biometricControllerProvider);
+    final isBiometricLocked = biometric.isLockedFor(currentUser?.uid);
     final showDeletedBanner = ref.watch(authDeletedBannerProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final anyBusy = _busy || _googleBusy;
+    final anyBusy = _busy || _googleBusy || _biometricBusy;
+    final liveValidateMode = _submittedOnce
+        ? AutovalidateMode.always
+        : AutovalidateMode.onUserInteraction;
+
+    final firstNameValid = _firstNameCtrl.text.trim().isNotEmpty &&
+        FormValidators.validatePersonName(
+              _firstNameCtrl.text,
+              isRo: s.isRo,
+              isFirstName: true,
+            ) ==
+            null;
+    final lastNameValid = _lastNameCtrl.text.trim().isNotEmpty &&
+        FormValidators.validatePersonName(
+              _lastNameCtrl.text,
+              isRo: s.isRo,
+              isFirstName: false,
+            ) ==
+            null;
+    final phoneValid = _phoneCtrl.text.trim().isNotEmpty &&
+        FormValidators.validatePhone(
+              _phoneCtrl.text,
+              isRo: s.isRo,
+              required: true,
+            ) ==
+            null;
+    final identifierIsPhone =
+        !_isRegister && FormValidators.looksLikePhone(_emailCtrl.text);
+    final emailValid = _emailCtrl.text.trim().isNotEmpty &&
+        (_isRegister
+                ? FormValidators.validateEmail(_emailCtrl.text, isRo: s.isRo)
+                : FormValidators.validateLoginIdentifier(
+                    _emailCtrl.text,
+                    isRo: s.isRo,
+                  )) ==
+            null;
+    final passwordValid = _passwordCtrl.text.isNotEmpty &&
+        FormValidators.validatePassword(_passwordCtrl.text, isRo: s.isRo) ==
+            null;
 
     return Scaffold(
       body: SafeArea(
@@ -241,69 +353,285 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ],
                   const SizedBox(height: 18),
-                  Container(
-                    decoration: AppTheme.cardDecoration(context),
-                    padding: const EdgeInsets.all(18),
-                    child: Form(
-                      key: _formKey,
+                  if (isBiometricLocked)
+                    Container(
+                      key: const Key('biometric_unlock_card'),
+                      decoration: AppTheme.cardDecoration(context),
+                      padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (_isRegister) ...[
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _firstNameCtrl,
-                                    textInputAction: TextInputAction.next,
-                                    decoration:
-                                        InputDecoration(labelText: s.firstName),
-                                    validator: (v) =>
-                                        (v == null || v.trim().isEmpty)
-                                            ? '*'
-                                            : null,
+                          Center(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: AppPhotoView(
+                                photoUrl: currentUser?.photoUrl ??
+                                    biometric.cachedPhotoUrl,
+                                width: 58,
+                                height: 58,
+                                fallback: Container(
+                                  width: 58,
+                                  height: 58,
+                                  decoration: const BoxDecoration(
+                                    gradient: AppTheme.headerGradient,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    (currentUser?.firstName.isNotEmpty == true
+                                            ? currentUser!.firstName[0]
+                                            : (biometric.cachedName
+                                                        ?.isNotEmpty ==
+                                                    true
+                                                ? biometric.cachedName![0]
+                                                : 'I'))
+                                        .toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _lastNameCtrl,
-                                    textInputAction: TextInputAction.next,
-                                    decoration:
-                                        InputDecoration(labelText: s.lastName),
-                                    validator: (v) =>
-                                        (v == null || v.trim().isEmpty)
-                                            ? '*'
-                                            : null,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
-                            const SizedBox(height: 12),
-                          ],
-                          TextFormField(
-                            controller: _emailCtrl,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            decoration: InputDecoration(
-                              labelText: s.email,
-                              prefixIcon: const Icon(Icons.email_outlined),
-                            ),
-                            validator: (v) =>
-                                (v == null || !v.contains('@')) ? '@' : null,
                           ),
                           const SizedBox(height: 12),
+                          Text(
+                            s.isRo
+                                ? 'Bine ai revenit, ${currentUser?.firstName.isNotEmpty == true ? currentUser!.firstName : (biometric.cachedName ?? 'Instructor')}!'
+                                : 'Welcome back, ${currentUser?.firstName.isNotEmpty == true ? currentUser!.firstName : (biometric.cachedName ?? 'Instructor')}!',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            currentUser?.email ?? biometric.cachedEmail ?? '',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.mutedText(context),
+                            ),
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.crimson.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color:
+                                      AppTheme.crimson.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Text(
+                                _error!,
+                                style: const TextStyle(
+                                  color: AppTheme.crimson,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            key: const Key('biometric_unlock_btn'),
+                            onPressed: anyBusy ? null : _unlockWithBiometrics,
+                            icon: _biometricBusy
+                                ? SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: AppTheme.onAccentPrimary(context),
+                                    ),
+                                  )
+                                : const Icon(Icons.fingerprint_rounded, size: 22),
+                            label: Text(
+                              s.isRo
+                                  ? 'Deblochează cu Amprentă / Face ID'
+                                  : 'Unlock with Fingerprint / Face ID',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextButton.icon(
+                            key: const Key('biometric_switch_account_btn'),
+                            onPressed: anyBusy ? null : () => signOutAll(ref),
+                            icon: const Icon(
+                              Icons.switch_account_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              s.isRo
+                                  ? 'Schimbă contul / Deconectare completă'
+                                  : 'Switch account / Full sign out',
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      decoration: AppTheme.cardDecoration(context),
+                      padding: const EdgeInsets.all(18),
+                      child: Form(
+                        key: _formKey,
+                        autovalidateMode: liveValidateMode,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_isRegister) ...[
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: TextFormField(
+                                      key: const Key('register_first_name_input'),
+                                      controller: _firstNameCtrl,
+                                      textCapitalization: TextCapitalization.words,
+                                      inputFormatters: const [
+                                        CapitalizeWordsInputFormatter(),
+                                      ],
+                                      textInputAction: TextInputAction.next,
+                                      onChanged: (_) => setState(() {}),
+                                      decoration: InputDecoration(
+                                        labelText: s.firstName,
+                                        errorMaxLines: 2,
+                                        suffixIcon: _validCheckIcon(firstNameValid),
+                                      ),
+                                      validator: (v) =>
+                                          FormValidators.validatePersonName(
+                                        v,
+                                        isRo: s.isRo,
+                                        isFirstName: true,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextFormField(
+                                      key: const Key('register_last_name_input'),
+                                      controller: _lastNameCtrl,
+                                      textCapitalization: TextCapitalization.words,
+                                      inputFormatters: const [
+                                        CapitalizeWordsInputFormatter(),
+                                      ],
+                                      textInputAction: TextInputAction.next,
+                                      onChanged: (_) => setState(() {}),
+                                      decoration: InputDecoration(
+                                        labelText: s.lastName,
+                                        errorMaxLines: 2,
+                                        suffixIcon: _validCheckIcon(lastNameValid),
+                                      ),
+                                      validator: (v) =>
+                                          FormValidators.validatePersonName(
+                                        v,
+                                        isRo: s.isRo,
+                                        isFirstName: false,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                key: const Key('register_phone_input'),
+                                controller: _phoneCtrl,
+                                keyboardType: TextInputType.phone,
+                                textInputAction: TextInputAction.next,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  labelText: s.isRo
+                                      ? 'Telefon (obligatoriu)'
+                                      : 'Phone (required)',
+                                  hintText: '07xx xxx xxx',
+                                  prefixIcon: const Icon(Icons.phone_outlined),
+                                  errorMaxLines: 2,
+                                  suffixIcon: _validCheckIcon(phoneValid),
+                                ),
+                                validator: (v) => FormValidators.validatePhone(
+                                  v,
+                                  isRo: s.isRo,
+                                  required: true,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            TextFormField(
+                              key: const Key('auth_email_input'),
+                              controller: _emailCtrl,
+                              keyboardType: _isRegister
+                                  ? TextInputType.emailAddress
+                                  : TextInputType.text,
+                              textInputAction: TextInputAction.next,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                labelText: _isRegister
+                                    ? s.email
+                                    : (s.isRo
+                                        ? 'Email sau Telefon'
+                                        : 'Email or Phone'),
+                                hintText: _isRegister
+                                    ? null
+                                    : 'nume@email.ro / 07xx xxx xxx',
+                                prefixIcon: Icon(
+                                  identifierIsPhone
+                                      ? Icons.phone_outlined
+                                      : Icons.email_outlined,
+                                ),
+                                errorMaxLines: 2,
+                                suffixIcon: _validCheckIcon(emailValid),
+                              ),
+                              validator: (v) => _isRegister
+                                  ? FormValidators.validateEmail(v, isRo: s.isRo)
+                                  : FormValidators.validateLoginIdentifier(
+                                      v,
+                                      isRo: s.isRo,
+                                    ),
+                            ),
+                            const SizedBox(height: 12),
                           TextFormField(
+                            key: const Key('auth_password_input'),
                             controller: _passwordCtrl,
-                            obscureText: true,
+                            obscureText: _obscurePassword,
                             textInputAction: TextInputAction.done,
+                            onChanged: (_) => setState(() {}),
                             onFieldSubmitted: (_) => _submit(),
                             decoration: InputDecoration(
                               labelText: s.password,
                               prefixIcon: const Icon(Icons.lock_outline),
+                              errorMaxLines: 2,
+                              suffixIcon: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_isRegister && passwordValid)
+                                    const Icon(
+                                      Icons.check_circle_rounded,
+                                      color: AppTheme.emerald,
+                                      size: 18,
+                                    ),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                      size: 19,
+                                    ),
+                                    onPressed: () => setState(
+                                      () => _obscurePassword = !_obscurePassword,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            validator: (v) =>
-                                (v == null || v.length < 6) ? '≥ 6' : null,
+                            validator: (v) => FormValidators.validatePassword(
+                              v,
+                              isRo: s.isRo,
+                            ),
                           ),
                           if (_error != null) ...[
                             const SizedBox(height: 12),
@@ -420,10 +748,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 8),
                           TextButton(
+                            key: const Key('toggle_register_mode_btn'),
                             onPressed: anyBusy
                                 ? null
                                 : () => setState(() {
                                       _isRegister = !_isRegister;
+                                      _submittedOnce = false;
                                       _error = null;
                                     }),
                             child: Text(

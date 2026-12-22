@@ -10,6 +10,7 @@ import '../../data/firebase/firebase_repository.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/repositories/camp_repository.dart';
+import '../auth/biometric_controller.dart';
 import '../l10n/app_strings.dart';
 
 const _kLangPrefKey = 'pdf_points_lang';
@@ -261,8 +262,9 @@ Future<void> selectActiveCamp(WidgetRef ref, Camp camp) async {
   await persistActiveCampId(camp.id);
 }
 
-/// Helper to sign out cleanly.
+/// Helper to sign out cleanly (full account sign-out / switch account).
 Future<void> signOutAll(WidgetRef ref) async {
+  await ref.read(biometricControllerProvider.notifier).clearOnFullSignOut();
   final isDemo = ref.read(isDemoModeProvider);
   if (!isDemo) {
     await ref.read(authRepositoryProvider)?.signOut();

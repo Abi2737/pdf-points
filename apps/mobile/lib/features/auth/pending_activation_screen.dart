@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/validation/form_validators.dart';
 import '../../domain/models/camp_models.dart';
 
 /// Modern Alpine Glass Crisp onboarding & verification gate for newly registered accounts (`active == false`).
@@ -25,6 +26,7 @@ class PendingActivationScreen extends ConsumerStatefulWidget {
 
 class _PendingActivationScreenState
     extends ConsumerState<PendingActivationScreen> {
+  final _profileFormKey = GlobalKey<FormState>();
   final _codeCtrl = TextEditingController();
   final _firstNameCtrl = TextEditingController();
   final _lastNameCtrl = TextEditingController();
@@ -32,6 +34,7 @@ class _PendingActivationScreenState
 
   String? _seededUid;
   bool _changingCode = false;
+  bool _profileSubmittedOnce = false;
   bool _busyCode = false;
   bool _busyProfile = false;
   String? _error;
@@ -49,8 +52,8 @@ class _PendingActivationScreenState
   void _seedProfileControllers(AppUser user) {
     if (_seededUid == user.uid) return;
     _seededUid = user.uid;
-    _firstNameCtrl.text = user.firstName;
-    _lastNameCtrl.text = user.lastName;
+    _firstNameCtrl.text = FormValidators.capitalizeName(user.firstName);
+    _lastNameCtrl.text = FormValidators.capitalizeName(user.lastName);
     _phoneCtrl.text = user.phone ?? '';
     if (user.requestedJoinCode != null && _codeCtrl.text.isEmpty) {
       _codeCtrl.text = user.requestedJoinCode!;
@@ -62,6 +65,18 @@ class _PendingActivationScreenState
     final user = ref.read(currentUserProvider).valueOrNull;
     final code = _codeCtrl.text.trim();
     if (user == null) return;
+
+    setState(() => _profileSubmittedOnce = true);
+    final profileOk = _profileFormKey.currentState?.validate() ?? true;
+    if (!profileOk) {
+      setState(() {
+        _error = s.isRo
+            ? 'Completează mai întâi Prenumele, Numele (cu literă mare) și Telefonul în secțiunea de mai jos.'
+            : 'Please complete your First Name, Last Name (capitalized), and Phone below first.';
+      });
+      return;
+    }
+
     if (code.isEmpty) {
       setState(() {
         _error = s.isRo
@@ -82,9 +97,9 @@ class _PendingActivationScreenState
           .submitCampVerificationRequest(
             joinCode: code,
             user: user,
-            firstName: _firstNameCtrl.text.trim(),
-            lastName: _lastNameCtrl.text.trim(),
-            phone: _phoneCtrl.text.trim(),
+            firstName: FormValidators.capitalizeName(_firstNameCtrl.text),
+            lastName: FormValidators.capitalizeName(_lastNameCtrl.text),
+            phone: FormValidators.normalizePhone(_phoneCtrl.text),
           );
       if (mounted) {
         setState(() {
@@ -109,6 +124,10 @@ class _PendingActivationScreenState
             _error = s.isRo
                 ? 'Acest cod de tabără a expirat. Cere un cod activ de la responsabilul taberei.'
                 : 'This camp code has expired. Ask the camp manager for an active code.';
+          } else if (e.message == 'PHONE_ALREADY_IN_USE') {
+            _error = s.isRo
+                ? 'Acest număr de telefon este deja folosit de un alt cont.'
+                : 'This phone number is already linked to another account.';
           } else {
             _error = s.isRo
                 ? 'Cod de tabără invalid. Verifică literele și cifrele primite pe WhatsApp.'
@@ -133,21 +152,13 @@ class _PendingActivationScreenState
     final s = ref.read(stringsProvider);
     final repo = ref.read(authRepositoryProvider);
     if (repo == null) return;
-    final first = _firstNameCtrl.text.trim();
-    final last = _lastNameCtrl.text.trim();
-    if (first.isEmpty || last.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            s.isRo
-                ? 'Completează prenumele și numele pentru a putea fi identificat.'
-                : 'Please enter your first and last name so managers recognize you.',
-          ),
-        ),
-      );
+    setState(() => _profileSubmittedOnce = true);
+    if (!(_profileFormKey.currentState?.validate() ?? false)) {
       return;
     }
+    final first = FormValidators.capitalizeName(_firstNameCtrl.text);
+    final last = FormValidators.capitalizeName(_lastNameCtrl.text);
+    final phone = FormValidators.normalizePhone(_phoneCtrl.text);
 
     setState(() {
       _busyProfile = true;
@@ -157,7 +168,7 @@ class _PendingActivationScreenState
       await repo.updateSelfProfile(
         firstName: first,
         lastName: last,
-        phone: _phoneCtrl.text.trim(),
+        phone: phone,
       );
       if (mounted) {
         setState(() => _profileSavedNotice = true);
@@ -168,6 +179,17 @@ class _PendingActivationScreenState
               s.isRo ? 'Datele de profil au fost salvate ✓' : 'Profile details saved ✓',
             ),
           ),
+        );
+      }
+    } on FormatException catch (e) {
+      if (mounted) {
+        final msg = e.message == 'PHONE_ALREADY_IN_USE'
+            ? (s.isRo
+                ? 'Acest număr de telefon este deja folosit de un alt cont.'
+                : 'This phone number is already linked to another account.')
+            : e.message;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(behavior: SnackBarBehavior.floating, content: Text(msg)),
         );
       }
     } catch (e) {
@@ -634,107 +656,195 @@ class _PendingActivationScreenState
                   Container(
                     decoration: AppTheme.cardDecoration(context),
                     padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.badge_outlined,
-                              color: primary,
-                              size: 19,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                s.isRo
-                                    ? 'Datele tale (pentru identificare)'
-                                    : 'Your Details (for identification)',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                ),
+                    child: Form(
+                      key: _profileFormKey,
+                      autovalidateMode: _profileSubmittedOnce
+                          ? AutovalidateMode.always
+                          : AutovalidateMode.onUserInteraction,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.badge_outlined,
+                                color: primary,
+                                size: 19,
                               ),
-                            ),
-                            if (_profileSavedNotice)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.emerald.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
+                              const SizedBox(width: 8),
+                              Expanded(
                                 child: Text(
-                                  s.isRo ? 'Salvat ✓' : 'Saved ✓',
+                                  s.isRo
+                                      ? 'Datele tale (obligatorii pt aprobare)'
+                                      : 'Your Details (required for approval)',
                                   style: const TextStyle(
-                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
-                                    color: AppTheme.emerald,
+                                    fontSize: 14,
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          s.isRo
-                              ? 'Responsabilul taberei vede aceste date când aprobă cererea.'
-                              : 'Camp managers see these details when reviewing your request.',
-                          style: TextStyle(fontSize: 11.5, color: muted),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                key: const Key('pending_first_name_input'),
-                                controller: _firstNameCtrl,
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(labelText: s.firstName),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextFormField(
-                                key: const Key('pending_last_name_input'),
-                                controller: _lastNameCtrl,
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(labelText: s.lastName),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        TextFormField(
-                          key: const Key('pending_phone_input'),
-                          controller: _phoneCtrl,
-                          keyboardType: TextInputType.phone,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            labelText: s.isRo
-                                ? 'Telefon (opțional, recomandat)'
-                                : 'Phone (optional, recommended)',
-                            prefixIcon: const Icon(Icons.phone_outlined),
+                              if (_profileSavedNotice)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.emerald.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    s.isRo ? 'Salvat ✓' : 'Saved ✓',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.emerald,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          key: const Key('save_pending_profile_btn'),
-                          onPressed: _busyProfile ? null : _saveProfile,
-                          icon: _busyProfile
-                              ? const SizedBox(
-                                  width: 15,
-                                  height: 15,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.save_outlined, size: 17),
-                          label: Text(
-                            s.isRo ? 'Salvează datele' : 'Save details',
+                          const SizedBox(height: 4),
+                          Text(
+                            s.isRo
+                                ? 'Responsabilul taberei vede numele și telefonul când aprobă cererea.'
+                                : 'Camp managers see your name and phone when reviewing your request.',
+                            style: TextStyle(fontSize: 11.5, color: muted),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: TextFormField(
+                                  key: const Key('pending_first_name_input'),
+                                  controller: _firstNameCtrl,
+                                  textCapitalization: TextCapitalization.words,
+                                  inputFormatters: const [
+                                    CapitalizeWordsInputFormatter(),
+                                  ],
+                                  textInputAction: TextInputAction.next,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: InputDecoration(
+                                    labelText: s.firstName,
+                                    errorMaxLines: 2,
+                                    suffixIcon: _firstNameCtrl.text
+                                                .trim()
+                                                .isNotEmpty &&
+                                            FormValidators.validatePersonName(
+                                                  _firstNameCtrl.text,
+                                                  isRo: s.isRo,
+                                                  isFirstName: true,
+                                                ) ==
+                                                null
+                                        ? const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: AppTheme.emerald,
+                                            size: 18,
+                                          )
+                                        : null,
+                                  ),
+                                  validator: (v) =>
+                                      FormValidators.validatePersonName(
+                                    v,
+                                    isRo: s.isRo,
+                                    isFirstName: true,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextFormField(
+                                  key: const Key('pending_last_name_input'),
+                                  controller: _lastNameCtrl,
+                                  textCapitalization: TextCapitalization.words,
+                                  inputFormatters: const [
+                                    CapitalizeWordsInputFormatter(),
+                                  ],
+                                  textInputAction: TextInputAction.next,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: InputDecoration(
+                                    labelText: s.lastName,
+                                    errorMaxLines: 2,
+                                    suffixIcon: _lastNameCtrl.text
+                                                .trim()
+                                                .isNotEmpty &&
+                                            FormValidators.validatePersonName(
+                                                  _lastNameCtrl.text,
+                                                  isRo: s.isRo,
+                                                  isFirstName: false,
+                                                ) ==
+                                                null
+                                        ? const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: AppTheme.emerald,
+                                            size: 18,
+                                          )
+                                        : null,
+                                  ),
+                                  validator: (v) =>
+                                      FormValidators.validatePersonName(
+                                    v,
+                                    isRo: s.isRo,
+                                    isFirstName: false,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            key: const Key('pending_phone_input'),
+                            controller: _phoneCtrl,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.done,
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              labelText: s.isRo
+                                  ? 'Telefon (obligatoriu)'
+                                  : 'Phone (required)',
+                              hintText: '07xx xxx xxx',
+                              prefixIcon: const Icon(Icons.phone_outlined),
+                              errorMaxLines: 2,
+                              suffixIcon: _phoneCtrl.text.trim().isNotEmpty &&
+                                      FormValidators.validatePhone(
+                                            _phoneCtrl.text,
+                                            isRo: s.isRo,
+                                            required: true,
+                                          ) ==
+                                          null
+                                  ? const Icon(
+                                      Icons.check_circle_rounded,
+                                      color: AppTheme.emerald,
+                                      size: 18,
+                                    )
+                                  : null,
+                            ),
+                            validator: (v) => FormValidators.validatePhone(
+                              v,
+                              isRo: s.isRo,
+                              required: true,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            key: const Key('save_pending_profile_btn'),
+                            onPressed: _busyProfile ? null : _saveProfile,
+                            icon: _busyProfile
+                                ? const SizedBox(
+                                    width: 15,
+                                    height: 15,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.save_outlined, size: 17),
+                            label: Text(
+                              s.isRo ? 'Salvează datele' : 'Save details',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),

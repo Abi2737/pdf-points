@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../core/validation/form_validators.dart';
 import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
@@ -80,6 +81,77 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser> signInWithEmailOrPhone({
+    required String identifier,
+    required String password,
+  }) async {
+    final trimmed = identifier.trim();
+    if (!FormValidators.looksLikePhone(trimmed)) {
+      return signInWithEmail(email: trimmed, password: password);
+    }
+    final phoneHash = FormValidators.hashCanonicalPhone(trimmed);
+    if (phoneHash.isEmpty) {
+      throw const FormatException('PHONE_NOT_FOUND');
+    }
+    final snap = await _db.collection('phoneLookup').doc(phoneHash).get();
+    final data = snap.data();
+    final email = (data?['email'] as String?)?.trim() ?? '';
+    if (!snap.exists || email.isEmpty) {
+      throw const FormatException('PHONE_NOT_FOUND');
+    }
+    final provider = (data?['authProvider'] as String?) ?? 'password';
+    try {
+      return await signInWithEmail(email: email, password: password);
+    } on FirebaseAuthException catch (e) {
+      if (provider == 'google' &&
+          (e.code == 'invalid-credential' ||
+              e.code == 'wrong-password' ||
+              e.code == 'user-not-found')) {
+        throw const FormatException('GOOGLE_ONLY_ACCOUNT');
+      }
+      rethrow;
+    }
+  }
+
+  String _resolveAuthProvider(User? fbUser) {
+    final providers = fbUser?.providerData.map((p) => p.providerId).toSet() ?? const {};
+    if (providers.contains('password')) return 'password';
+    if (providers.contains('google.com')) return 'google';
+    return 'password';
+  }
+
+  Future<void> _syncPhoneLookup({
+    required String uid,
+    required String email,
+    required String? newPhone,
+    String? oldPhone,
+    required String authProvider,
+  }) async {
+    final newHash = FormValidators.hashCanonicalPhone(newPhone ?? '');
+    final oldHash = FormValidators.hashCanonicalPhone(oldPhone ?? '');
+
+    if (newHash.isNotEmpty) {
+      final newRef = _db.collection('phoneLookup').doc(newHash);
+      final existing = await newRef.get();
+      if (existing.exists && existing.data()?['uid'] != uid) {
+        throw const FormatException('PHONE_ALREADY_IN_USE');
+      }
+      await newRef.set({
+        'uid': uid,
+        'email': email.trim(),
+        'authProvider': authProvider,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+
+    if (oldHash.isNotEmpty && oldHash != newHash) {
+      unawaited(
+        _db.collection('phoneLookup').doc(oldHash).delete().catchError((_) {}),
+      );
+    }
+  }
+
+  @override
   Future<AppUser?> signInWithGoogle() async {
     final provider = GoogleAuthProvider()
       ..addScope('email')
@@ -144,6 +216,16 @@ class FirebaseAuthRepository implements AuthRepository {
       if (patch.isNotEmpty) {
         unawaited(docRef.set(patch, SetOptions(merge: true)).catchError((_) {}));
       }
+      if (parsed.phone != null && parsed.phone!.trim().isNotEmpty) {
+        unawaited(
+          _syncPhoneLookup(
+            uid: uid,
+            email: parsed.email,
+            newPhone: parsed.phone,
+            authProvider: _resolveAuthProvider(fbUser),
+          ).catchError((_) {}),
+        );
+      }
       _cached = parsed;
       return parsed;
     }
@@ -172,9 +254,19 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<AppUser> registerInstructor({
     required String firstName,
     required String lastName,
+    required String phone,
     required String email,
     required String password,
   }) async {
+    final normalizedPhone = FormValidators.normalizePhone(phone);
+    final phoneHash = FormValidators.hashCanonicalPhone(normalizedPhone);
+    if (phoneHash.isNotEmpty) {
+      final existing = await _db.collection('phoneLookup').doc(phoneHash).get();
+      if (existing.exists) {
+        throw const FormatException('PHONE_ALREADY_IN_USE');
+      }
+    }
+
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
@@ -182,12 +274,21 @@ class FirebaseAuthRepository implements AuthRepository {
     final user = AppUser(
       uid: cred.user!.uid,
       role: UserRole.instructor,
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
+      firstName: FormValidators.capitalizeName(firstName),
+      lastName: FormValidators.capitalizeName(lastName),
       email: email.trim(),
+      phone: normalizedPhone.isNotEmpty ? normalizedPhone : null,
       active: false,
     );
     await _db.collection('users').doc(user.uid).set(user.toJson());
+    if (normalizedPhone.isNotEmpty) {
+      await _syncPhoneLookup(
+        uid: user.uid,
+        email: user.email,
+        newPhone: normalizedPhone,
+        authProvider: 'password',
+      );
+    }
     _cached = user;
     return user;
   }
@@ -215,22 +316,41 @@ class FirebaseAuthRepository implements AuthRepository {
     required String lastName,
     String? phone,
   }) async {
-    final uid = _auth.currentUser?.uid;
+    final fbUser = _auth.currentUser;
+    final uid = fbUser?.uid;
     if (uid == null) return;
-    final fn = firstName.trim();
-    final ln = lastName.trim();
-    final ph = phone?.trim();
+    final fn = FormValidators.capitalizeName(firstName);
+    final ln = FormValidators.capitalizeName(lastName);
+    final ph = phone == null ? '' : FormValidators.normalizePhone(phone);
+
+    // Check & sync phoneLookup before updating users/{uid} so duplicates are rejected atomically
+    final existingSnap = await _db.collection('users').doc(uid).get();
+    final oldPhone = existingSnap.data()?['phone'] as String?;
+    final email = (existingSnap.data()?['email'] as String?) ??
+        fbUser?.email ??
+        _cached?.email ??
+        '';
+    if (email.isNotEmpty) {
+      await _syncPhoneLookup(
+        uid: uid,
+        email: email,
+        newPhone: ph.isNotEmpty ? ph : null,
+        oldPhone: oldPhone,
+        authProvider: _resolveAuthProvider(fbUser),
+      );
+    }
+
     final updateData = <String, dynamic>{
       'firstName': fn,
       'lastName': ln,
-      'phone': (ph != null && ph.isNotEmpty) ? ph : null,
+      'phone': ph.isNotEmpty ? ph : null,
     };
     await _db.collection('users').doc(uid).update(updateData);
     if (_cached != null) {
       _cached = _cached!.copyWith(
         firstName: fn,
         lastName: ln,
-        phone: (ph != null && ph.isNotEmpty) ? ph : null,
+        phone: ph.isNotEmpty ? ph : null,
       );
     }
   }
@@ -307,11 +427,19 @@ AppUser _parseUserDoc(
   final cleaned = (displayName ?? '').trim();
   if (cleaned.isNotEmpty) {
     final parts = cleaned.split(RegExp(r'\s+'));
-    if (parts.length == 1) return (parts.first, '');
-    return (parts.first, parts.sublist(1).join(' '));
+    if (parts.length == 1) {
+      return (FormValidators.capitalizeName(parts.first), '');
+    }
+    return (
+      FormValidators.capitalizeName(parts.first),
+      FormValidators.capitalizeName(parts.sublist(1).join(' ')),
+    );
   }
   final fallback = (email ?? '').split('@').first.trim();
-  return (fallback.isNotEmpty ? fallback : 'Instructor', '');
+  return (
+    fallback.isNotEmpty ? FormValidators.capitalizeName(fallback) : 'Instructor',
+    '',
+  );
 }
 
 extension _UserDocStream on Stream<User?> {
@@ -549,14 +677,41 @@ class FirebaseCampRepository implements CampDataRepository {
       'requestedAt': nowIso,
     };
     if (firstName != null && firstName.trim().isNotEmpty) {
-      updateData['firstName'] = firstName.trim();
+      updateData['firstName'] = FormValidators.capitalizeName(firstName);
     }
-    if (lastName != null) {
-      updateData['lastName'] = lastName.trim();
+    if (lastName != null && lastName.trim().isNotEmpty) {
+      updateData['lastName'] = FormValidators.capitalizeName(lastName);
     }
     if (phone != null) {
-      final ph = phone.trim();
+      final ph = FormValidators.normalizePhone(phone);
       updateData['phone'] = ph.isNotEmpty ? ph : null;
+      final newHash = FormValidators.hashCanonicalPhone(ph);
+      final oldHash = FormValidators.hashCanonicalPhone(user.phone ?? '');
+      if (newHash.isNotEmpty) {
+        final lookupRef = _db.collection('phoneLookup').doc(newHash);
+        final existing = await lookupRef.get();
+        if (existing.exists && existing.data()?['uid'] != user.uid) {
+          throw const FormatException('PHONE_ALREADY_IN_USE');
+        }
+        final providers = FirebaseAuth.instance.currentUser?.providerData
+                .map((p) => p.providerId)
+                .toSet() ??
+            const {};
+        final authProvider = providers.contains('password')
+            ? 'password'
+            : (providers.contains('google.com') ? 'google' : 'password');
+        await lookupRef.set({
+          'uid': user.uid,
+          'email': user.email.trim(),
+          'authProvider': authProvider,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      if (oldHash.isNotEmpty && oldHash != newHash) {
+        unawaited(
+          _db.collection('phoneLookup').doc(oldHash).delete().catchError((_) {}),
+        );
+      }
     }
 
     await _db.collection('users').doc(user.uid).update(updateData);
