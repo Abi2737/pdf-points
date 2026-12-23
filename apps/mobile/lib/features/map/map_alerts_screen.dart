@@ -1,30 +1,24 @@
-import 'dart:async';
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:uuid/uuid.dart';
-import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
-import '../../l10n/generated/app_localizations.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/ui/app_modal.dart';
-import '../../core/utils/gpx_platform_helper.dart';
-import '../../domain/logic/camp_logic.dart';
-import '../../core/l10n/l10n_formatters.dart';
 import '../../domain/logic/gpx_logic.dart';
-import '../../domain/models/camp_models.dart';
 import '../../domain/models/tracking_models.dart';
-import '../../domain/repositories/camp_repository.dart';
 import 'gpx_trim_sheet.dart';
+import 'sheets/alert_detail_sheet.dart';
+import 'sheets/alerts_composer_sheet.dart';
+import 'sheets/gpx_tracks_sheet.dart';
+import 'sheets/instructor_pin_sheet.dart';
+import 'sheets/location_permission_sheet.dart';
+import 'widgets/map_alert_helpers.dart';
+import 'widgets/map_controls_column.dart';
+import 'widgets/map_gpx_recording_bar.dart';
+import 'widgets/map_markers_layer.dart';
+import 'widgets/map_top_status_overlay.dart';
 
 /// Unified full-screen "Hartă & GPX" tab:
 /// - Interactive OpenStreetMap + toggleable OpenSnowMap Pistes overlay (Poiana Brașov runs & lifts)
@@ -40,73 +34,11 @@ class MapAlertsScreen extends ConsumerStatefulWidget {
 }
 
 class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
-  static const _uuid = Uuid();
   static const _poianaCenter = LatLng(kPoianaGeofenceLat, kPoianaGeofenceLng);
 
   final MapController _mapController = MapController();
   bool _showPistesLayer = true;
   String? _highlightedTrackId;
-
-  Color _alertColor(AlertType type) {
-    switch (type) {
-      case AlertType.emergency:
-        return AppTheme.crimson;
-      case AlertType.lostParticipant:
-        return AppTheme.amber;
-      case AlertType.lowPoints:
-      case AlertType.meetup:
-        return AppTheme.sprucePrimary;
-    }
-  }
-
-  IconData _alertIcon(AlertType type) {
-    switch (type) {
-      case AlertType.emergency:
-        return Icons.emergency_rounded;
-      case AlertType.lostParticipant:
-        return Icons.person_search_rounded;
-      case AlertType.lowPoints:
-        return Icons.credit_card_off_rounded;
-      case AlertType.meetup:
-        return Icons.place_rounded;
-    }
-  }
-
-  String _alertLabel(AlertType type, AppLocalizations l10n) {
-    switch (type) {
-      case AlertType.lostParticipant:
-        return l10n.alertLost;
-      case AlertType.emergency:
-        return l10n.alertEmergency;
-      case AlertType.meetup:
-        return l10n.alertMeetup;
-      case AlertType.lowPoints:
-        return l10n.alertLowPoints;
-    }
-  }
-
-  String _initials(String fullName) {
-    final parts = fullName.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
-
-  String _firstName(String fullName) {
-    final parts = fullName.trim().split(RegExp(r'\s+'));
-    return parts.isNotEmpty ? parts.first : fullName;
-  }
-
-  String _relativeMinutes(String iso, AppLocalizations l10n) {
-    final dt = DateTime.tryParse(iso);
-    if (dt == null) return '';
-    final diff = DateTime.now().toUtc().difference(dt.toUtc());
-    final mins = diff.inMinutes;
-    if (mins < 1) return l10n.timeNowShort;
-    if (mins < 60) return '${mins}m';
-    final hrs = diff.inHours;
-    return '${hrs}h';
-  }
 
   void _centerMap(LatLng target, {double zoom = 14.4}) {
     try {
@@ -116,101 +48,14 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     }
   }
 
-  Future<void> _shareAlertOnWhatsApp({
-    required CampAlert alert,
-    required CampBundle bundle,
-    required AppLocalizations l10n,
-  }) async {
-    Participant? participant;
-    if (alert.participantId != null) {
-      for (final p in bundle.participants) {
-        if (p.id == alert.participantId) {
-          participant = p;
-          break;
-        }
-      }
-    }
-    final text = GpxL10nFormatter.formatAlertWhatsAppMessage(
-      alert: alert,
-      participant: participant,
-      campName: bundle.camp.name,
-      l10n: l10n,
-    );
-    try {
-      await Share.share(text);
-    } catch (_) {
-      // Headless test environments have no platform share handler
-    }
-  }
-
-  Future<void> _exportTrackGpx({
-    required GpxTrack track,
-    required String campName,
-    String? prebuiltXml,
-    bool preferDirectDownload = false,
-  }) async {
-    final xml = prebuiltXml ?? _rebuildXmlFromTrack(track, campName);
-    final fileName =
-        '${track.day}_${track.groupName ?? track.instructorName}_${track.id}.gpx'
-            .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-
-    if (preferDirectDownload) {
-      final downloaded = downloadGpxInBrowser(
-        filename: fileName,
-        xmlContent: xml,
-      );
-      if (downloaded) {
-        final l10n = ref.read(l10nProvider);
-        _showSnack(l10n.gpxDownloadedSnack(fileName));
-        return;
-      }
-    }
-
-    try {
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            Uint8List.fromList(utf8.encode(xml)),
-            name: fileName,
-            mimeType: 'application/gpx+xml',
-          ),
-        ],
-        subject:
-            'GPX Strava — $campName (${CampLogic.formatIsoDateDisplay(track.day)})',
-        text:
-            '${track.groupName ?? track.instructorName} · ${track.stats.distanceKm} km · ${track.stats.verticalDropM.toInt()}m↓',
-      );
-    } catch (_) {
-      final downloaded = downloadGpxInBrowser(
-        filename: fileName,
-        xmlContent: xml,
-      );
-      if (!downloaded) {
-        try {
-          await Share.share(xml, subject: fileName);
-        } catch (_) {}
-      }
-    }
-  }
-
-  String _rebuildXmlFromTrack(GpxTrack track, String campName) {
-    final coords = GpxLogic.decodePolyline(track.simplifiedPolyline);
-    final start = DateTime.tryParse(track.startedAt) ?? DateTime.now().toUtc();
-    final points = <GpxPoint>[];
-    for (int i = 0; i < coords.length; i++) {
-      points.add(
-        GpxPoint(
-          lat: coords[i].lat,
-          lng: coords[i].lng,
-          altitudeM: 0,
-          timestamp: start.add(Duration(seconds: i * 45)),
-        ),
-      );
-    }
-    return GpxLogic.buildGpxXml(
-      trackName:
-          '$campName · ${track.groupName ?? track.instructorName} (${CampLogic.formatIsoDateDisplay(track.day)})',
-      points: points,
+  void _showSnack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+        content: Text(msg),
+      ),
     );
   }
 
@@ -254,176 +99,6 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     );
   }
 
-  Future<void> _showLocationPermissionSheet({
-    required GpsErrorKind? errorKind,
-    required Future<void> Function() onRetry,
-    bool allowDemoSimulate = false,
-  }) async {
-    final l10n = ref.read(l10nProvider);
-    final isDemo = ref.read(isDemoModeProvider);
-    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
-
-    String title;
-    String subtitle;
-    switch (errorKind) {
-      case GpsErrorKind.serviceDisabled:
-        title = l10n.gpsErrServiceDisabledTitle;
-        subtitle = l10n.gpsErrServiceDisabledSub;
-      case GpsErrorKind.signalUnavailable:
-        title = l10n.gpsErrSignalUnavailableTitle;
-        subtitle = l10n.gpsErrSignalUnavailableSub;
-      case GpsErrorKind.permissionDenied:
-        title = l10n.gpsErrPermissionDeniedTitle;
-        subtitle = l10n.gpsErrPermissionDeniedSub;
-      case GpsErrorKind.permissionBlocked:
-      case null:
-        title = l10n.gpsErrPermissionBlockedTitle;
-        subtitle = l10n.gpsErrPermissionBlockedSub;
-    }
-
-    final pwaSteps = isIos ? l10n.gpsPwaStepsIos : l10n.gpsPwaStepsAndroid;
-
-    await WoltModalSheet.show<void>(
-      context: context,
-      useRootNavigator: true,
-      modalTypeBuilder: appModalTypeBuilder,
-      pageListBuilder: (sheetCtx) => [
-        WoltModalSheetPage(
-          hasSabGradient: false,
-          topBarTitle: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.location_off_rounded,
-                color: AppTheme.sprucePrimary,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  title,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          isTopBarLayerAlwaysVisible: true,
-          trailingNavBarWidget: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(sheetCtx).pop(),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(subtitle, style: const TextStyle(fontSize: 14)),
-                if (kIsWeb) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppTheme.sprucePrimary.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.settings_outlined,
-                              size: 16,
-                              color: AppTheme.sprucePrimary,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                l10n.gpsPwaHowToHeader,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                  color: AppTheme.sprucePrimary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          pwaSteps,
-                          style: const TextStyle(fontSize: 12.5, height: 1.4),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                if (!kIsWeb) ...[
-                  FilledButton.icon(
-                    key: const Key('open_device_settings_btn'),
-                    onPressed: () async {
-                      await ref
-                          .read(trackingControllerProvider.notifier)
-                          .openDeviceLocationSettings(
-                            locationService:
-                                errorKind == GpsErrorKind.serviceDisabled,
-                          );
-                    },
-                    icon: const Icon(Icons.settings_rounded, size: 18),
-                    label: Text(l10n.openSettingsBtn),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('retry_gps_btn'),
-                    onPressed: () async {
-                      Navigator.of(sheetCtx).pop();
-                      await onRetry();
-                    },
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.retryGpsBtn),
-                  ),
-                ] else ...[
-                  FilledButton.icon(
-                    key: const Key('retry_gps_btn'),
-                    onPressed: () async {
-                      Navigator.of(sheetCtx).pop();
-                      await onRetry();
-                    },
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.retryGpsBtn),
-                  ),
-                ],
-                if (allowDemoSimulate && isDemo) ...[
-                  const SizedBox(height: 6),
-                  TextButton.icon(
-                    key: const Key('simulate_demo_gpx_btn'),
-                    onPressed: () {
-                      Navigator.of(sheetCtx).pop();
-                      ref
-                          .read(trackingControllerProvider.notifier)
-                          .startSimulatedDemoGpx();
-                    },
-                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: Text(l10n.testDemoTrackBtn),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Future<void> _onToggleGpxRecording() async {
     final l10n = ref.read(l10nProvider);
     final tracking = ref.read(trackingControllerProvider);
@@ -440,7 +115,9 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         );
       }
       if (!started) {
-        await _showLocationPermissionSheet(
+        await showLocationPermissionSheet(
+          context: context,
+          ref: ref,
           errorKind: after.gpsErrorKind,
           allowDemoSimulate: true,
           onRetry: _onToggleGpxRecording,
@@ -460,943 +137,53 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     await _openTrimForDraft(draft);
   }
 
-  void _showSnack(String msg) {
+  Future<void> _onCenterGps() async {
+    final cur = ref.read(trackingControllerProvider).currentPosition;
+    if (cur != null) {
+      _centerMap(LatLng(cur.lat, cur.lng), zoom: 15.2);
+      return;
+    }
+    final fetched = await ref
+        .read(trackingControllerProvider.notifier)
+        .fetchCurrentRealLocation();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-        content: Text(msg),
-      ),
-    );
-  }
-
-  /// Opens compact detail modal for a tapped instructor pin.
-  Future<void> _openInstructorPinSheet(
-    LiveLocation loc,
-    CampBundle bundle,
-    AppLocalizations l10n,
-  ) async {
-    Participant? instrParticipant;
-    for (final p in bundle.participants) {
-      if (p.linkedUserId == loc.instructorUid || p.id == loc.instructorUid) {
-        instrParticipant = p;
-        break;
-      }
+    if (fetched != null) {
+      _centerMap(LatLng(fetched.lat, fetched.lng), zoom: 15.2);
+      return;
     }
-    final phone = instrParticipant?.phone?.trim();
-
-    await WoltModalSheet.show<void>(
+    final err = ref.read(trackingControllerProvider).gpsErrorKind;
+    await showLocationPermissionSheet(
       context: context,
-      useRootNavigator: true,
-      modalTypeBuilder: appModalTypeBuilder,
-      pageListBuilder: (sheetCtx) => [
-        WoltModalSheetPage(
-          hasSabGradient: false,
-          topBarTitle: Text(
-            loc.instructorName,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-          ),
-          isTopBarLayerAlwaysVisible: true,
-          trailingNavBarWidget: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(sheetCtx).pop(),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (loc.groupName != null && loc.groupName!.isNotEmpty)
-                      _MetaChip(
-                        icon: Icons.groups_rounded,
-                        label: '${l10n.groupLabel} ${loc.groupName}',
-                      ),
-                    _MetaChip(
-                      icon: Icons.schedule_rounded,
-                      label: _relativeMinutes(loc.updatedAt, l10n),
-                    ),
-                    if (loc.altitudeMeters != null)
-                      _MetaChip(
-                        icon: Icons.terrain_rounded,
-                        label: '${loc.altitudeMeters!.round()} m',
-                      ),
-                    if (loc.batteryPercent != null)
-                      _MetaChip(
-                        icon: Icons.battery_std_rounded,
-                        label: '${loc.batteryPercent}%',
-                      ),
-                  ],
-                ),
-                if (loc.lastLiftName != null && loc.lastLiftName!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.downhill_skiing_rounded,
-                        size: 18,
-                        color: AppTheme.sprucePrimary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${l10n.lastLiftLabel}: ${loc.lastLiftName}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          _centerMap(LatLng(loc.lat, loc.lng), zoom: 15.2);
-                        },
-                        icon: const Icon(Icons.center_focus_strong_rounded, size: 18),
-                        label: Text(l10n.centerMapBtn),
-                      ),
-                    ),
-                    if (phone != null && phone.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () async {
-                            final uri = Uri(scheme: 'tel', path: phone);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri);
-                            }
-                          },
-                          icon: const Icon(Icons.phone_rounded, size: 18),
-                          label: Text(l10n.callBtn),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Opens compact detail modal for a tapped alert pin on the map.
-  Future<void> _openAlertDetailSheet(
-    CampAlert alert,
-    CampBundle bundle,
-    AppLocalizations l10n,
-  ) async {
-    final color = _alertColor(alert.type);
-    await WoltModalSheet.show<void>(
-      context: context,
-      useRootNavigator: true,
-      modalTypeBuilder: appModalTypeBuilder,
-      pageListBuilder: (sheetCtx) => [
-        WoltModalSheetPage(
-          hasSabGradient: false,
-          topBarTitle: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(_alertIcon(alert.type), color: color, size: 20),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  _alertLabel(alert.type, l10n),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-              ),
-            ],
-          ),
-          isTopBarLayerAlwaysVisible: true,
-          trailingNavBarWidget: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(sheetCtx).pop(),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${alert.createdByName} · ${_relativeMinutes(alert.createdAt, l10n)}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(sheetCtx).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (alert.participantName != null &&
-                    alert.participantName!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.person_rounded, size: 16, color: color),
-                        const SizedBox(width: 6),
-                        Text(
-                          alert.participantName!,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: color,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (alert.message.trim().isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(alert.message, style: const TextStyle(fontSize: 15)),
-                ],
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await ref.read(trackingAlertRepositoryProvider).resolveAlert(
-                                campId: bundle.camp.id,
-                                alertId: alert.id,
-                              );
-                          if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-                        },
-                        icon: const Icon(Icons.check_circle_outline, size: 18),
-                        label: Text(l10n.resolve),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          Navigator.of(sheetCtx).pop();
-                          await _shareAlertOnWhatsApp(
-                            alert: alert,
-                            bundle: bundle,
-                            l10n: l10n,
-                          );
-                        },
-                        icon: const Icon(Icons.share_rounded, size: 18),
-                        label: const Text('WhatsApp'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Opens compact 2-page WoltModalSheet for Alerts + Participant Picker (own group FIRST) + WhatsApp.
-  Future<void> _openAlertsComposerSheet(
-    CampBundle bundle,
-    AppUser user,
-    AppLocalizations l10n,
-  ) async {
-    final pageIndexNotifier = ValueNotifier<int>(0);
-    AlertType selectedType = AlertType.lostParticipant;
-    Participant? selectedParticipant;
-    String searchQuery = '';
-    String note = '';
-
-    final myGroup = bundle.groups
-        .where((g) => g.instructorUid == user.uid)
-        .firstOrNull;
-    final allStudents = bundle.participants.where((p) => !p.isInstructor).toList()
-      ..sort((a, b) => a.fullName.compareTo(b.fullName));
-    final myStudents = myGroup == null
-        ? const <Participant>[]
-        : allStudents.where((p) => p.currentGroupId == myGroup.id).toList();
-    final otherStudents = myGroup == null
-        ? allStudents
-        : allStudents.where((p) => p.currentGroupId != myGroup.id).toList();
-
-    final tracking = ref.read(trackingControllerProvider);
-    final openAlerts = bundle.alerts.where((a) => a.status == 'open').toList();
-
-    Future<void> submitAlert(
-      BuildContext sheetCtx, {
-      required bool alsoShareWhatsApp,
-    }) async {
-      final pos = ref.read(trackingControllerProvider).currentPosition;
-      final lat = pos?.lat ?? kPoianaGeofenceLat;
-      final lng = pos?.lng ?? kPoianaGeofenceLng;
-
-      final defaultMsg = _defaultAlertMessage(selectedType, selectedParticipant, l10n);
-      final finalMsg = note.trim().isEmpty ? defaultMsg : note.trim();
-
-      final alert = CampAlert(
-        id: 'al-${_uuid.v4().substring(0, 8)}',
-        type: selectedType,
-        createdByUid: user.uid,
-        createdByName: user.fullName,
-        participantId: selectedParticipant?.id,
-        participantName: selectedParticipant?.fullName,
-        message: finalMsg,
-        lat: lat,
-        lng: lng,
-        createdAt: DateTime.now().toUtc().toIso8601String(),
-      );
-
-      await ref.read(trackingAlertRepositoryProvider).addAlert(
-            campId: bundle.camp.id,
-            alert: alert,
-          );
-
-      if (sheetCtx.mounted) {
-        Navigator.of(sheetCtx).pop();
-      }
-      _centerMap(LatLng(lat, lng), zoom: 14.8);
-
-      // Automatically activate 20-min Search Boost in background for lost student or emergency
-      if (selectedType == AlertType.lostParticipant ||
-          selectedType == AlertType.emergency) {
-        unawaited(
-          ref.read(trackingControllerProvider.notifier).activateSearchBoost(),
-        );
-      }
-
-      if (alsoShareWhatsApp) {
-        await _shareAlertOnWhatsApp(alert: alert, bundle: bundle, l10n: l10n);
-      } else {
-        _showSnack(l10n.alertPinAddedSnack);
-      }
-    }
-    await WoltModalSheet.show<void>(
-      context: context,
-      useRootNavigator: true,
-      pageIndexNotifier: pageIndexNotifier,
-      modalTypeBuilder: appModalTypeBuilder,
-      onModalDismissedWithBarrierTap: () =>
-          Navigator.of(context, rootNavigator: true).pop(),
-      pageListBuilder: (sheetCtx) {
-        final theme = Theme.of(sheetCtx);
-        return [
-          // PAGE 0: Active alerts (compact) + 4 compact alert types + 20-min Search Boost toggle
-          WoltModalSheetPage(
-            hasSabGradient: false,
-            topBarTitle: Text(
-              l10n.alertsCoordinationTitle,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-            ),
-            isTopBarLayerAlwaysVisible: true,
-            trailingNavBarWidget: IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.of(sheetCtx).pop(),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (openAlerts.isNotEmpty) ...[
-                    Text(
-                      '${l10n.activeAlerts} (${openAlerts.length})',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ...openAlerts.map((a) {
-                      final col = _alertColor(a.type);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: col.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: col.withValues(alpha: 0.3)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(_alertIcon(a.type), color: col, size: 18),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      a.participantName != null
-                                          ? '${_alertLabel(a.type, l10n)} · ${a.participantName}'
-                                          : '${_alertLabel(a.type, l10n)} · ${a.createdByName}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  if (a.lat != null && a.lng != null)
-                                    IconButton(
-                                      tooltip: l10n.showOnMapTooltip,
-                                      visualDensity: VisualDensity.compact,
-                                      icon: const Icon(Icons.my_location_rounded, size: 18),
-                                      onPressed: () {
-                                        Navigator.of(sheetCtx).pop();
-                                        _centerMap(LatLng(a.lat!, a.lng!), zoom: 15.2);
-                                      },
-                                    ),
-                                  IconButton(
-                                    tooltip: 'WhatsApp',
-                                    visualDensity: VisualDensity.compact,
-                                    icon: const Icon(Icons.share_rounded, size: 18),
-                                    onPressed: () => _shareAlertOnWhatsApp(
-                                      alert: a,
-                                      bundle: bundle,
-                                      l10n: l10n,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    key: Key('resolve_alert_${a.id}'),
-                                    style: TextButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                                    ),
-                                    onPressed: () async {
-                                      await ref.read(trackingAlertRepositoryProvider).resolveAlert(
-                                            campId: bundle.camp.id,
-                                            alertId: a.id,
-                                          );
-                                      if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-                                    },
-                                    child: Text(l10n.resolve),
-                                  ),
-                                ],
-                              ),
-                              if (a.message.trim().isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2, left: 24),
-                                  child: Text(
-                                    a.message,
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-                    const Divider(height: 20),
-                  ],
-                  Text(
-                    l10n.dropPinAndWhatsAppHeader,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _CompactAlertRow(
-                    key: const Key('alert_type_lost'),
-                    icon: Icons.person_search_rounded,
-                    color: AppTheme.amber,
-                    title: l10n.alertLost,
-                    subtitle: l10n.alertLostSub,
-                    onTap: () {
-                      selectedType = AlertType.lostParticipant;
-                      selectedParticipant = null;
-                      searchQuery = '';
-                      note = '';
-                      pageIndexNotifier.value = 1;
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _CompactAlertRow(
-                    key: const Key('alert_type_emergency'),
-                    icon: Icons.emergency_rounded,
-                    color: AppTheme.crimson,
-                    title: l10n.alertEmergency,
-                    subtitle: l10n.alertEmergencySub,
-                    onTap: () {
-                      selectedType = AlertType.emergency;
-                      selectedParticipant = null;
-                      searchQuery = '';
-                      note = '';
-                      pageIndexNotifier.value = 1;
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _CompactAlertRow(
-                    key: const Key('alert_type_meetup'),
-                    icon: Icons.place_rounded,
-                    color: AppTheme.sprucePrimary,
-                    title: l10n.alertMeetup,
-                    subtitle: l10n.alertMeetupSub,
-                    onTap: () {
-                      selectedType = AlertType.meetup;
-                      selectedParticipant = null;
-                      searchQuery = '';
-                      note = '';
-                      pageIndexNotifier.value = 1;
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _CompactAlertRow(
-                    key: const Key('alert_type_low_points'),
-                    icon: Icons.credit_card_off_rounded,
-                    color: AppTheme.sprucePrimary,
-                    title: l10n.alertLowPoints,
-                    subtitle: l10n.alertLowPointsSub,
-                    onTap: () {
-                      selectedType = AlertType.lowPoints;
-                      selectedParticipant = null;
-                      searchQuery = '';
-                      note = '';
-                      pageIndexNotifier.value = 1;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  // Compact Search Boost toggle (20 min at 30s refresh)
-                  Material(
-                    color: tracking.isSearchBoostActive
-                        ? AppTheme.amber.withValues(alpha: 0.14)
-                        : AppTheme.sprucePrimary.withValues(alpha: 0.06),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: tracking.isSearchBoostActive
-                            ? AppTheme.amber.withValues(alpha: 0.45)
-                            : AppTheme.sprucePrimary.withValues(alpha: 0.18),
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(
-                        Icons.radar_rounded,
-                        color: tracking.isSearchBoostActive
-                            ? AppTheme.amber
-                            : AppTheme.sprucePrimary,
-                      ),
-                      title: Text(
-                        tracking.isSearchBoostActive
-                            ? l10n.searchBoostActiveTitle
-                            : l10n.searchBoostEnableTitle,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                      subtitle: Text(
-                        l10n.searchBoostSubtitle,
-                        style: const TextStyle(fontSize: 11.5),
-                      ),
-                      trailing: Text(
-                        tracking.isSearchBoostActive
-                            ? l10n.stopBtn
-                            : l10n.startBtn,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: tracking.isSearchBoostActive
-                              ? AppTheme.amber
-                              : AppTheme.sprucePrimary,
-                        ),
-                      ),
-                      onTap: () async {
-                        final ctrl = ref.read(trackingControllerProvider.notifier);
-                        if (tracking.isSearchBoostActive) {
-                          await ctrl.stopSearchBoost();
-                        } else {
-                          await ctrl.activateSearchBoost();
-                        }
-                        if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // PAGE 1: Participant Picker (own group FIRST!) + optional note + Pin / WhatsApp actions
-          WoltModalSheetPage(
-            hasSabGradient: false,
-            leadingNavBarWidget: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => pageIndexNotifier.value = 0,
-            ),
-            topBarTitle: StatefulBuilder(
-              builder: (_, __) => Text(
-                _alertLabel(selectedType, l10n),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-              ),
-            ),
-            isTopBarLayerAlwaysVisible: true,
-            trailingNavBarWidget: IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.of(sheetCtx).pop(),
-            ),
-            child: StatefulBuilder(
-              builder: (ctx, setModalState) {
-                final needsParticipant = selectedType == AlertType.lostParticipant ||
-                    selectedType == AlertType.emergency;
-                final q = searchQuery.trim().toLowerCase();
-                final filteredMy = myStudents
-                    .where((p) => q.isEmpty || p.fullName.toLowerCase().contains(q))
-                    .toList();
-                final filteredOther = otherStudents
-                    .where((p) =>
-                        q.isEmpty ||
-                        p.fullName.toLowerCase().contains(q) ||
-                        (p.currentGroupName?.toLowerCase().contains(q) ?? false))
-                    .toList();
-
-                final canSubmit = !needsParticipant || selectedParticipant != null;
-                final accent = _alertColor(selectedType);
-
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (needsParticipant) ...[
-                        TextFormField(
-                          key: const Key('alert_participant_search'),
-                          initialValue: searchQuery,
-                          onChanged: (v) => setModalState(() => searchQuery = v),
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.search, size: 20),
-                            hintText: l10n.searchStudentGroupFirstHint,
-                            isDense: true,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 260),
-                          child: SingleChildScrollView(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (filteredMy.isNotEmpty) ...[
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 6),
-                                    child: Text(
-                                      l10n.myGroupNamedHeader(
-                                        myGroup?.name ?? '',
-                                      ),
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.sprucePrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  ...filteredMy.map((p) => _AlertStudentOption(
-                                        key: Key('alert_student_${p.id}'),
-                                        participant: p,
-                                        selected: selectedParticipant?.id == p.id,
-                                        accent: accent,
-                                        isOwnGroup: true,
-                                        onTap: () => setModalState(
-                                            () => selectedParticipant = p),
-                                      )),
-                                ],
-                                if (filteredOther.isNotEmpty) ...[
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10, bottom: 6),
-                                    child: Text(
-                                      l10n.otherCampParticipantsHeader,
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ),
-                                  ...filteredOther.map((p) => _AlertStudentOption(
-                                        key: Key('alert_student_${p.id}'),
-                                        participant: p,
-                                        selected: selectedParticipant?.id == p.id,
-                                        accent: accent,
-                                        isOwnGroup: false,
-                                        onTap: () => setModalState(
-                                            () => selectedParticipant = p),
-                                      )),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      TextFormField(
-                        key: const Key('alert_note_input'),
-                        initialValue: note,
-                        maxLines: 2,
-                        onChanged: (v) => note = v,
-                        decoration: InputDecoration(
-                          labelText: l10n.shortDetailsOptionalLabel,
-                          hintText: _defaultAlertMessage(
-                            selectedType,
-                            selectedParticipant,
-                            l10n,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              key: const Key('submit_alert_pin_only_btn'),
-                              onPressed: canSubmit
-                                  ? () => submitAlert(
-                                        sheetCtx,
-                                        alsoShareWhatsApp: false,
-                                      )
-                                  : null,
-                              icon: const Icon(Icons.push_pin_outlined, size: 18),
-                              label: Text(
-                                l10n.pinOnlyBtn,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            flex: 2,
-                            child: FilledButton.icon(
-                              key: const Key('submit_alert_whatsapp_btn'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: selectedType == AlertType.emergency
-                                    ? AppTheme.crimson
-                                    : AppTheme.sprucePrimary,
-                              ),
-                              onPressed: canSubmit
-                                  ? () => submitAlert(
-                                        sheetCtx,
-                                        alsoShareWhatsApp: true,
-                                      )
-                                  : null,
-                              icon: const Icon(Icons.share_rounded, size: 18),
-                              label: Text(
-                                l10n.pinAndWhatsAppBtn,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ];
+      ref: ref,
+      errorKind: err,
+      onRetry: () async {
+        final again = await ref
+            .read(trackingControllerProvider.notifier)
+            .fetchCurrentRealLocation();
+        if (again != null && mounted) {
+          _centerMap(LatLng(again.lat, again.lng), zoom: 15.2);
+        }
       },
     );
   }
 
-  String _defaultAlertMessage(
-    AlertType type,
-    Participant? participant,
-    AppLocalizations l10n,
-  ) {
-    switch (type) {
-      case AlertType.lostParticipant:
-        final who = participant?.fullName ?? l10n.aStudentFallback;
-        return l10n.alertDefaultLost(who);
-      case AlertType.emergency:
-        final who = participant?.fullName ?? l10n.aStudentFallback;
-        return l10n.alertDefaultEmergency(who);
-      case AlertType.meetup:
-        return l10n.alertDefaultMeetup;
-      case AlertType.lowPoints:
-        return l10n.alertDefaultLowPoints;
+  Future<void> _onToggleLocationShare() async {
+    final ok = await ref
+        .read(trackingControllerProvider.notifier)
+        .toggleLocationSharing();
+    if (!ok && mounted) {
+      final err = ref.read(trackingControllerProvider).gpsErrorKind;
+      await showLocationPermissionSheet(
+        context: context,
+        ref: ref,
+        errorKind: err,
+        onRetry: () async {
+          await ref
+              .read(trackingControllerProvider.notifier)
+              .toggleLocationSharing();
+        },
+      );
     }
-  }
-
-  /// Opens GPX Tracks history & Strava .gpx export modal (camp tracks or solo personal tracks).
-  Future<void> _openGpxTracksSheet(
-    List<GpxTrack> sourceTracks,
-    String contextTitle,
-    AppLocalizations l10n,
-  ) async {
-    final tracks = List<GpxTrack>.from(sourceTracks)
-      ..sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
-
-    await WoltModalSheet.show<void>(
-      context: context,
-      useRootNavigator: true,
-      modalTypeBuilder: appModalTypeBuilder,
-      pageListBuilder: (sheetCtx) => [
-        WoltModalSheetPage(
-          hasSabGradient: false,
-          topBarTitle: Text(
-            '${l10n.tabGpx} (${tracks.length})',
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-          ),
-          isTopBarLayerAlwaysVisible: true,
-          trailingNavBarWidget: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(sheetCtx).pop(),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            child: tracks.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      l10n.noGpxTracksSavedYet,
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: tracks.map((t) {
-                      final isHighlighted = _highlightedTrackId == t.id;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: isHighlighted
-                                ? AppTheme.sprucePrimary.withValues(alpha: 0.08)
-                                : Theme.of(sheetCtx).cardTheme.color,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isHighlighted
-                                  ? AppTheme.sprucePrimary
-                                  : const Color(0xFFD5E0E5),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.route_rounded,
-                                    color: AppTheme.sprucePrimary,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      '${t.groupName ?? t.instructorName} · ${CampLogic.formatIsoDateDisplay(t.day)}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                  if (t.associatedParticipantIds.isNotEmpty)
-                                    Text(
-                                      '${t.associatedParticipantIds.length} ${l10n.studentsCountWord}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: Theme.of(sheetCtx)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: [
-                                  _MetaChip(
-                                    icon: Icons.straighten_rounded,
-                                    label: '${t.stats.distanceKm} km',
-                                  ),
-                                  _MetaChip(
-                                    icon: Icons.south_east_rounded,
-                                    label: '${t.stats.verticalDropM.toInt()} m↓',
-                                  ),
-                                  _MetaChip(
-                                    icon: Icons.speed_rounded,
-                                    label: '${t.stats.maxSpeedKmh} km/h',
-                                  ),
-                                  _MetaChip(
-                                    icon: Icons.timer_outlined,
-                                    label: '${t.stats.durationMinutes} min',
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: OutlinedButton.icon(
-                                      style: OutlinedButton.styleFrom(
-                                        minimumSize: const Size(0, 40),
-                                      ),
-                                      onPressed: () {
-                                        setState(() => _highlightedTrackId = t.id);
-                                        final pts = GpxLogic.decodePolyline(
-                                            t.simplifiedPolyline);
-                                        Navigator.of(sheetCtx).pop();
-                                        if (pts.isNotEmpty) {
-                                          final mid = pts[pts.length ~/ 2];
-                                          _centerMap(
-                                            LatLng(mid.lat, mid.lng),
-                                            zoom: 14.1,
-                                          );
-                                        }
-                                      },
-                                      icon: const Icon(Icons.map_outlined, size: 16),
-                                      label: Text(l10n.showOnMapBtn),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: FilledButton.icon(
-                                      style: FilledButton.styleFrom(
-                                        minimumSize: const Size(0, 40),
-                                      ),
-                                      onPressed: () => _exportTrackGpx(
-                                        track: t,
-                                        campName: contextTitle,
-                                      ),
-                                      icon: const Icon(Icons.ios_share_rounded, size: 16),
-                                      label: const Text('Strava .gpx'),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  IconButton.outlined(
-                                    tooltip: l10n.gpxDownloadBtn,
-                                    onPressed: () => _exportTrackGpx(
-                                      track: t,
-                                      campName: contextTitle,
-                                      preferDirectDownload: true,
-                                    ),
-                                    icon: const Icon(Icons.download_rounded, size: 18),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-          ),
-        ),
-      ],
-    );
   }
 
   @override
@@ -1406,13 +193,11 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final user = ref.watch(currentUserProvider).valueOrNull;
     final tracking = ref.watch(trackingControllerProvider);
     final tileProvider = ref.watch(mapTileProviderProvider);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasCamp = bundle != null && user != null;
 
-    final savedTracks = hasCamp
-        ? bundle.gpxTracks
-        : tracking.personalGpxTracks;
+    final savedTracks =
+        hasCamp ? bundle.gpxTracks : tracking.personalGpxTracks;
     final contextTitle = hasCamp ? bundle.camp.name : 'PdF Points Solo';
 
     final openAlerts = hasCamp
@@ -1424,177 +209,36 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             .toList()
         : const <LiveLocation>[];
 
-    // Build polylines: saved camp/solo tracks + active live recording track
-    final polylines = <Polyline>[];
-    for (final track in savedTracks) {
-      final decoded = GpxLogic.decodePolyline(track.simplifiedPolyline);
-      if (decoded.length < 2) continue;
-      final isSelected = _highlightedTrackId == track.id ||
-          (_highlightedTrackId == null && track == savedTracks.first);
-      polylines.add(
-        Polyline(
-          points: decoded.map((c) => LatLng(c.lat, c.lng)).toList(),
-          strokeWidth: isSelected ? 4.5 : 2.8,
-          color: isSelected
-              ? AppTheme.sprucePrimary
-              : AppTheme.sprucePrimary.withValues(alpha: 0.45),
-          borderStrokeWidth: isSelected ? 1.8 : 0,
-          borderColor: Colors.white,
-        ),
-      );
-    }
+    final polylines = buildMapPolylines(
+      savedTracks: savedTracks,
+      highlightedTrackId: _highlightedTrackId,
+      activeTrackPoints: tracking.activeTrackPoints,
+    );
 
-    if (tracking.activeTrackPoints.length >= 2) {
-      polylines.add(
-        Polyline(
-          points: tracking.activeTrackPoints
-              .map((p) => LatLng(p.lat, p.lng))
-              .toList(),
-          strokeWidth: 5.0,
-          color: AppTheme.crimson,
-          borderStrokeWidth: 2.0,
-          borderColor: Colors.white,
-        ),
-      );
-    }
-
-    // Build markers: compact instructor pins + my live dot + alert pins
-    final markers = <Marker>[];
-
-    for (final loc in otherInstructors) {
-      final age = _relativeMinutes(loc.updatedAt, l10n);
-      markers.add(
-        Marker(
-          point: LatLng(loc.lat, loc.lng),
-          width: 92,
-          height: 58,
-          alignment: Alignment.center,
-          child: GestureDetector(
-            key: Key('instructor_pin_${loc.instructorUid}'),
-            onTap: hasCamp ? () => _openInstructorPinSheet(loc, bundle, l10n) : null,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: AppTheme.sprucePrimary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2.2),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x38000000),
-                        blurRadius: 5,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    _initials(loc.instructorName),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: AppTheme.sprucePrimary.withValues(alpha: 0.35),
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x22000000),
-                        blurRadius: 3,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    age.isEmpty
-                        ? _firstName(loc.instructorName)
-                        : '${_firstName(loc.instructorName)} · $age',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppTheme.inkDark,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (tracking.currentPosition != null) {
-      markers.add(
-        Marker(
-          point: LatLng(
-            tracking.currentPosition!.lat,
-            tracking.currentPosition!.lng,
-          ),
-          width: 28,
-          height: 28,
-          child: Container(
-            decoration: BoxDecoration(
-              color: tracking.isRecordingGpx
-                  ? AppTheme.crimson
-                  : AppTheme.sprucePrimary,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x44000000),
-                  blurRadius: 6,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    for (final alert in openAlerts) {
-      if (alert.lat == null || alert.lng == null) continue;
-      final col = _alertColor(alert.type);
-      markers.add(
-        Marker(
-          point: LatLng(alert.lat!, alert.lng!),
-          width: 34,
-          height: 34,
-          child: GestureDetector(
-            key: Key('alert_pin_${alert.id}'),
-            onTap: hasCamp ? () => _openAlertDetailSheet(alert, bundle, l10n) : null,
-            child: Container(
-              decoration: BoxDecoration(
-                color: col,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2.2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x40000000),
-                    blurRadius: 5,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Icon(_alertIcon(alert.type), color: Colors.white, size: 17),
-            ),
-          ),
-        ),
-      );
-    }
+    final markers = buildMapMarkers(
+      otherInstructors: otherInstructors,
+      openAlerts: openAlerts,
+      tracking: tracking,
+      l10n: l10n,
+      onInstructorTap: hasCamp
+          ? (loc) => showInstructorPinSheet(
+                context: context,
+                loc: loc,
+                bundle: bundle,
+                l10n: l10n,
+                onCenterMap: _centerMap,
+              )
+          : null,
+      onAlertTap: hasCamp
+          ? (alert) => showAlertDetailSheet(
+                context: context,
+                ref: ref,
+                alert: alert,
+                bundle: bundle,
+                l10n: l10n,
+              )
+          : null,
+    );
 
     // Auto-center the map once when the user's real GPS position arrives for the first time
     ref.listen<TrackingState>(trackingControllerProvider, (prev, next) {
@@ -1628,7 +272,6 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // 1. Full-screen interactive FlutterMap (OSM + OpenSnowMap Pistes)
           FlutterMap(
             mapController: _mapController,
             options: const MapOptions(
@@ -1654,643 +297,79 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
               if (markers.isNotEmpty) MarkerLayer(markers: markers),
             ],
           ),
-
-          // 2. Top-left compact live status pill + PWA Wake Lock hint + Recovered Draft banner
-          Positioned(
-            top: 0,
-            left: 12,
-            right: 68,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        final cur = tracking.currentPosition;
-                        if (cur != null) {
-                          _centerMap(LatLng(cur.lat, cur.lng), zoom: 15.0);
-                        } else {
-                          _centerMap(_poianaCenter, zoom: 13.6);
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: surfaceCardColor,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: borderColor),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x1E000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: tracking.isRecordingGpx
-                                    ? AppTheme.crimson
-                                    : (tracking.isSearchBoostActive
-                                        ? AppTheme.amber
-                                        : AppTheme.sprucePrimary),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                statusText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ),
-                            if (tracking.isSimulatedDemo) ...[
-                              const SizedBox(width: 6),
-                              const Text(
-                                'DEMO',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.sprucePrimary,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (kIsWeb && tracking.isRecordingGpx) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: surfaceCardColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: borderColor),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.screen_lock_portrait_outlined,
-                              size: 13,
-                              color: AppTheme.sprucePrimary,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                l10n.pwaKeepScreenAwakeBanner,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (!tracking.isRecordingGpx &&
-                        tracking.recoveredDraft != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        key: const Key('recovered_gpx_banner'),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: surfaceCardColor,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: AppTheme.sprucePrimary.withValues(alpha: 0.5),
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x1E000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.restore_rounded,
-                              size: 18,
-                              color: AppTheme.sprucePrimary,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.recoveredGpxBanner(
-                                  tracking.recoveredDraft!.points.length,
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              key: const Key('open_recovered_gpx_btn'),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                              ),
-                              onPressed: () =>
-                                  _openTrimForDraft(tracking.recoveredDraft!),
-                              child: Text(
-                                l10n.trimAndSaveBtn,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+          MapTopStatusOverlay(
+            tracking: tracking,
+            statusText: statusText,
+            surfaceCardColor: surfaceCardColor,
+            borderColor: borderColor,
+            l10n: l10n,
+            onStatusTap: () {
+              final cur = tracking.currentPosition;
+              if (cur != null) {
+                _centerMap(LatLng(cur.lat, cur.lng), zoom: 15.0);
+              } else {
+                _centerMap(_poianaCenter, zoom: 13.6);
+              }
+            },
+            onOpenRecoveredDraft: _openTrimForDraft,
+          ),
+          MapControlsColumn(
+            showPistesLayer: _showPistesLayer,
+            hasCurrentPosition: tracking.currentPosition != null,
+            savedTracksCount: savedTracks.length,
+            hasHighlightedTrack: _highlightedTrackId != null,
+            surfaceCardColor: surfaceCardColor,
+            borderColor: borderColor,
+            l10n: l10n,
+            onTogglePistes: () =>
+                setState(() => _showPistesLayer = !_showPistesLayer),
+            onCenterGps: _onCenterGps,
+            onOpenGpxTracks: () => showGpxTracksSheet(
+              context: context,
+              sourceTracks: savedTracks,
+              l10n: l10n,
+              highlightedTrackId: _highlightedTrackId,
+              onShowOnMap: (t) {
+                setState(() => _highlightedTrackId = t.id);
+                final pts = GpxLogic.decodePolyline(t.simplifiedPolyline);
+                if (pts.isNotEmpty) {
+                  final mid = pts[pts.length ~/ 2];
+                  _centerMap(LatLng(mid.lat, mid.lng), zoom: 14.1);
+                }
+              },
+              onExportTrack: (t, {preferDirectDownload = false}) =>
+                  exportMapTrackGpx(
+                track: t,
+                campName: contextTitle,
+                l10n: ref.read(l10nProvider),
+                onSnack: _showSnack,
+                preferDirectDownload: preferDirectDownload,
               ),
             ),
           ),
-
-          // 3. Top-right compact map tools (Pistes overlay, Center on Real GPS, GPX Tracks History)
-          Positioned(
-            top: 0,
-            right: 12,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Column(
-                  children: [
-                    _MapIconFab(
-                      key: const Key('toggle_pistes_btn'),
-                      tooltip: l10n.openSnowMapPistesTooltip,
-                      icon: Icons.downhill_skiing_rounded,
-                      active: _showPistesLayer,
-                      surfaceColor: surfaceCardColor,
-                      borderColor: borderColor,
-                      onTap: () =>
-                          setState(() => _showPistesLayer = !_showPistesLayer),
-                    ),
-                    const SizedBox(height: 8),
-                    _MapIconFab(
-                      key: const Key('center_map_btn'),
-                      tooltip: l10n.myLocationGpsTooltip,
-                      icon: Icons.my_location_rounded,
-                      active: tracking.currentPosition != null,
-                      surfaceColor: surfaceCardColor,
-                      borderColor: borderColor,
-                      onTap: () async {
-                        final cur = tracking.currentPosition;
-                        if (cur != null) {
-                          _centerMap(LatLng(cur.lat, cur.lng), zoom: 15.2);
-                          return;
-                        }
-                        final fetched = await ref
-                            .read(trackingControllerProvider.notifier)
-                            .fetchCurrentRealLocation();
-                        if (!mounted) return;
-                        if (fetched != null) {
-                          _centerMap(
-                            LatLng(fetched.lat, fetched.lng),
-                            zoom: 15.2,
-                          );
-                        } else {
-                          final err =
-                              ref.read(trackingControllerProvider).gpsErrorKind;
-                          await _showLocationPermissionSheet(
-                            errorKind: err,
-                            onRetry: () async {
-                              final again = await ref
-                                  .read(trackingControllerProvider.notifier)
-                                  .fetchCurrentRealLocation();
-                              if (again != null && mounted) {
-                                _centerMap(
-                                  LatLng(again.lat, again.lng),
-                                  zoom: 15.2,
-                                );
-                              }
-                            },
-                          );
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    _MapIconFab(
-                      key: const Key('open_gpx_tracks_btn'),
-                      tooltip: l10n.tabGpx,
-                      icon: Icons.route_rounded,
-                      badgeCount: savedTracks.length,
-                      active: _highlightedTrackId != null,
-                      surfaceColor: surfaceCardColor,
-                      borderColor: borderColor,
-                      onTap: () => _openGpxTracksSheet(savedTracks, contextTitle, l10n),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 4. Compact floating bottom control dock (Rec GPX | Pin 3m | Compact Alert button)
-          Positioned(
-            left: 14,
-            right: 14,
-            bottom: AppTheme.floatingDockClearance + 2,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: surfaceCardColor,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                    border: Border.all(color: borderColor),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x26000000),
-                        blurRadius: 16,
-                        offset: Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      // Rec / Stop GPX
-                      Expanded(
-                        flex: 5,
-                        child: FilledButton.icon(
-                          key: const Key('toggle_gpx_record_btn'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: tracking.isRecordingGpx
-                                ? AppTheme.crimson
-                                : AppTheme.sprucePrimary,
-                            minimumSize: const Size(0, 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: _onToggleGpxRecording,
-                          icon: Icon(
-                            tracking.isRecordingGpx
-                                ? Icons.stop_rounded
-                                : Icons.fiber_manual_record_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            tracking.isRecordingGpx
-                                ? l10n.stopGpxBtn
-                                : l10n.recGpxBtn,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13.5),
-                          ),
-                        ),
-                      ),
-                      if (hasCamp) ...[
-                        const SizedBox(width: 8),
-                        // Battery-smart 3-min Location Share toggle
-                        Expanded(
-                          flex: 4,
-                          child: OutlinedButton.icon(
-                            key: const Key('toggle_location_share_btn'),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 44),
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              backgroundColor: tracking.isSharingLocation
-                                  ? AppTheme.sprucePrimary.withValues(alpha: 0.12)
-                                  : null,
-                              side: BorderSide(
-                                color: tracking.isSearchBoostActive
-                                    ? AppTheme.amber
-                                    : AppTheme.sprucePrimary.withValues(
-                                        alpha: tracking.isSharingLocation ? 0.8 : 0.35,
-                                      ),
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () async {
-                              final ok = await ref
-                                  .read(trackingControllerProvider.notifier)
-                                  .toggleLocationSharing();
-                              if (!ok && mounted) {
-                                final err = ref
-                                    .read(trackingControllerProvider)
-                                    .gpsErrorKind;
-                                await _showLocationPermissionSheet(
-                                  errorKind: err,
-                                  onRetry: () async {
-                                    await ref
-                                        .read(trackingControllerProvider.notifier)
-                                        .toggleLocationSharing();
-                                  },
-                                );
-                              }
-                            },
-                            icon: Icon(
-                              tracking.isSharingLocation
-                                  ? Icons.share_location_rounded
-                                  : Icons.location_off_outlined,
-                              size: 18,
-                              color: tracking.isSearchBoostActive
-                                  ? AppTheme.amber
-                                  : AppTheme.sprucePrimary,
-                            ),
-                            label: Text(
-                              tracking.isSearchBoostActive
-                                  ? '30s'
-                                  : (tracking.isSharingLocation
-                                      ? l10n.pin3mBtn
-                                      : l10n.pinLocationBtn),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: tracking.isSearchBoostActive
-                                    ? AppTheme.amber
-                                    : AppTheme.sprucePrimary,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Compact Alert Icon Button (replaces old giant 4-tile grid!)
-                        Tooltip(
-                          message: l10n.sendAlert,
-                          child: InkWell(
-                            key: const Key('open_alerts_sheet_btn'),
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () => _openAlertsComposerSheet(bundle, user, l10n),
-                            child: Container(
-                              width: 46,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: openAlerts.isNotEmpty
-                                    ? AppTheme.amber.withValues(alpha: 0.14)
-                                    : AppTheme.sprucePrimary.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: openAlerts.isNotEmpty
-                                      ? AppTheme.amber.withValues(alpha: 0.55)
-                                      : AppTheme.sprucePrimary.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Badge(
-                                isLabelVisible: openAlerts.isNotEmpty,
-                                backgroundColor: AppTheme.crimson,
-                                label: Text('${openAlerts.length}'),
-                                child: Icon(
-                                  Icons.campaign_rounded,
-                                  size: 22,
-                                  color: openAlerts.isNotEmpty
-                                      ? AppTheme.amber
-                                      : AppTheme.sprucePrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          MapGpxRecordingBar(
+            tracking: tracking,
+            hasCamp: hasCamp,
+            openAlertsCount: openAlerts.length,
+            surfaceCardColor: surfaceCardColor,
+            borderColor: borderColor,
+            l10n: l10n,
+            onToggleGpxRecording: _onToggleGpxRecording,
+            onToggleLocationShare: _onToggleLocationShare,
+            onOpenAlertsSheet: () {
+              if (!hasCamp) return;
+              showAlertsComposerSheet(
+                context: context,
+                ref: ref,
+                bundle: bundle,
+                user: user,
+                l10n: l10n,
+                onCenterMap: _centerMap,
+                onSnack: _showSnack,
+              );
+            },
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MapIconFab extends StatelessWidget {
-  final String tooltip;
-  final IconData icon;
-  final bool active;
-  final int badgeCount;
-  final Color surfaceColor;
-  final Color borderColor;
-  final VoidCallback onTap;
-
-  const _MapIconFab({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.active,
-    this.badgeCount = 0,
-    required this.surfaceColor,
-    required this.borderColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: active ? AppTheme.sprucePrimary : surfaceColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: active ? AppTheme.sprucePrimary : borderColor,
-          ),
-        ),
-        elevation: 2,
-        shadowColor: const Color(0x28000000),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 42,
-            height: 42,
-            child: Center(
-              child: Badge(
-                isLabelVisible: badgeCount > 0,
-                backgroundColor:
-                    active ? Colors.white : AppTheme.sprucePrimary,
-                textColor: active ? AppTheme.sprucePrimary : Colors.white,
-                label: Text('$badgeCount'),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: active ? Colors.white : AppTheme.sprucePrimary,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MetaChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _MetaChip({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: AppTheme.sprucePrimary),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.sprucePrimary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CompactAlertRow extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _CompactAlertRow({
-    super.key,
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: color.withValues(alpha: 0.07),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: color.withValues(alpha: 0.25)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        dense: true,
-        onTap: onTap,
-        leading: CircleAvatar(
-          radius: 17,
-          backgroundColor: color.withValues(alpha: 0.16),
-          child: Icon(icon, color: color, size: 18),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-        ),
-        subtitle: Text(
-          subtitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12),
-        ),
-        trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-      ),
-    );
-  }
-}
-
-class _AlertStudentOption extends StatelessWidget {
-  final Participant participant;
-  final bool selected;
-  final Color accent;
-  final bool isOwnGroup;
-  final VoidCallback onTap;
-
-  const _AlertStudentOption({
-    super.key,
-    required this.participant,
-    required this.selected,
-    required this.accent,
-    required this.isOwnGroup,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: selected
-            ? accent.withValues(alpha: 0.12)
-            : Theme.of(context).cardTheme.color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(
-            color: selected ? accent : const Color(0xFFD5E0E5),
-            width: selected ? 1.6 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          dense: true,
-          visualDensity: VisualDensity.compact,
-          onTap: onTap,
-          leading: Icon(
-            selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: selected ? accent : AppTheme.sprucePrimary,
-            size: 20,
-          ),
-          title: Text(
-            participant.fullName,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-          ),
-          subtitle: !isOwnGroup && participant.currentGroupName != null
-              ? Text(
-                  participant.currentGroupName!,
-                  style: const TextStyle(fontSize: 11.5),
-                )
-              : (participant.phone != null && participant.phone!.isNotEmpty
-                  ? Text(
-                      participant.phone!,
-                      style: const TextStyle(fontSize: 11.5),
-                    )
-                  : null),
-        ),
       ),
     );
   }

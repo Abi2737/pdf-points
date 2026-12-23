@@ -1,6 +1,0 @@
-[
-  "max-file-lines::lib/domain/logic/excel_camp_parser.dart",
-  "max-file-lines::lib/domain/logic/gpx_logic.dart",
-  "max-file-lines::lib/features/map/gpx_trim_sheet.dart",
-  "max-file-lines::lib/features/map/map_alerts_screen.dart"
-]
