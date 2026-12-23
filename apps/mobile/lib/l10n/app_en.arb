@@ -13,7 +13,7 @@
   "lastName": "Last Name",
   "phoneRequired": "Phone (required)",
   "phoneOptional": "Phone (optional)",
-  "phoneHint": "+40 722 123 456",
+  "phoneHint": "+40 722 123 456 / +44...",
   "signIn": "Sign In",
   "continueWithGoogle": "Continue with Google",
   "orDivider": "or",

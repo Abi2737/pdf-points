@@ -13,7 +13,7 @@
   "lastName": "Nume",
   "phoneRequired": "Telefon (obligatoriu)",
   "phoneOptional": "Telefon (opțional)",
-  "phoneHint": "0722 123 456",
+  "phoneHint": "0722 123 456 / +44...",
   "signIn": "Autentificare",
   "continueWithGoogle": "Continuă cu Google",
   "orDivider": "sau",

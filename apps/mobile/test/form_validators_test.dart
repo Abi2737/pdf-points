@@ -75,12 +75,32 @@ void main() {
       }
     });
 
-    test('rejects invalid phone numbers and accepts international E.164', () {
+    test('rejects invalid phone numbers and accepts international E.164 & 00-prefixed formats', () {
       expect(FormValidators.validatePhone('', l10n: l10nRo), isNotNull);
       expect(FormValidators.validatePhone('0722123', l10n: l10nRo), isNotNull);
       expect(FormValidators.validatePhone('0722abc456', l10n: l10nRo), isNotNull);
       expect(FormValidators.validatePhone('(085468545', l10n: l10nRo), isNotNull);
-      expect(FormValidators.validatePhone('+44 7911 123456', l10n: l10nEn), isNull);
+      expect(FormValidators.validatePhone('+40 722 12345', l10n: l10nRo), isNotNull);
+
+      // European & global international phone formats
+      const validIntl = <String, String>{
+        '+44 7911 123456': '+447911123456',
+        '+44 (0) 7911 123456': '+447911123456',
+        '+40 (0) 722 123 456': '+40722123456',
+        '0049 1512 34567890': '+49151234567890',
+        '+373 69 123 456': '+37369123456',
+        '+33 (0) 6 12 34 56 78': '+33612345678',
+        '+39 320 123 4567': '+393201234567',
+        '+1 (555) 123-4567': '+15551234567',
+      };
+      for (final entry in validIntl.entries) {
+        expect(
+          FormValidators.validatePhone(entry.key, l10n: l10nEn),
+          isNull,
+          reason: 'Expected ${entry.key} to be valid',
+        );
+        expect(FormValidators.canonicalizePhone(entry.key), entry.value);
+      }
     });
 
     test('validateLoginIdentifier validates both Email and Phone cleanly', () {

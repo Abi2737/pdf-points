@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../core/validation/form_validators.dart';
 import '../../../domain/models/camp_models.dart';
 import '../../../domain/models/lift_models.dart';
 import '../../../domain/repositories/camp_repository.dart';
@@ -76,7 +77,8 @@ double ronTotalForPerson(List<LiftEvent> dayEvents, String personId) {
 }
 
 Future<void> callParticipantPhone(String phone) async {
-  final uri = Uri(scheme: 'tel', path: phone.trim());
+  final dialable = FormValidators.canonicalizePhone(phone);
+  final uri = Uri(scheme: 'tel', path: dialable.isNotEmpty ? dialable : phone.trim());
   if (await canLaunchUrl(uri)) {
     await launchUrl(uri);
   }

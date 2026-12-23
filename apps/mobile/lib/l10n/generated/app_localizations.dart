@@ -173,7 +173,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneHint.
   ///
   /// In en, this message translates to:
-  /// **'+40 722 123 456'**
+  /// **'+40 722 123 456 / +44...'**
   String get phoneHint;
 
   /// No description provided for @signIn.

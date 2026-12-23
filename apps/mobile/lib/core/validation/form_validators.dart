@@ -122,15 +122,27 @@ class FormValidators {
     return buffer.toString();
   }
 
+  static final RegExp _intlTrunkZeroRegex = RegExp(
+    r'^(\+|00)(\d{1,3})\s*\(0\)\s*',
+  );
+
+  /// Removes optional European trunk `(0)` after a country code (e.g.
+  /// `+44 (0) 7911 123456` -> `+44 7911 123456`, `+40 (0) 722...` -> `+40 722...`).
+  static String _stripIntlTrunkZero(String raw) => raw.replaceFirstMapped(
+        _intlTrunkZeroRegex,
+        (m) => '${m[1]}${m[2]}',
+      );
+
   /// Normalizes a phone number string for clean display/storage.
   static String normalizePhone(String raw) {
     return raw.trim().replaceAll(RegExp(r'\s+'), ' ');
   }
 
-  /// Converts Romanian & international phone formats into canonical E.164 (`+407xxxxxxxx`)
-  /// so `0722 123 456`, `+40 722 123 456`, `0040722123456`, and `0722-123-456` all match!
+  /// Converts Romanian & international phone formats into canonical E.164 (`+407xxxxxxxx`,
+  /// `+447911123456`, etc.) so `0722 123 456`, `+40 (0) 722 123 456`, `0040722123456`,
+  /// and `0722-123-456` all match!
   static String canonicalizePhone(String raw) {
-    final trimmed = raw.trim();
+    final trimmed = _stripIntlTrunkZero(raw.trim());
     if (trimmed.isEmpty) return '';
 
     final digits = trimmed.replaceAll(RegExp(r'\D'), '');
@@ -211,24 +223,28 @@ class FormValidators {
     if (openParens != closeParens) {
       return l10n.valPhoneInvalid;
     }
-    final digits = trimmed.replaceAll(RegExp(r'\D'), '');
-    if (trimmed.startsWith('+40') || trimmed.startsWith('0040')) {
-      final expectedDigits = trimmed.startsWith('0040') ? 13 : 11;
-      if (digits.length != expectedDigits) {
+    final cleaned = _stripIntlTrunkZero(trimmed);
+    final digits = cleaned.replaceAll(RegExp(r'\D'), '');
+    final isIntlPlus = cleaned.startsWith('+');
+    final isIntl00 = cleaned.startsWith('00');
+    final effectiveDigits = isIntl00 ? digits.substring(2) : digits;
+
+    if ((isIntlPlus || isIntl00) && effectiveDigits.startsWith('40')) {
+      if (effectiveDigits.length != 11) {
         return l10n.valPhoneInvalidRo40;
       }
       return null;
     }
-    if (digits.startsWith('07') && !trimmed.startsWith('+')) {
+    if (!isIntlPlus && !isIntl00 && digits.startsWith('07')) {
       if (digits.length != 10) {
         return l10n.valPhoneInvalidRo10;
       }
       return null;
     }
-    if (digits.length < 8) {
+    if (effectiveDigits.length < 8) {
       return l10n.valPhoneTooShort;
     }
-    if (digits.length > 15) {
+    if (effectiveDigits.length > 15) {
       return l10n.valPhoneTooLong;
     }
     return null;

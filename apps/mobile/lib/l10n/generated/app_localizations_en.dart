@@ -47,7 +47,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneOptional => 'Phone (optional)';
 
   @override
-  String get phoneHint => '+40 722 123 456';
+  String get phoneHint => '+40 722 123 456 / +44...';
 
   @override
   String get signIn => 'Sign In';

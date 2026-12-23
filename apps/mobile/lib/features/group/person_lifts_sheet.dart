@@ -9,9 +9,12 @@ import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/repositories/camp_repository.dart';
-import 'widgets/edit_student_details_dialog.dart';
+import 'widgets/edit_student_details_page.dart';
 import 'widgets/person_lift_event_tile.dart';
 
+/// 2-page WoltModalSheet for a participant:
+/// - Page 0: Lifts for the selected day, creator/note badges, and actions
+/// - Page 1: Full-width editor for phone & notes (no cramped stacked AlertDialog)
 class PersonLiftsSheet {
   static Future<void> show({
     required BuildContext context,
@@ -19,39 +22,74 @@ class PersonLiftsSheet {
     required Participant person,
     required String day,
     bool canRemoveFromGroup = false,
-  }) {
-    return WoltModalSheet.show<void>(
-      context: context,
-      useRootNavigator: true,
-      modalTypeBuilder: appModalTypeBuilder,
-      onModalDismissedWithBarrierTap: () {
-        Navigator.of(context, rootNavigator: true).pop();
-      },
-      pageListBuilder: (modalContext) => [
-        WoltModalSheetPage(
-          isTopBarLayerAlwaysVisible: true,
-          topBarTitle: Text(
-            person.fullName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+  }) async {
+    final container = ProviderScope.containerOf(context);
+    final l10n = container.read(l10nProvider);
+    final pageIndexNotifier = ValueNotifier<int>(0);
+    final phoneCtrl = TextEditingController(text: person.phone ?? '');
+    final commentCtrl = TextEditingController(text: person.comment ?? '');
+    final savingNotifier = ValueNotifier<bool>(false);
+
+    try {
+      await WoltModalSheet.show<void>(
+        context: context,
+        useRootNavigator: true,
+        pageIndexNotifier: pageIndexNotifier,
+        modalTypeBuilder: appModalTypeBuilder,
+        onModalDismissedWithBarrierTap: () {
+          Navigator.of(context, rootNavigator: true).pop();
+        },
+        pageListBuilder: (modalContext) => [
+          // PAGE 0: Student details & lifts for selected day
+          WoltModalSheetPage(
+            isTopBarLayerAlwaysVisible: true,
+            topBarTitle: Text(
+              person.fullName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            trailingNavBarWidget: IconButton(
+              padding: const EdgeInsets.all(14),
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(modalContext).pop(),
+            ),
+            child: _PersonLiftsContent(
+              bundle: bundle,
+              person: person,
+              day: day,
+              canRemoveFromGroup: canRemoveFromGroup,
+              onOpenEditDetails: (livePerson) {
+                phoneCtrl.text = livePerson.phone ?? '';
+                commentCtrl.text = livePerson.comment ?? '';
+                pageIndexNotifier.value = 1;
+              },
+            ),
           ),
-          trailingNavBarWidget: IconButton(
-            padding: const EdgeInsets.all(14),
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(modalContext).pop(),
-          ),
-          child: _PersonLiftsContent(
-            bundle: bundle,
+          // PAGE 1: Full-width Phone & Notes editor
+          buildEditStudentDetailsPage(
+            modalContext: modalContext,
+            container: container,
+            campId: bundle.camp.id,
             person: person,
-            day: day,
-            canRemoveFromGroup: canRemoveFromGroup,
+            l10n: l10n,
+            pageIndexNotifier: pageIndexNotifier,
+            phoneCtrl: phoneCtrl,
+            commentCtrl: commentCtrl,
+            savingNotifier: savingNotifier,
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        pageIndexNotifier.dispose();
+        phoneCtrl.dispose();
+        commentCtrl.dispose();
+        savingNotifier.dispose();
+      });
+    }
   }
 }
 
@@ -60,12 +98,14 @@ class _PersonLiftsContent extends ConsumerWidget {
   final Participant person;
   final String day;
   final bool canRemoveFromGroup;
+  final ValueChanged<Participant> onOpenEditDetails;
 
   const _PersonLiftsContent({
     required this.bundle,
     required this.person,
     required this.day,
     required this.canRemoveFromGroup,
+    required this.onOpenEditDetails,
   });
 
   @override
@@ -227,8 +267,7 @@ class _PersonLiftsContent extends ConsumerWidget {
               key: const Key('edit_student_details_btn'),
               icon: const Icon(Icons.edit_outlined),
               label: Text(l10n.editStudentDetails),
-              onPressed: () =>
-                  showEditStudentDetailsDialog(context, ref, liveBundle, livePerson),
+              onPressed: () => onOpenEditDetails(livePerson),
             ),
           ],
           if (canRemoveFromGroup &&
@@ -284,7 +323,12 @@ class _PersonLiftsContent extends ConsumerWidget {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       behavior: SnackBarBehavior.floating,
-                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+                      margin: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        AppTheme.dockClearance(context),
+                      ),
                       content: Text(
                         l10n.studentRemovedFromGroupSnack(livePerson.fullName),
                       ),
