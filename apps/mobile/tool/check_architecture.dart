@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 /// Automated architecture & modularity verifier for `apps/mobile`.
@@ -40,14 +39,11 @@ class Violation {
     required this.message,
   });
 
-  String get key => '$rule::$file';
-
   @override
   String toString() => '[$rule] $file — $message';
 }
 
-void main(List<String> args) {
-  final writeBaseline = args.contains('--write-baseline');
+void main() {
   final libDir = Directory('lib');
   if (!libDir.existsSync()) {
     stderr.writeln(
@@ -100,7 +96,7 @@ void main(List<String> args) {
       }
     }
 
-    // Rule 3: Domain layer must stay pure Dart (no Flutter UI, dart:ui, Firebase, data, features, or core/l10n)
+    // Rule 3: Domain layer must stay pure Dart
     if (rel.startsWith('lib/domain/')) {
       for (int i = 0; i < lines.length; i++) {
         if (_domainForbiddenImportPattern.hasMatch(lines[i])) {
@@ -145,58 +141,18 @@ void main(List<String> args) {
     }
   }
 
-  final baselineFile = File('tool/architecture_baseline.json');
-
-  if (writeBaseline) {
-    final keys = violations.map((v) => v.key).toSet().toList()..sort();
-    baselineFile.writeAsStringSync(
-      '${const JsonEncoder.withIndent('  ').convert(keys)}\n',
-    );
+  if (violations.isEmpty) {
     stdout.writeln(
-      'Wrote ${keys.length} temporary baseline entries to ${baselineFile.path}.',
+      'Architecture check PASSED — 0 violations across ${dartFiles.length} Dart files.',
     );
     exit(0);
   }
 
-  final baselineKeys = <String>{};
-  if (baselineFile.existsSync()) {
-    final decoded = jsonDecode(baselineFile.readAsStringSync());
-    if (decoded is List) {
-      baselineKeys.addAll(decoded.whereType<String>());
-    }
+  stderr.writeln(
+    'Architecture check FAILED — ${violations.length} violation(s):',
+  );
+  for (final v in violations) {
+    stderr.writeln('  ✗ $v');
   }
-
-  final activeKeys = violations.map((v) => v.key).toSet();
-  final newViolations =
-      violations.where((v) => !baselineKeys.contains(v.key)).toList();
-  final staleBaseline =
-      baselineKeys.where((k) => !activeKeys.contains(k)).toList()..sort();
-
-  if (newViolations.isEmpty && staleBaseline.isEmpty) {
-    final suffix = baselineKeys.isEmpty
-        ? '0 violations, 0 baseline exceptions.'
-        : '0 new violations (${baselineKeys.length} tracked in temporary refactoring baseline).';
-    stdout.writeln('Architecture check PASSED — $suffix');
-    exit(0);
-  }
-
-  if (newViolations.isNotEmpty) {
-    stderr.writeln(
-      'Architecture check FAILED — ${newViolations.length} violation(s):',
-    );
-    for (final v in newViolations) {
-      stderr.writeln('  ✗ $v');
-    }
-  }
-
-  if (staleBaseline.isNotEmpty) {
-    stderr.writeln(
-      'Stale baseline entries detected (${staleBaseline.length}) — remove fixed items from tool/architecture_baseline.json:',
-    );
-    for (final k in staleBaseline) {
-      stderr.writeln('  • $k');
-    }
-  }
-
   exit(1);
 }
