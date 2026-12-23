@@ -89,6 +89,79 @@ Future<bool> confirmBlockPendingUserDialog(
   return result == true;
 }
 
+/// Shows a mandatory confirmation modal before an Admin unblocks a blocked account.
+Future<bool> confirmUnblockUserDialog(
+  BuildContext context, {
+  required AppUser blockedUser,
+  required AppLocalizations l10n,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.unblockDialogTitle),
+      content: Text(
+        l10n.unblockDialogBody(
+          blockedUser.fullName.isEmpty
+              ? blockedUser.email
+              : blockedUser.fullName,
+          blockedUser.email,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const Key('confirm_unblock_user_btn'),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(l10n.unblockConfirmBtn),
+        ),
+      ],
+    ),
+  );
+  return result == true;
+}
+
+/// Shows a mandatory confirmation modal before an Admin deletes a blocked user's
+/// Firestore profile (explicitly noting that Firebase Auth credentials remain).
+Future<bool> confirmDeleteBlockedUserDialog(
+  BuildContext context, {
+  required AppUser blockedUser,
+  required AppLocalizations l10n,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.deleteBlockedDialogTitle),
+      content: Text(
+        l10n.deleteBlockedDialogBody(
+          blockedUser.fullName.isEmpty
+              ? blockedUser.email
+              : blockedUser.fullName,
+          blockedUser.email,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const Key('confirm_delete_blocked_user_btn'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.crimson,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(l10n.deleteBlockedConfirmBtn),
+        ),
+      ],
+    ),
+  );
+  return result == true;
+}
+
 String _formatRelativeTime(String? iso, AppLocalizations l10n) {
   if (iso == null || iso.isEmpty) return '';
   final dt = DateTime.tryParse(iso)?.toLocal();
@@ -111,6 +184,7 @@ class PendingRequestsCard extends ConsumerStatefulWidget {
   final String? subtitleOverride;
   final bool showCampChip;
   final ValueChanged<String>? onOpenCamp;
+  final VoidCallback? onActionCompleted;
 
   const PendingRequestsCard({
     super.key,
@@ -120,6 +194,7 @@ class PendingRequestsCard extends ConsumerStatefulWidget {
     this.subtitleOverride,
     this.showCampChip = true,
     this.onOpenCamp,
+    this.onActionCompleted,
   });
 
   @override
@@ -161,6 +236,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
               : pendingUser.fullName,
         ),
       );
+      widget.onActionCompleted?.call();
     } catch (e) {
       _showSnack('$e');
     } finally {
@@ -191,6 +267,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
               : pendingUser.fullName,
         ),
       );
+      widget.onActionCompleted?.call();
     } catch (e) {
       _showSnack('$e');
     } finally {
@@ -220,6 +297,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
               : pendingUser.fullName,
         ),
       );
+      widget.onActionCompleted?.call();
     } catch (e) {
       _showSnack('$e');
     } finally {
@@ -500,6 +578,30 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
             ],
           ),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            key: Key('approve_pending_${pendingUser.uid}'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 44),
+            ),
+            onPressed: busy ? null : () => _approve(pendingUser),
+            icon: busy
+                ? SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppTheme.onAccentPrimary(context),
+                    ),
+                  )
+                : const Icon(Icons.check_rounded, size: 18),
+            label: Text(
+              l10n.pendingApproveEnroll,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -507,6 +609,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
                   key: Key('reject_pending_${pendingUser.uid}'),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     foregroundColor: AppTheme.amber,
                     side: BorderSide(
                       color: AppTheme.amber.withValues(alpha: 0.55),
@@ -514,56 +617,40 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
                   ),
                   onPressed: busy ? null : () => _reject(pendingUser, campLabel),
                   icon: const Icon(Icons.close_rounded, size: 17),
-                  label: Text(l10n.pendingRejectBtn),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: FilledButton.icon(
-                  key: Key('approve_pending_${pendingUser.uid}'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 40),
+                  label: Text(
+                    l10n.pendingRejectBtn,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  onPressed: busy ? null : () => _approve(pendingUser),
-                  icon: busy
-                      ? SizedBox(
-                          width: 15,
-                          height: 15,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppTheme.onAccentPrimary(context),
-                          ),
-                        )
-                      : const Icon(Icons.check_rounded, size: 18),
-                  label: Text(l10n.pendingApproveEnroll),
                 ),
               ),
+              if (widget.actor.isAdmin) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: Key('block_pending_${pendingUser.uid}'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      foregroundColor: AppTheme.crimson,
+                      side: BorderSide(
+                        color: AppTheme.crimson.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    onPressed: busy ? null : () => _block(pendingUser),
+                    icon: const Icon(Icons.block_rounded, size: 16),
+                    label: Text(
+                      l10n.pendingShortBlockBtn,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
-          if (widget.actor.isAdmin) ...[
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: Key('block_pending_${pendingUser.uid}'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.crimson,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                ),
-                onPressed: busy ? null : () => _block(pendingUser),
-                icon: const Icon(Icons.block_rounded, size: 15),
-                label: Text(
-                  l10n.blockPendingConfirm,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

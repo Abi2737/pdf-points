@@ -12,6 +12,7 @@ import '../../features/auth/select_camp_screen.dart';
 import '../../features/camps/camp_detail_screen.dart';
 import '../../features/group/group_screen.dart';
 import '../../features/map/map_alerts_screen.dart';
+import '../../features/settings/manage_users_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../auth/biometric_controller.dart';
 import '../providers/app_providers.dart';
@@ -117,6 +118,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/settings',
                 builder: (context, state) => const SettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'users',
+                    builder: (context, state) => const ManageUsersScreen(),
+                  ),
+                ],
               ),
             ],
           ),

@@ -27,14 +27,14 @@ IconData campTypeIcon(CampType type) {
 
 /// Shared Alpine Glass Crisp dropdown items for [CampType].
 List<AlpineDropdownItem<CampType>> buildCampTypeDropdownItems({
-  required bool isRo,
-  required String Function(CampType, bool) labelBuilder,
+  required AppLocalizations l10n,
+  required String Function(CampType, AppLocalizations) labelBuilder,
 }) {
   return CampType.values
       .map(
         (t) => AlpineDropdownItem<CampType>(
           value: t,
-          label: labelBuilder(t, isRo),
+          label: labelBuilder(t, l10n),
           icon: campTypeIcon(t),
         ),
       )

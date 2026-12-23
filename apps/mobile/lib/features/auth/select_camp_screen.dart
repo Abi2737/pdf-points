@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/logic/camp_logic.dart';
@@ -87,9 +88,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                           } on FormatException catch (e) {
                             setDialogState(() {
                               error = e.message == 'EXPIRED_CODE'
-                                  ? (s.isRo
-                                      ? 'Acest cod de tabără a expirat.'
-                                      : 'This camp code has expired.')
+                                  ? s.l10n.campCodeExpiredShort
                                   : s.invalidCampCode;
                               busy = false;
                             });
@@ -123,27 +122,29 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
   (String label, Color color) _statusBadge(
     Camp camp,
     CampTimeState timeState,
-    bool isRo,
+    AppStrings s,
   ) {
+    final l10n = s.l10n;
     if (camp.status == CampStatus.locked) {
-      return (isRo ? 'BLOCATĂ' : 'LOCKED', AppTheme.crimson);
+      return (l10n.campStatusBadgeLocked, AppTheme.crimson);
     }
     if (camp.status == CampStatus.archived) {
-      return (isRo ? 'ARHIVATĂ' : 'ARCHIVED', const Color(0xFF607D8B));
+      return (l10n.campStatusBadgeArchived, const Color(0xFF607D8B));
     }
     switch (timeState) {
       case CampTimeState.live:
-        return ('LIVE', AppTheme.emerald);
+        return (l10n.campStatusBadgeLive, AppTheme.emerald);
       case CampTimeState.upcoming:
-        return (isRo ? 'VIITOARE' : 'UPCOMING', AppTheme.sprucePrimary);
+        return (l10n.campStatusBadgeUpcoming, AppTheme.sprucePrimary);
       case CampTimeState.past:
-        return (isRo ? 'TRECUTĂ' : 'PAST', const Color(0xFF607D8B));
+        return (l10n.campStatusBadgePast, const Color(0xFF607D8B));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
+    final l10n = s.l10n;
     final user = ref.watch(currentUserProvider).valueOrNull;
     final activeCampId = ref.watch(activeCampIdProvider);
     final campsAsync = ref.watch(enrolledCampsProvider);
@@ -192,9 +193,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                         showImportExcelCampsDialog(context, ref, creator: user);
                       },
                       icon: const Icon(Icons.table_view_rounded),
-                      label: Text(
-                        s.isRo ? 'Din Excel (.xlsx)' : 'From Excel (.xlsx)',
-                      ),
+                      label: Text(l10n.fabFromExcel),
                     ),
                     const SizedBox(height: 10),
                     FloatingActionButton.extended(
@@ -208,9 +207,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                         showCreateCampManuallySheet(context, ref, creator: user);
                       },
                       icon: const Icon(Icons.edit_calendar_rounded),
-                      label: Text(
-                        s.isRo ? 'Creează manual' : 'Create manually',
-                      ),
+                      label: Text(l10n.fabCreateManual),
                     ),
                     const SizedBox(height: 10),
                     FloatingActionButton.extended(
@@ -273,9 +270,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                             CampLogic.classifyCampTime(c) != CampTimeState.past)
                         .toList();
 
-                final pageTitle = isAdmin
-                    ? (s.isRo ? 'Toate taberele' : 'All Camps')
-                    : (s.isRo ? 'Taberele mele' : 'My Camps');
+                final pageTitle = isAdmin ? l10n.allCamps : l10n.myCamps;
 
                 if (allCamps.isEmpty) {
                   return Column(
@@ -322,9 +317,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                   if (canCreate) ...[
                                     const SizedBox(height: 8),
                                     Text(
-                                      s.isRo
-                                          ? 'Apasă butonul + din dreapta jos pentru a importa taberele din Excel (.xlsx) sau a crea una manual.'
-                                          : 'Tap the + button below to import camps from Excel (.xlsx) or create one manually.',
+                                      l10n.emptyCampsAdminHint,
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color: muted,
                                       ),
@@ -360,9 +353,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  s.isRo
-                                      ? '${visibleCamps.length} tabere afișate'
-                                      : '${visibleCamps.length} camps shown',
+                                  l10n.campsShownCount(visibleCamps.length),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -409,9 +400,10 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                     ),
                                   ),
                                   child: Text(
-                                    s.isRo
-                                        ? '${_showPastCamps ? '✓ ' : '+ '}Trecute ($pastCount)'
-                                        : '${_showPastCamps ? '✓ ' : '+ '}Past ($pastCount)',
+                                    l10n.pastCampsChip(
+                                      _showPastCamps ? '✓ ' : '+ ',
+                                      pastCount,
+                                    ),
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
@@ -473,9 +465,9 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
-                                        s.isRo
-                                            ? '${pendingRequests.length} ${pendingRequests.length == 1 ? 'instructor așteaptă aprobare' : 'instructori așteaptă aprobare'}'
-                                            : '${pendingRequests.length} ${pendingRequests.length == 1 ? 'instructor awaiting approval' : 'instructors awaiting approval'}',
+                                        l10n.pendingInstructorsBanner(
+                                          pendingRequests.length,
+                                        ),
                                         style: const TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w800,
@@ -517,9 +509,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                       ),
                                       const SizedBox(height: 10),
                                       Text(
-                                        s.isRo
-                                            ? 'Nu ai tabere active sau viitoare momentan.'
-                                            : 'No active or upcoming camps right now.',
+                                        l10n.noActiveOrUpcomingCamps,
                                         style: theme.textTheme.titleSmall
                                             ?.copyWith(
                                                 fontWeight: FontWeight.w700),
@@ -532,9 +522,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                         icon: const Icon(
                                             Icons.visibility_outlined),
                                         label: Text(
-                                          s.isRo
-                                              ? 'Arată taberele trecute ($pastCount)'
-                                              : 'Show past camps ($pastCount)',
+                                          l10n.showPastCampsBtn(pastCount),
                                         ),
                                       ),
                                     ],
@@ -557,7 +545,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                 final timeState =
                                     CampLogic.classifyCampTime(camp);
                                 final (badgeLabel, badgeColor) =
-                                    _statusBadge(camp, timeState, s.isRo);
+                                    _statusBadge(camp, timeState, s);
                                 final isSelectedActive =
                                     activeCampId == camp.id;
                                 final canManageCamp = camp.isManagedBy(user);
@@ -651,7 +639,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                         child: Text(
                                                           campTypeDisplayLabel(
                                                             camp.campType,
-                                                            s.isRo,
+                                                            l10n,
                                                           ),
                                                           style:
                                                               const TextStyle(
@@ -685,9 +673,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                                         7),
                                                           ),
                                                           child: Text(
-                                                            s.isRo
-                                                                ? 'RESPONSABIL'
-                                                                : 'MANAGER',
+                                                            l10n.roleManagerBadge,
                                                             style:
                                                                 const TextStyle(
                                                               fontSize: 10,
@@ -745,9 +731,9 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                               const SizedBox(
                                                                   width: 3),
                                                               Text(
-                                                                s.isRo
-                                                                    ? '$pendingForCamp în așteptare'
-                                                                    : '$pendingForCamp pending',
+                                                                l10n.campPendingCountBadge(
+                                                                  pendingForCamp,
+                                                                ),
                                                                 style:
                                                                     const TextStyle(
                                                                   fontSize:
@@ -869,9 +855,9 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                                 12,
                                                           ),
                                                           content: Text(
-                                                            s.isRo
-                                                                ? 'Cod copiat: ${camp.joinCode}'
-                                                                : 'Code copied: ${camp.joinCode}',
+                                                            l10n.codeCopiedSnack(
+                                                              camp.joinCode,
+                                                            ),
                                                           ),
                                                         ),
                                                       );
@@ -955,12 +941,8 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                       ),
                                                       child: Text(
                                                         isSelectedActive
-                                                            ? (s.isRo
-                                                                ? 'Activă ✓'
-                                                                : 'Active ✓')
-                                                            : (s.isRo
-                                                                ? 'Grupa Mea'
-                                                                : 'My Group'),
+                                                            ? l10n.campActiveCheckBadge
+                                                            : l10n.tabGroup,
                                                         style: TextStyle(
                                                           fontSize: 11.5,
                                                           fontWeight:

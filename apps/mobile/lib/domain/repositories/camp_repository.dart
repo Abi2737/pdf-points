@@ -89,9 +89,11 @@ abstract class CampDataRepository {
   /// [user] directly in the target camp. Throws a FormatException (`INVALID_CODE` / `EXPIRED_CODE`).
   Future<Camp?> joinCampByCode({required String joinCode, required AppUser user});
 
-  /// For unverified pending accounts (`active == false`): validates an expiring `campInvites/{code}`
-  /// and links the account as a pending approval request for that camp.
-  Future<({String campId, String campName})> submitCampVerificationRequest({
+  /// For unverified pending accounts (`active == false`): validates an expiring `campInvites/{code}`.
+  /// - If the camp has `allowDirectInstructorJoin` (`campInvites/{code}.autoApprove == true`),
+  ///   immediately activates the user, enrolls them in the camp, and returns `autoApproved: true`.
+  /// - Otherwise links the account as a pending approval request for that camp (`autoApproved: false`).
+  Future<({String campId, String campName, bool autoApproved})> submitCampVerificationRequest({
     required String joinCode,
     required AppUser user,
     String? firstName,
@@ -118,6 +120,20 @@ abstract class CampDataRepository {
   /// Admin-only: blocks a non-instructor/participant account (`blocked: true`),
   /// clears pending camp request fields, and releases its phone lookup entry.
   Future<void> blockPendingUser({
+    required String uid,
+    String? phone,
+  });
+
+  /// Admin-only: unblocks a blocked account (`blocked: false`, keeps `active: false`
+  /// so the user returns to the unverified screen and can re-submit a camp invite code).
+  Future<void> unblockUser({
+    required String uid,
+  });
+
+  /// Admin-only: deletes a user's Firestore profile (`users/{uid}`) and releases
+  /// their `phoneLookup` entry (Firebase Auth credentials remain until deleted from
+  /// Firebase Console or a Web Admin Cloud Function).
+  Future<void> deleteUserProfile({
     required String uid,
     String? phone,
   });
@@ -162,7 +178,7 @@ abstract class CampDataRepository {
   });
 
   /// Adds a missing student directly from the slope (marked with `addedByInstructor: true`
-  /// so reception spots them in Admin/Excel).
+  /// and `createdByUid: actorUid` so reception spots them in Admin/Excel and can undo if needed).
   Future<Participant> addParticipantByInstructor({
     required String campId,
     required String firstName,
@@ -175,12 +191,14 @@ abstract class CampDataRepository {
     required String actorName,
   });
 
-  /// Updates a participant's phone and/or notes.
+  /// Updates a participant's phone and/or notes (with optional actor attribution for `auditLogs`).
   Future<void> updateParticipantDetails({
     required String campId,
     required String participantId,
     String? phone,
     String? comment,
+    String? actorUid,
+    String? actorName,
   });
 
   /// Marks an in-app group transfer notification as acknowledged ("Am înțeles").

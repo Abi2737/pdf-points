@@ -101,7 +101,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     if (dt == null) return '';
     final diff = DateTime.now().toUtc().difference(dt.toUtc());
     final mins = diff.inMinutes;
-    if (mins < 1) return s.isRo ? 'acum' : 'now';
+    if (mins < 1) return s.l10n.timeNowShort;
     if (mins < 60) return '${mins}m';
     final hrs = diff.inHours;
     return '${hrs}h';
@@ -159,12 +159,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         xmlContent: xml,
       );
       if (downloaded) {
-        final s = ref.read(stringsProvider);
-        _showSnack(
-          s.isRo
-              ? 'Fișier descărcat: $fileName (încarcă-l direct în Strava).'
-              : 'Downloaded: $fileName (ready for Strava upload).',
-        );
+        final l10n = ref.read(l10nProvider);
+        _showSnack(l10n.gpxDownloadedSnack(fileName));
         return;
       }
     }
@@ -222,7 +218,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final day = bundle != null
         ? ref.read(effectiveSkiDayProvider)
         : DateTime.now().toIso8601String().substring(0, 10);
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
@@ -249,9 +245,10 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
       _centerMap(LatLng(mid.lat, mid.lng), zoom: 14.4);
     }
     _showSnack(
-      s.isRo
-          ? 'GPX salvat: ${saved.track.stats.distanceKm} km · ${saved.track.stats.verticalDropM.toInt()}m↓'
-          : 'GPX saved: ${saved.track.stats.distanceKm} km · ${saved.track.stats.verticalDropM.toInt()}m↓',
+      l10n.gpxSavedSnack(
+        '${saved.track.stats.distanceKm}',
+        saved.track.stats.verticalDropM.toInt(),
+      ),
     );
   }
 
@@ -260,7 +257,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     required Future<void> Function() onRetry,
     bool allowDemoSimulate = false,
   }) async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     final isDemo = ref.read(isDemoModeProvider);
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -268,35 +265,21 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     String subtitle;
     switch (errorKind) {
       case GpsErrorKind.serviceDisabled:
-        title = s.isRo ? 'GPS dezactivat' : 'Location services off';
-        subtitle = s.isRo
-            ? 'Activează serviciul de localizare (GPS) al telefonului pentru a înregistra traseul.'
-            : 'Enable device Location Services (GPS) to record your track.';
+        title = l10n.gpsErrServiceDisabledTitle;
+        subtitle = l10n.gpsErrServiceDisabledSub;
       case GpsErrorKind.signalUnavailable:
-        title = s.isRo ? 'Semnal GPS indisponibil' : 'GPS signal unavailable';
-        subtitle = s.isRo
-            ? 'Nu am primit încă o coordonată GPS. Încearcă afară sau lângă o fereastră și verifică dacă Location este pornit.'
-            : 'Could not get a GPS fix yet. Try outdoors or near a window and check that Location is enabled.';
+        title = l10n.gpsErrSignalUnavailableTitle;
+        subtitle = l10n.gpsErrSignalUnavailableSub;
       case GpsErrorKind.permissionDenied:
-        title = s.isRo ? 'Permisiune GPS necesară' : 'Location permission needed';
-        subtitle = s.isRo
-            ? 'Permite accesul la locație ca să putem înregistra traseul tău GPX real.'
-            : 'Allow location access so we can record your real GPX track.';
+        title = l10n.gpsErrPermissionDeniedTitle;
+        subtitle = l10n.gpsErrPermissionDeniedSub;
       case GpsErrorKind.permissionBlocked:
       case null:
-        title = s.isRo ? 'Acces la locație blocat' : 'Location access blocked';
-        subtitle = s.isRo
-            ? 'Accesul la GPS a fost blocat anterior pentru această aplicație / pagină.'
-            : 'Location access was previously blocked for this app / site.';
+        title = l10n.gpsErrPermissionBlockedTitle;
+        subtitle = l10n.gpsErrPermissionBlockedSub;
     }
 
-    final pwaSteps = isIos
-        ? (s.isRo
-            ? '1. Deschide Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Revino în PdF Points și apasă „Reîncearcă GPS”.'
-            : '1. Open Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Return to PdF Points and tap "Retry GPS".')
-        : (s.isRo
-            ? '1. Ține apăsat pe iconița PdF Points de pe ecran (sau apasă iconița de lângă bara de adresă în Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Revino aici și apasă „Reîncearcă GPS”.'
-            : '1. Long-press the PdF Points app icon (or tap the icon next to the URL bar in Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Return here and tap "Retry GPS".');
+    final pwaSteps = isIos ? l10n.gpsPwaStepsIos : l10n.gpsPwaStepsAndroid;
 
     await WoltModalSheet.show<void>(
       context: context,
@@ -361,9 +344,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                s.isRo
-                                    ? 'Cum activezi în PWA (browserul nu permite deschiderea automată a Setărilor):'
-                                    : 'How to enable in PWA (browsers block opening OS Settings directly):',
+                                l10n.gpsPwaHowToHeader,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12.5,
@@ -395,9 +376,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           );
                     },
                     icon: const Icon(Icons.settings_rounded, size: 18),
-                    label: Text(
-                      s.isRo ? 'Deschide Setările' : 'Open Settings',
-                    ),
+                    label: Text(l10n.openSettingsBtn),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
@@ -407,7 +386,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                       await onRetry();
                     },
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(s.isRo ? 'Reîncearcă GPS' : 'Retry GPS'),
+                    label: Text(l10n.retryGpsBtn),
                   ),
                 ] else ...[
                   FilledButton.icon(
@@ -417,7 +396,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                       await onRetry();
                     },
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(s.isRo ? 'Reîncearcă GPS' : 'Retry GPS'),
+                    label: Text(l10n.retryGpsBtn),
                   ),
                 ],
                 if (allowDemoSimulate && isDemo) ...[
@@ -431,11 +410,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           .startSimulatedDemoGpx();
                     },
                     icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: Text(
-                      s.isRo
-                          ? 'Testează cu traseu Demo simulat'
-                          : 'Test with simulated Demo track',
-                    ),
+                    label: Text(l10n.testDemoTrackBtn),
                   ),
                 ],
               ],
@@ -447,7 +422,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   }
 
   Future<void> _onToggleGpxRecording() async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     final tracking = ref.read(trackingControllerProvider);
     final ctrl = ref.read(trackingControllerProvider.notifier);
 
@@ -468,11 +443,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           onRetry: _onToggleGpxRecording,
         );
       } else {
-        _showSnack(
-          s.isRo
-              ? 'GPS real pornit — traseul se salvează local la fiecare punct.'
-              : 'Real GPS started — track auto-saves locally on every point.',
-        );
+        _showSnack(l10n.realGpsStartedSnack);
       }
       return;
     }
@@ -480,11 +451,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final draft = await ctrl.stopRecordingForReview();
     if (!mounted) return;
     if (draft == null) {
-      _showSnack(
-        s.isRo
-            ? 'Traseu prea scurt (minim 2 puncte GPS). Mișcă-te câțiva metri și încearcă din nou.'
-            : 'Track too short (minimum 2 GPS points). Move a few meters and try again.',
-      );
+      _showSnack(l10n.trackTooShortSnack);
       return;
     }
     await _openTrimForDraft(draft);
@@ -507,6 +474,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     CampBundle bundle,
     AppStrings s,
   ) async {
+    final l10n = s.l10n;
     Participant? instrParticipant;
     for (final p in bundle.participants) {
       if (p.linkedUserId == loc.instructorUid || p.id == loc.instructorUid) {
@@ -544,7 +512,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     if (loc.groupName != null && loc.groupName!.isNotEmpty)
                       _MetaChip(
                         icon: Icons.groups_rounded,
-                        label: '${s.isRo ? 'Grupa' : 'Group'} ${loc.groupName}',
+                        label: '${l10n.groupLabel} ${loc.groupName}',
                       ),
                     _MetaChip(
                       icon: Icons.schedule_rounded,
@@ -574,7 +542,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${s.isRo ? 'Ultima instalație' : 'Last lift'}: ${loc.lastLiftName}',
+                          '${l10n.lastLiftLabel}: ${loc.lastLiftName}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -591,7 +559,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           _centerMap(LatLng(loc.lat, loc.lng), zoom: 15.2);
                         },
                         icon: const Icon(Icons.center_focus_strong_rounded, size: 18),
-                        label: Text(s.isRo ? 'Centrează' : 'Center'),
+                        label: Text(l10n.centerMapBtn),
                       ),
                     ),
                     if (phone != null && phone.isNotEmpty) ...[
@@ -605,7 +573,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                             }
                           },
                           icon: const Icon(Icons.phone_rounded, size: 18),
-                          label: Text(s.isRo ? 'Sună' : 'Call'),
+                          label: Text(l10n.callBtn),
                         ),
                       ),
                     ],
@@ -806,14 +774,11 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
       if (alsoShareWhatsApp) {
         await _shareAlertOnWhatsApp(alert: alert, bundle: bundle, s: s);
       } else {
-        _showSnack(
-          s.isRo
-              ? 'Pin alertă adăugat pe hartă.'
-              : 'Alert pin added to the map.',
-        );
+        _showSnack(s.l10n.alertPinAddedSnack);
       }
     }
 
+    final l10n = s.l10n;
     await WoltModalSheet.show<void>(
       context: context,
       pageIndexNotifier: pageIndexNotifier,
@@ -826,7 +791,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           WoltModalSheetPage(
             hasSabGradient: false,
             topBarTitle: Text(
-              s.isRo ? 'Alerte & Coordonare' : 'Alerts & Coordination',
+              l10n.alertsCoordinationTitle,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             isTopBarLayerAlwaysVisible: true,
@@ -882,7 +847,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   ),
                                   if (a.lat != null && a.lng != null)
                                     IconButton(
-                                      tooltip: s.isRo ? 'Arată pe hartă' : 'Show on map',
+                                      tooltip: l10n.showOnMapTooltip,
                                       visualDensity: VisualDensity.compact,
                                       icon: const Icon(Icons.my_location_rounded, size: 18),
                                       onPressed: () {
@@ -933,9 +898,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     const Divider(height: 20),
                   ],
                   Text(
-                    s.isRo
-                        ? 'Trimite pin pe hartă + mesaj WhatsApp'
-                        : 'Drop map pin + WhatsApp message',
+                    l10n.dropPinAndWhatsAppHeader,
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -947,9 +910,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     icon: Icons.person_search_rounded,
                     color: AppTheme.amber,
                     title: s.alertLost,
-                    subtitle: s.isRo
-                        ? 'Alege elevul din grupă + trimite locația pe WhatsApp'
-                        : 'Pick student from group + share pin on WhatsApp',
+                    subtitle: l10n.alertLostSub,
                     onTap: () {
                       selectedType = AlertType.lostParticipant;
                       selectedParticipant = null;
@@ -964,9 +925,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     icon: Icons.emergency_rounded,
                     color: AppTheme.crimson,
                     title: s.alertEmergency,
-                    subtitle: s.isRo
-                        ? 'Alege participantul + coordonate GPS pentru ajutor rapid'
-                        : 'Pick participant + GPS coordinates for fast help',
+                    subtitle: l10n.alertEmergencySub,
                     onTap: () {
                       selectedType = AlertType.emergency;
                       selectedParticipant = null;
@@ -981,9 +940,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     icon: Icons.place_rounded,
                     color: AppTheme.sprucePrimary,
                     title: s.alertMeetup,
-                    subtitle: s.isRo
-                        ? 'Pin de întâlnire pentru colegi (ex. prânz / regrupare)'
-                        : 'Meetup pin for instructors (e.g. lunch / regroup)',
+                    subtitle: l10n.alertMeetupSub,
                     onTap: () {
                       selectedType = AlertType.meetup;
                       selectedParticipant = null;
@@ -998,9 +955,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     icon: Icons.credit_card_off_rounded,
                     color: AppTheme.sprucePrimary,
                     title: s.alertLowPoints,
-                    subtitle: s.isRo
-                        ? 'Anunță colegii din apropiere că ai nevoie de puncte'
-                        : 'Let nearby instructors know you need points',
+                    subtitle: l10n.alertLowPointsSub,
                     onTap: () {
                       selectedType = AlertType.lowPoints;
                       selectedParticipant = null;
@@ -1034,20 +989,18 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                       ),
                       title: Text(
                         tracking.isSearchBoostActive
-                            ? (s.isRo ? 'Mod Caută activ (refresh 30s)' : 'Search Boost active (30s)')
-                            : (s.isRo ? 'Activează Mod Caută (20 min · 30s)' : 'Enable Search Boost (20 min · 30s)'),
+                            ? l10n.searchBoostActiveTitle
+                            : l10n.searchBoostEnableTitle,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                       ),
                       subtitle: Text(
-                        s.isRo
-                            ? 'Actualizează pinul mai des; revine automat la 3 min.'
-                            : 'Updates pin faster; auto-reverts to 3 min.',
+                        l10n.searchBoostSubtitle,
                         style: const TextStyle(fontSize: 11.5),
                       ),
                       trailing: Text(
                         tracking.isSearchBoostActive
-                            ? (s.isRo ? 'Oprește' : 'Stop')
-                            : (s.isRo ? 'Pornește' : 'Start'),
+                            ? l10n.stopBtn
+                            : l10n.startBtn,
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: tracking.isSearchBoostActive
@@ -1120,9 +1073,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           onChanged: (v) => setModalState(() => searchQuery = v),
                           decoration: InputDecoration(
                             prefixIcon: const Icon(Icons.search, size: 20),
-                            hintText: s.isRo
-                                ? 'Caută elev (ai tăi sunt primii)...'
-                                : 'Search student (your group first)...',
+                            hintText: l10n.searchStudentGroupFirstHint,
                             isDense: true,
                           ),
                         ),
@@ -1137,9 +1088,9 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 6),
                                     child: Text(
-                                      s.isRo
-                                          ? 'Grupa mea (${myGroup?.name ?? ''})'
-                                          : 'My group (${myGroup?.name ?? ''})',
+                                      l10n.myGroupNamedHeader(
+                                        myGroup?.name ?? '',
+                                      ),
                                       style: theme.textTheme.labelMedium?.copyWith(
                                         fontWeight: FontWeight.w800,
                                         color: AppTheme.sprucePrimary,
@@ -1160,9 +1111,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 10, bottom: 6),
                                     child: Text(
-                                      s.isRo
-                                          ? 'Alți participanți din tabără'
-                                          : 'Other camp participants',
+                                      l10n.otherCampParticipantsHeader,
                                       style: theme.textTheme.labelMedium?.copyWith(
                                         fontWeight: FontWeight.w800,
                                         color: theme.colorScheme.onSurfaceVariant,
@@ -1191,7 +1140,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                         maxLines: 2,
                         onChanged: (v) => note = v,
                         decoration: InputDecoration(
-                          labelText: s.isRo ? 'Detalii scurte (opțional)' : 'Short details (optional)',
+                          labelText: l10n.shortDetailsOptionalLabel,
                           hintText: _defaultAlertMessage(
                             selectedType,
                             selectedParticipant,
@@ -1213,7 +1162,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   : null,
                               icon: const Icon(Icons.push_pin_outlined, size: 18),
                               label: Text(
-                                s.isRo ? 'Doar pin' : 'Pin only',
+                                l10n.pinOnlyBtn,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -1236,7 +1185,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   : null,
                               icon: const Icon(Icons.share_rounded, size: 18),
                               label: Text(
-                                s.isRo ? 'Pin + WhatsApp' : 'Pin + WhatsApp',
+                                l10n.pinAndWhatsAppBtn,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -1259,25 +1208,18 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     Participant? participant,
     AppStrings s,
   ) {
+    final l10n = s.l10n;
     switch (type) {
       case AlertType.lostParticipant:
-        final who = participant?.fullName ?? (s.isRo ? 'un participant' : 'a student');
-        return s.isRo
-            ? 'Caut pe $who — mă poate ajuta cineva în zona pârtiei?'
-            : 'Looking for $who — anyone nearby on the slope?';
+        final who = participant?.fullName ?? l10n.aStudentFallback;
+        return l10n.alertDefaultLost(who);
       case AlertType.emergency:
-        final who = participant?.fullName ?? (s.isRo ? 'un participant' : 'a student');
-        return s.isRo
-            ? 'Urgență / accidentare ($who) — am nevoie de ajutor la locația din pin!'
-            : 'Emergency / injury ($who) — need help at the pinned location!';
+        final who = participant?.fullName ?? l10n.aStudentFallback;
+        return l10n.alertDefaultEmergency(who);
       case AlertType.meetup:
-        return s.isRo
-            ? 'Ne vedem la locația din pin!'
-            : 'Meet at the pinned location!';
+        return l10n.alertDefaultMeetup;
       case AlertType.lowPoints:
-        return s.isRo
-            ? 'Am rămas fără puncte pe cartelă — cine e aproape de turnicheți?'
-            : 'Out of card points — anyone near the lift gates?';
+        return l10n.alertDefaultLowPoints;
     }
   }
 
@@ -1287,6 +1229,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     String contextTitle,
     AppStrings s,
   ) async {
+    final l10n = s.l10n;
     final tracks = List<GpxTrack>.from(sourceTracks)
       ..sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
 
@@ -1311,9 +1254,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                 ? Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Text(
-                      s.isRo
-                          ? 'Niciun traseu GPX salvat încă. Apasă „Rec GPX” pe hartă pentru a înregistra tura.'
-                          : 'No GPX tracks saved yet. Tap "Rec GPX" on the map to record a run.',
+                      l10n.noGpxTracksSavedYet,
                       textAlign: TextAlign.center,
                     ),
                   )
@@ -1358,7 +1299,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   ),
                                   if (t.associatedParticipantIds.isNotEmpty)
                                     Text(
-                                      '${t.associatedParticipantIds.length} ${s.isRo ? 'elevi' : 'students'}',
+                                      '${t.associatedParticipantIds.length} ${l10n.studentsCountWord}',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -1414,9 +1355,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                         }
                                       },
                                       icon: const Icon(Icons.map_outlined, size: 16),
-                                      label: Text(
-                                        s.isRo ? 'Vezi pe hartă' : 'Show on map',
-                                      ),
+                                      label: Text(l10n.showOnMapBtn),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1435,7 +1374,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   ),
                                   const SizedBox(width: 6),
                                   IconButton.outlined(
-                                    tooltip: s.isRo ? 'Descarcă .gpx' : 'Download .gpx',
+                                    tooltip: l10n.gpxDownloadBtn,
                                     onPressed: () => _exportTrackGpx(
                                       track: t,
                                       campName: contextTitle,
@@ -1669,23 +1608,20 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final borderColor =
         isDark ? const Color(0xFF283D42) : const Color(0xFFD5E0E5);
 
+    final l10n = s.l10n;
     final liveStats = tracking.liveStats;
     final String statusText;
     if (tracking.isRecordingGpx) {
       statusText =
-          'GPX · ${liveStats.distanceKm.toStringAsFixed(2)} km · ${tracking.activeTrackPoints.length} pct';
+          'GPX · ${liveStats.distanceKm.toStringAsFixed(2)} km · ${tracking.activeTrackPoints.length} ${l10n.ptsUnit}';
     } else if (!hasCamp) {
-      statusText = s.isRo
-          ? 'Mod Solo · ${savedTracks.length} trasee GPX'
-          : 'Solo Mode · ${savedTracks.length} GPX tracks';
+      statusText = l10n.mapStatusSolo(savedTracks.length);
     } else if (tracking.isSearchBoostActive) {
-      statusText = s.isRo ? 'Mod Caută · 30s' : 'Search Boost · 30s';
+      statusText = l10n.mapStatusSearchBoost;
     } else if (tracking.isSharingLocation) {
-      statusText = s.isRo ? 'Pin activ · 3 min' : 'Pin live · 3 min';
+      statusText = l10n.mapStatusPinLive;
     } else {
-      statusText = s.isRo
-          ? 'Poiana · ${otherInstructors.length} instructori'
-          : 'Poiana · ${otherInstructors.length} instructors';
+      statusText = l10n.mapStatusPoianaInstructors(otherInstructors.length);
     }
 
     return Scaffold(
@@ -1818,9 +1754,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                s.isRo
-                                    ? 'PWA: ține ecranul aprins · auto-salvare activă'
-                                    : 'PWA: keep screen awake · auto-saving locally',
+                                l10n.pwaKeepScreenAwakeBanner,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -1864,9 +1798,9 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                s.isRo
-                                    ? 'Traseu GPX recuperat (${tracking.recoveredDraft!.points.length} pct)'
-                                    : 'Recovered GPX (${tracking.recoveredDraft!.points.length} pts)',
+                                l10n.recoveredGpxBanner(
+                                  tracking.recoveredDraft!.points.length,
+                                ),
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -1883,7 +1817,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                               onPressed: () =>
                                   _openTrimForDraft(tracking.recoveredDraft!),
                               child: Text(
-                                s.isRo ? 'Trim & Salvează' : 'Trim & Save',
+                                l10n.trimAndSaveBtn,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12,
@@ -1912,7 +1846,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                   children: [
                     _MapIconFab(
                       key: const Key('toggle_pistes_btn'),
-                      tooltip: s.isRo ? 'Pârtii OpenSnowMap' : 'OpenSnowMap Pistes',
+                      tooltip: l10n.openSnowMapPistesTooltip,
                       icon: Icons.downhill_skiing_rounded,
                       active: _showPistesLayer,
                       surfaceColor: surfaceCardColor,
@@ -1923,7 +1857,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     const SizedBox(height: 8),
                     _MapIconFab(
                       key: const Key('center_map_btn'),
-                      tooltip: s.isRo ? 'Locația mea (GPS)' : 'My location (GPS)',
+                      tooltip: l10n.myLocationGpsTooltip,
                       icon: Icons.my_location_rounded,
                       active: tracking.currentPosition != null,
                       surfaceColor: surfaceCardColor,
@@ -2028,8 +1962,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           ),
                           label: Text(
                             tracking.isRecordingGpx
-                                ? (s.isRo ? 'Stop GPX' : 'Stop GPX')
-                                : (s.isRo ? 'Rec GPX' : 'Rec GPX'),
+                                ? l10n.stopGpxBtn
+                                : l10n.recGpxBtn,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 13.5),
@@ -2091,8 +2025,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                               tracking.isSearchBoostActive
                                   ? '30s'
                                   : (tracking.isSharingLocation
-                                      ? (s.isRo ? 'Pin 3m' : 'Pin 3m')
-                                      : (s.isRo ? 'Locație' : 'Pin')),
+                                      ? l10n.pin3mBtn
+                                      : l10n.pinLocationBtn),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

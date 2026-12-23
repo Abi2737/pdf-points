@@ -61,11 +61,9 @@ class _TrimTopTitle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(stringsProvider);
+    final l10n = ref.watch(l10nProvider);
     return Text(
-      isRecovered
-          ? (s.isRo ? 'Traseu GPX recuperat' : 'Recovered GPX Track')
-          : (s.isRo ? 'Trim & Salvare GPX (Strava)' : 'Trim & Save GPX (Strava)'),
+      isRecovered ? l10n.gpxRecoveredTrackTitle : l10n.gpxTrimSaveTitle,
       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
     );
   }
@@ -234,17 +232,12 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
   }
 
   Future<void> _confirmDiscard(AppStrings s) async {
+    final l10n = s.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-          s.isRo ? 'Renunți la traseul GPX?' : 'Discard GPX track?',
-        ),
-        content: Text(
-          s.isRo
-              ? 'Punctele GPS înregistrate în această sesiune vor fi șterse definitiv.'
-              : 'The GPS points recorded in this session will be permanently deleted.',
-        ),
+        title: Text(l10n.discardGpxDialogTitle),
+        content: Text(l10n.discardGpxDialogBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -254,7 +247,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             key: const Key('confirm_discard_gpx_btn'),
             style: FilledButton.styleFrom(backgroundColor: AppTheme.crimson),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(s.isRo ? 'Șterge traseul' : 'Discard'),
+            child: Text(l10n.discardGpxConfirmBtn),
           ),
         ],
       ),
@@ -267,6 +260,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
+    final l10n = s.l10n;
     final tileProvider = ref.watch(mapTileProviderProvider);
     final theme = Theme.of(context);
     final pts = widget.draft.points;
@@ -413,7 +407,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            s.isRo ? 'Păstrat' : 'Kept',
+                            l10n.gpxLegendKept,
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
@@ -428,7 +422,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            s.isRo ? 'Tăiat' : 'Trimmed',
+                            l10n.gpxLegendTrimmed,
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
@@ -493,8 +487,8 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                     },
                     child: Text(
                       _isAtFullTrack
-                          ? (s.isRo ? 'Aplică sugestia' : 'Apply suggestion')
-                          : (s.isRo ? 'Traseul complet' : 'Full track'),
+                          ? l10n.gpxApplySuggestionBtn
+                          : l10n.gpxFullTrackBtn,
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -523,7 +517,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
               ),
               const SizedBox(width: 6),
               Text(
-                '${kept.length}/${pts.length} ${s.isRo ? 'pct' : 'pts'}',
+                '${kept.length}/${pts.length} ${l10n.ptsUnit}',
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -558,7 +552,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
               points: pts,
               startIndex: _startIdx,
               endIndex: _endIdx,
-              isRo: s.isRo,
+              speedLabel: l10n.gpxSpeedLabel,
               onChanged: (ns, ne) {
                 setState(() {
                   _startIdx = ns;
@@ -599,7 +593,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             initialValue: _trackName,
             onChanged: (v) => _trackName = v,
             decoration: InputDecoration(
-              labelText: s.isRo ? 'Titlu traseu (Strava)' : 'Track title (Strava)',
+              labelText: l10n.gpxTrackTitleLabel,
               isDense: true,
             ),
           ),
@@ -608,7 +602,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             key: const Key('gpx_activity_type_dropdown'),
             value: _activityType,
             isDense: true,
-            labelText: s.isRo ? 'Tip activitate Strava' : 'Strava activity type',
+            labelText: l10n.gpxActivityTypeLabel,
             items: GpxActivityType.values
                 .map(
                   (t) => AlpineDropdownItem<GpxActivityType>(
@@ -635,9 +629,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                     ),
                   )
                 : const Icon(Icons.ios_share_rounded, size: 19),
-            label: Text(
-              s.isRo ? 'Salvează & Share .gpx (Strava)' : 'Save & Share .gpx (Strava)',
-            ),
+            label: Text(l10n.gpxSaveAndShareBtn),
           ),
           const SizedBox(height: 8),
           Row(
@@ -648,7 +640,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                   onPressed: _busy ? null : _handleSaveAndDownload,
                   icon: const Icon(Icons.download_rounded, size: 18),
                   label: Text(
-                    s.isRo ? 'Descarcă .gpx' : 'Download .gpx',
+                    l10n.gpxDownloadBtn,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -659,7 +651,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                   key: const Key('trim_save_only_btn'),
                   onPressed: _busy ? null : _handleSaveOnly,
                   child: Text(
-                    s.isRo ? 'Doar salvează' : 'Save only',
+                    l10n.gpxSaveOnlyBtn,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -673,9 +665,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
               style: TextButton.styleFrom(foregroundColor: AppTheme.crimson),
               onPressed: _busy ? null : () => _confirmDiscard(s),
               icon: const Icon(Icons.delete_outline, size: 18),
-              label: Text(
-                s.isRo ? 'Renunță și șterge traseul' : 'Discard track',
-              ),
+              label: Text(l10n.gpxDiscardBtn),
             ),
           ),
         ],
@@ -754,7 +744,7 @@ class ElevationTrimScrubber extends StatefulWidget {
   final List<GpxPoint> points;
   final int startIndex;
   final int endIndex;
-  final bool isRo;
+  final String speedLabel;
   final void Function(int startIndex, int endIndex) onChanged;
 
   const ElevationTrimScrubber({
@@ -762,7 +752,7 @@ class ElevationTrimScrubber extends StatefulWidget {
     required this.points,
     required this.startIndex,
     required this.endIndex,
-    required this.isRo,
+    required this.speedLabel,
     required this.onChanged,
   });
 
@@ -875,7 +865,7 @@ class _ElevationTrimScrubberState extends State<ElevationTrimScrubber> {
                     child: Text(
                       series.isElevation
                           ? '${series.maxVal.round()} m'
-                          : '${widget.isRo ? 'Viteză' : 'Speed'} · ${series.maxVal.round()} km/h',
+                          : '${widget.speedLabel} · ${series.maxVal.round()} km/h',
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,

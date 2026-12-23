@@ -14,6 +14,7 @@ import '../../core/ui/app_modal.dart';
 import '../../core/validation/form_validators.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'camp_date_range_section.dart';
 import 'pending_requests_widgets.dart';
 
@@ -36,33 +37,37 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     }
   }
 
-  String _campTypeLabel(CampType type, bool isRo) {
+  String _campTypeLabel(CampType type, AppLocalizations l10n) {
     switch (type) {
       case CampType.adultSki:
-        return isRo ? 'Schi Adulți' : 'Adult Ski';
+        return l10n.campTypeAdultSki;
       case CampType.adultSnowboard:
-        return 'Snowboard';
+        return l10n.campTypeSnowboard;
       case CampType.adultMixed:
-        return isRo ? 'Schi & Snowboard' : 'Ski & Snowboard';
+        return l10n.campTypeAdultMixed;
       case CampType.adolescents:
-        return isRo ? 'Adolescenți' : 'Adolescents';
+        return l10n.campTypeAdolescents;
       case CampType.kids:
-        return isRo ? 'Tabără Copii (A + C)' : 'Kids Camp (A + C)';
+        return l10n.campTypeKids;
       case CampType.skiTouring:
-        return isRo ? 'Ski de Tură' : 'Ski Touring';
+        return l10n.campTypeSkiTouringShort;
     }
   }
 
-  String _statusLabel(Camp camp, CampTimeState timeState, bool isRo) {
-    if (camp.status == CampStatus.archived) return isRo ? 'ARHIVATĂ' : 'ARCHIVED';
-    if (camp.status == CampStatus.locked) return isRo ? 'BLOCATĂ' : 'LOCKED';
+  String _statusLabel(
+    Camp camp,
+    CampTimeState timeState,
+    AppLocalizations l10n,
+  ) {
+    if (camp.status == CampStatus.archived) return l10n.campStatusBadgeArchived;
+    if (camp.status == CampStatus.locked) return l10n.campStatusBadgeLocked;
     switch (timeState) {
       case CampTimeState.live:
-        return 'LIVE';
+        return l10n.campStatusBadgeLive;
       case CampTimeState.upcoming:
-        return isRo ? 'VIITOARE' : 'UPCOMING';
+        return l10n.campStatusBadgeUpcoming;
       case CampTimeState.past:
-        return isRo ? 'TRECUTĂ' : 'PAST';
+        return l10n.campStatusBadgePast;
     }
   }
 
@@ -77,6 +82,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
   Future<void> _openManageManagersSheet(Camp camp, AppUser actor) async {
     final s = ref.read(stringsProvider);
+    final l10n = s.l10n;
     List<AppUser> users;
     try {
       users = (await ref.read(campRepositoryProvider).listAllUsers())
@@ -118,18 +124,14 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            s.isRo
-                                ? 'Responsabili de tabără'
-                                : 'Camp Managers (Co-leads)',
+                            l10n.campManagersSheetTitle,
                             style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w800,
                                 ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            s.isRo
-                                ? 'Orice coleg activ selectat aici primește drepturi de administrare strict pe această tabără.'
-                                : 'Any active colleague selected here gets camp-level management rights strictly for this camp.',
+                            l10n.campManagersSheetSubtitle,
                             style: Theme.of(sheetCtx).textTheme.bodySmall,
                           ),
                         ],
@@ -165,7 +167,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(
-                              '${u.email} · ${u.isAdmin ? 'ADMIN' : (u.isCampManager ? (s.isRo ? 'RESPONSABIL' : 'MANAGER') : 'INSTRUCTOR')}',
+                              '${u.email} · ${u.isAdmin ? l10n.roleAdminBadge : (u.isCampManager ? l10n.roleManagerBadge : l10n.roleInstructorBadge)}',
                             ),
                           );
                         },
@@ -225,6 +227,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
   Future<void> _openManageInstructorsSheet(Camp camp, AppUser adminUser) async {
     final s = ref.read(stringsProvider);
+    final l10n = s.l10n;
     List<AppUser> users;
     try {
       users = (await ref.read(campRepositoryProvider).listAllUsers())
@@ -263,9 +266,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                       child: Text(
-                        s.isRo
-                            ? 'Instructori înrolați în tabără'
-                            : 'Enrolled Camp Instructors',
+                        l10n.enrolledInstructorsSheetTitle,
                         style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
@@ -298,7 +299,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(
-                              '${u.email}${u.role == UserRole.admin ? ' · ADMIN' : ''}',
+                              '${u.email}${u.role == UserRole.admin ? ' · ${l10n.roleAdminBadge}' : ''}',
                             ),
                           );
                         },
@@ -352,6 +353,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
   Future<void> _openEditCampSheet(Camp camp, AppUser adminUser) async {
     final s = ref.read(stringsProvider);
+    final l10n = s.l10n;
     final nameCtrl = TextEditingController(text: camp.name);
     final codeCtrl = TextEditingController(text: camp.joinCode);
 
@@ -360,6 +362,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final initialRange = CampLogic.extractCampDateRange(camp.skiDays);
     DateTime startDate = initialRange.startDate;
     DateTime endDate = initialRange.endDate;
+    bool allowDirectInstructorJoin = camp.allowDirectInstructorJoin;
 
     final savingNotifier = ValueNotifier<bool>(false);
     final formTickNotifier = ValueNotifier<int>(0);
@@ -375,7 +378,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
         WoltModalSheetPage(
           isTopBarLayerAlwaysVisible: true,
           topBarTitle: Text(
-            s.isRo ? 'Editează tabăra' : 'Edit Camp',
+            l10n.editCampTitle,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -422,6 +425,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               status: status,
                               skiDays: skiDays,
                               joinCode: codeCtrl.text.trim().toLowerCase(),
+                              allowDirectInstructorJoin:
+                                  allowDirectInstructorJoin,
                             );
                             await ref.read(campRepositoryProvider).updateCamp(
                                   updatedCamp: updated,
@@ -436,11 +441,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   behavior: SnackBarBehavior.floating,
-                                  content: Text(
-                                    s.isRo
-                                        ? 'Tabăra a fost actualizată ✓'
-                                        : 'Camp updated ✓',
-                                  ),
+                                  content: Text(l10n.campUpdatedSnack),
                                 ),
                               );
                             }
@@ -497,16 +498,16 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         ],
                         onChanged: (_) => formTickNotifier.value++,
                         decoration: InputDecoration(
-                          labelText: s.isRo ? 'Nume tabără' : 'Camp name',
+                          labelText: l10n.campNameLabel,
                         ),
                       ),
                       const SizedBox(height: 12),
                       AlpineDropdownField<CampType>(
                         key: const Key('edit_camp_type_dropdown'),
                         value: campType,
-                        labelText: s.isRo ? 'Tip tabără' : 'Camp type',
+                        labelText: l10n.campTypeLabel,
                         items: buildCampTypeDropdownItems(
-                          isRo: s.isRo,
+                          l10n: l10n,
                           labelBuilder: _campTypeLabel,
                         ),
                         onChanged: (v) {
@@ -520,25 +521,21 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         value: status == CampStatus.draft
                             ? CampStatus.active
                             : status,
-                        labelText: s.isRo ? 'Status tabără' : 'Camp status',
+                        labelText: l10n.campStatusLabel,
                         items: [
                           AlpineDropdownItem(
                             value: CampStatus.active,
-                            label: s.isRo ? 'Activă' : 'Active',
+                            label: l10n.campStatusOptionActive,
                             icon: Icons.play_circle_outline_rounded,
                           ),
                           AlpineDropdownItem(
                             value: CampStatus.locked,
-                            label: s.isRo
-                                ? 'Blocată (doar citire)'
-                                : 'Locked (read-only)',
+                            label: l10n.campStatusOptionLocked,
                             icon: Icons.lock_outline_rounded,
                           ),
                           AlpineDropdownItem(
                             value: CampStatus.archived,
-                            label: s.isRo
-                                ? 'Arhivată (trecută)'
-                                : 'Archived (past)',
+                            label: l10n.campStatusOptionArchived,
                             icon: Icons.inventory_2_outlined,
                           ),
                         ],
@@ -564,14 +561,12 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         controller: codeCtrl,
                         onChanged: (_) => formTickNotifier.value++,
                         decoration: InputDecoration(
-                          labelText: s.isRo
-                              ? 'Cod invitație instructori'
-                              : 'Instructor invite code',
+                          labelText: l10n.instructorInviteCodeLabel,
                           prefixIcon: const Icon(Icons.key_rounded),
                           suffixIcon: codeCtrl.text.isNotEmpty
                               ? IconButton(
                                   key: const Key('clear_edit_camp_code_btn'),
-                                  tooltip: s.isRo ? 'Șterge' : 'Clear',
+                                  tooltip: l10n.clear,
                                   icon: Icon(
                                     Icons.cancel_rounded,
                                     size: 19,
@@ -583,6 +578,49 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   },
                                 )
                               : null,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: Theme.of(ctx).brightness == Brightness.dark
+                              ? AppTheme.darkSurfaceAlt
+                              : AppTheme.snowCanvas,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSmall),
+                          border: Border.all(
+                            color: AppTheme.subtleBorder(ctx),
+                          ),
+                        ),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: SwitchListTile(
+                            key: const Key('edit_camp_direct_join_switch'),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 2,
+                            ),
+                            value: allowDirectInstructorJoin,
+                            onChanged: (v) {
+                              allowDirectInstructorJoin = v;
+                              formTickNotifier.value++;
+                            },
+                            title: Text(
+                              l10n.directJoinToggleTitle,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              l10n.directJoinToggleSubtitle,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppTheme.mutedText(ctx),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       if (adminUser.isAdmin) ...[
@@ -599,13 +637,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                             final ok = await showDialog<bool>(
                               context: ctx,
                               builder: (cCtx) => AlertDialog(
-                                title: Text(
-                                  s.isRo ? 'Ștergi definitiv tabăra?' : 'Delete camp permanently?',
-                                ),
+                                title: Text(l10n.deleteCampDialogTitle),
                                 content: Text(
-                                  s.isRo
-                                      ? 'Sigur vrei să ștergi „${camp.name}” cu toți participanții, grupele și urcările ei? Acțiunea nu poate fi anulată.'
-                                      : 'Are you sure you want to permanently delete "${camp.name}" and all its students, groups, and lift events?',
+                                  l10n.deleteCampDialogBody(camp.name),
                                 ),
                                 actions: [
                                   TextButton(
@@ -618,7 +652,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                       backgroundColor: AppTheme.crimson,
                                     ),
                                     onPressed: () => Navigator.of(cCtx).pop(true),
-                                    child: Text(s.isRo ? 'Șterge' : 'Delete'),
+                                    child: Text(l10n.delete),
                                   ),
                                 ],
                               ),
@@ -646,7 +680,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                             }
                           },
                           icon: const Icon(Icons.delete_forever_rounded),
-                          label: Text(s.isRo ? 'Șterge tabăra' : 'Delete camp'),
+                          label: Text(l10n.deleteCampBtn),
                         ),
                       ],
                     ],
@@ -663,6 +697,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
+    final l10n = s.l10n;
     final user = ref.watch(currentUserProvider).valueOrNull;
     final activeCampId = ref.watch(activeCampIdProvider);
     final bundleAsync = ref.watch(campBundleByIdProvider(widget.campId));
@@ -688,9 +723,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
           return Scaffold(
             body: SafeArea(
               child: Center(
-                child: Text(
-                  s.isRo ? 'Tabăra nu a fost găsită.' : 'Camp not found.',
-                ),
+                child: Text(l10n.campNotFound),
               ),
             ),
           );
@@ -787,7 +820,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              _statusLabel(camp, timeState, s.isRo),
+                              _statusLabel(camp, timeState, l10n),
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
@@ -805,8 +838,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: () => _openEditCampSheet(camp, user),
                                 child: Tooltip(
-                                  message:
-                                      s.isRo ? 'Editează tabăra' : 'Edit camp',
+                                  message: l10n.editCampTooltip,
                                   child: const SizedBox(
                                     width: 38,
                                     height: 38,
@@ -841,7 +873,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               borderRadius: BorderRadius.circular(7),
                             ),
                             child: Text(
-                              _campTypeLabel(camp.campType, s.isRo),
+                              _campTypeLabel(camp.campType, l10n),
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
@@ -891,21 +923,21 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         Expanded(
                           child: _BentoCountTile(
                             value: '${students.length}',
-                            label: s.isRo ? 'Elevi' : 'Students',
+                            label: l10n.bentoStudentsLabel,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: _BentoCountTile(
                             value: '${bundle.groups.length}',
-                            label: s.isRo ? 'Grupe' : 'Groups',
+                            label: l10n.bentoGroupsLabel,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: _BentoCountTile(
                             value: '${bundle.cards.length}',
-                            label: s.isRo ? 'Cartele' : 'Cards',
+                            label: l10n.bentoCardsLabel,
                           ),
                         ),
                       ],
@@ -928,12 +960,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       ),
                       label: Text(
                         isCurrentActive
-                            ? (s.isRo
-                                ? 'Tabără activă ✓ · Mergi la Grupa Mea'
-                                : 'Active camp ✓ · Go to My Group')
-                            : (s.isRo
-                                ? 'Deschide în Grupa Mea'
-                                : 'Open in My Group'),
+                            ? l10n.activeCampGoToGroupBtn
+                            : l10n.openInMyGroupBtn,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -954,12 +982,11 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               requests: campPending,
                               actor: user,
                               showCampChip: false,
-                              titleOverride: s.isRo
-                                  ? 'Instructori în așteptare (${campPending.length})'
-                                  : 'Pending Instructors (${campPending.length})',
-                              subtitleOverride: s.isRo
-                                  ? 'Au introdus codul acestei tabere și așteaptă aprobarea ta.'
-                                  : 'Entered this camp code and are waiting for your approval.',
+                              titleOverride: l10n.campPendingInstructorsTitle(
+                                campPending.length,
+                              ),
+                              subtitleOverride:
+                                  l10n.campPendingInstructorsSubtitle,
                             ),
                           );
                         },
@@ -974,7 +1001,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            s.isRo ? 'Informații & Program' : 'Info & Schedule',
+                            l10n.infoAndScheduleTitle,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
@@ -988,66 +1015,70 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 final range = CampLogic.extractCampDateRange(
                                   camp.skiDays,
                                 );
-                                return Row(
+                                String shortDayMonth(String iso) {
+                                  final parts = iso.split('-');
+                                  return parts.length == 3
+                                      ? '${parts[2]}.${parts[1]}'
+                                      : iso;
+                                }
+
+                                final skiSummary = l10n.campSkiDaysSummary(
+                                  camp.skiDays.length,
+                                  shortDayMonth(camp.skiDays.first),
+                                  shortDayMonth(camp.skiDays.last),
+                                );
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Icon(
-                                      Icons.date_range_rounded,
-                                      size: 15,
-                                      color: primary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        '${CampLogic.formatCampDate(range.startDate, s.lang)}  →  ${CampLogic.formatCampDate(range.endDate, s.lang)}',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.date_range_rounded,
+                                          size: 15,
+                                          color: primary,
                                         ),
-                                      ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            '${CampLogic.formatCampDate(range.startDate, s.lang)}  →  ${CampLogic.formatCampDate(range.endDate, s.lang)}',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                              fontFeatures: [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.downhill_skiing_rounded,
+                                          size: 14,
+                                          color: muted,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            skiSummary,
+                                            key: const Key(
+                                              'camp_detail_ski_days_summary',
+                                            ),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: muted,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 );
                               },
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: camp.skiDays
-                                  .map(
-                                    (d) => Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.surfaceAltColor(context),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.calendar_today_outlined,
-                                            size: 12,
-                                            color: muted,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            d,
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
                             ),
                           ],
                           if (canManage && camp.joinCode.isNotEmpty) ...[
@@ -1065,13 +1096,14 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    '${s.isRo ? 'Cod invitație' : 'Invite code'}: ${camp.joinCode}',
+                                    '${l10n.inviteCodeLabel}: ${camp.joinCode}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13.5,
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     minimumSize: const Size(0, 38),
@@ -1093,18 +1125,56 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                           AppTheme.floatingDockClearance + 12,
                                         ),
                                         content: Text(
-                                          s.isRo
-                                              ? 'Cod copiat: ${camp.joinCode}'
-                                              : 'Code copied: ${camp.joinCode}',
+                                          l10n.codeCopiedSnack(camp.joinCode),
                                         ),
                                       ),
                                     );
                                   },
                                   icon: const Icon(Icons.copy_rounded, size: 15),
-                                  label: Text(s.isRo ? 'Copiază' : 'Copy'),
+                                  label: Text(l10n.copy),
                                 ),
                               ],
                             ),
+                            if (camp.allowDirectInstructorJoin) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                key: const Key(
+                                  'camp_detail_direct_join_badge',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.emerald
+                                      .withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.bolt_rounded,
+                                      size: 13,
+                                      color: AppTheme.emerald,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        l10n.directJoinActiveBadge,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.emerald,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ],
                       ),
@@ -1113,7 +1183,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
                     // 4. Groups & Students
                     Text(
-                      '${s.isRo ? 'Grupe' : 'Groups'} (${bundle.groups.length})',
+                      l10n.groupsSectionHeader(bundle.groups.length),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: primary,
@@ -1125,9 +1195,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         padding: const EdgeInsets.all(14),
                         decoration: AppTheme.cardDecoration(context),
                         child: Text(
-                          s.isRo
-                              ? 'Nu există grupe create încă în această tabără.'
-                              : 'No ski groups created in this camp yet.',
+                          l10n.noGroupsCreatedYet,
                           style: TextStyle(fontSize: 13, color: muted),
                         ),
                       )
@@ -1176,7 +1244,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${grp.instructorName} · ${members.length} ${s.isRo ? 'elevi' : 'students'}',
+                                  '${grp.instructorName} · ${members.length} ${l10n.studentsCountWord}',
                                   style: TextStyle(fontSize: 12, color: muted),
                                 ),
                                 children: members.isEmpty
@@ -1185,9 +1253,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                           padding: const EdgeInsets.fromLTRB(
                                               16, 0, 16, 14),
                                           child: Text(
-                                            s.isRo
-                                                ? 'Niciun elev alocat încă.'
-                                                : 'No students assigned yet.',
+                                            l10n.noStudentsAssignedYet,
                                             style: theme.textTheme.bodySmall,
                                           ),
                                         ),
@@ -1210,9 +1276,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                           subtitle: hasPhone
                                               ? Text(st.phone!)
                                               : Text(
-                                                  s.isRo
-                                                      ? 'Fără telefon'
-                                                      : 'No phone',
+                                                  l10n.noPhone,
                                                   style:
                                                       TextStyle(color: muted),
                                                 ),
@@ -1258,7 +1322,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 ),
                               ),
                               title: Text(
-                                '${s.isRo ? 'Participanți nealocați' : 'Unassigned participants'} (${unassigned.length})',
+                                l10n.unassignedParticipantsHeader(
+                                  unassigned.length,
+                                ),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 14,
@@ -1295,7 +1361,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       runSpacing: 4,
                       children: [
                         Text(
-                          '${s.isRo ? 'Instructori' : 'Instructors'} (${campInstructors.length})',
+                          l10n.instructorsSectionHeader(campInstructors.length),
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: primary,
@@ -1322,9 +1388,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   size: 16,
                                 ),
                                 label: Text(
-                                  s.isRo
-                                      ? 'Responsabili (${camp.managerIds.length})'
-                                      : 'Managers (${camp.managerIds.length})',
+                                  l10n.managersCountBtn(camp.managerIds.length),
                                   style: const TextStyle(fontSize: 12),
                                 ),
                               ),
@@ -1344,9 +1408,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   size: 16,
                                 ),
                                 label: Text(
-                                  s.isRo
-                                      ? 'Înrolați (${camp.instructorIds.length})'
-                                      : 'Enrolled (${camp.instructorIds.length})',
+                                  l10n.enrolledCountBtn(
+                                    camp.instructorIds.length,
+                                  ),
                                   style: const TextStyle(fontSize: 12),
                                 ),
                               ),
@@ -1364,9 +1428,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                             ? Padding(
                                 padding: const EdgeInsets.all(14),
                                 child: Text(
-                                  s.isRo
-                                      ? '${camp.instructorIds.length} instructori înrolați în aplicație.'
-                                      : '${camp.instructorIds.length} instructors enrolled in app.',
+                                  l10n.instructorsEnrolledSummary(
+                                    camp.instructorIds.length,
+                                  ),
                                   style: TextStyle(fontSize: 13, color: muted),
                                 ),
                               )
@@ -1419,11 +1483,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                                     null &&
                                                 instr.currentGroupName!
                                                     .isNotEmpty)
-                                              '${s.isRo ? 'Grupa' : 'Group'}: ${instr.currentGroupName}',
+                                              '${l10n.groupLabel}: ${instr.currentGroupName}',
                                             if (enrolled)
-                                              (s.isRo
-                                                  ? 'Înrolat în app'
-                                                  : 'App enrolled'),
+                                              l10n.appEnrolledLabel,
                                             if (hasPhone) instr.phone!,
                                           ].join(' · '),
                                           style: TextStyle(

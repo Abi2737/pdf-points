@@ -1,27 +1,46 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import '../models/camp_models.dart';
 import '../models/tracking_models.dart';
 import '../../core/constants/poiana_constants.dart';
 import '../../core/l10n/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
+
+AppLocalizations _gpxL10n(AppLang lang) =>
+    lookupAppLocalizations(Locale(lang == AppLang.en ? 'en' : 'ro'));
 
 /// Strava-compatible GPX `<type>` activity options (including Walk/Run/Ride for off-snow testing).
 enum GpxActivityType {
-  alpineSki('AlpineSki', 'Schi alpin (Strava)', 'Alpine Ski (Strava)'),
-  snowboard('Snowboard', 'Snowboard (Strava)', 'Snowboard (Strava)'),
-  backcountrySki('BackcountrySki', 'Schi de tură (Strava)', 'Backcountry Ski (Strava)'),
-  walk('Walk', 'Plimbare / Test', 'Walk / Test'),
-  run('Run', 'Alergare / Test', 'Run / Test'),
-  ride('Ride', 'Bicicletă / Test', 'Ride / Test');
+  alpineSki('AlpineSki'),
+  snowboard('Snowboard'),
+  backcountrySki('BackcountrySki'),
+  walk('Walk'),
+  run('Run'),
+  ride('Ride');
 
   final String gpxTypeValue;
-  final String labelRo;
-  final String labelEn;
 
-  const GpxActivityType(this.gpxTypeValue, this.labelRo, this.labelEn);
+  const GpxActivityType(this.gpxTypeValue);
 
-  String label(AppLang lang) => lang == AppLang.ro ? labelRo : labelEn;
+  String label(AppLang lang) {
+    final l10n = _gpxL10n(lang);
+    switch (this) {
+      case GpxActivityType.alpineSki:
+        return l10n.gpxActivityAlpineSki;
+      case GpxActivityType.snowboard:
+        return l10n.gpxActivitySnowboard;
+      case GpxActivityType.backcountrySki:
+        return l10n.gpxActivityBackcountrySki;
+      case GpxActivityType.walk:
+        return l10n.gpxActivityWalk;
+      case GpxActivityType.run:
+        return l10n.gpxActivityRun;
+      case GpxActivityType.ride:
+        return l10n.gpxActivityRide;
+    }
+  }
 
   static GpxActivityType defaultForCamp(CampType campType) {
     switch (campType) {
@@ -102,30 +121,23 @@ class GpxTrimSuggestion {
   bool get hasSuggestion => reason != GpxTrimReason.none;
 
   String explanation(AppLang lang) {
-    final isRo = lang == AppLang.ro;
+    final l10n = _gpxL10n(lang);
     switch (reason) {
       case GpxTrimReason.none:
         return '';
       case GpxTrimReason.stationaryEnd:
-        return isRo
-            ? 'Am sugerat tăierea a ~$trimmedEndMinutes min de staționare la final.'
-            : 'Suggested trimming ~$trimmedEndMinutes min of stationary time at the end.';
+        return l10n.gpxTrimReasonStationaryEnd(trimmedEndMinutes);
       case GpxTrimReason.stationaryStart:
-        return isRo
-            ? 'Am sugerat tăierea a ~$trimmedStartMinutes min de staționare la început.'
-            : 'Suggested trimming ~$trimmedStartMinutes min of stationary time at the start.';
+        return l10n.gpxTrimReasonStationaryStart(trimmedStartMinutes);
       case GpxTrimReason.stationaryBoth:
-        return isRo
-            ? 'Am sugerat tăierea staționării (~$trimmedStartMinutes min la start, ~$trimmedEndMinutes min la final).'
-            : 'Suggested trimming stationary time (~$trimmedStartMinutes min start, ~$trimmedEndMinutes min end).';
+        return l10n.gpxTrimReasonStationaryBoth(
+          trimmedStartMinutes,
+          trimmedEndMinutes,
+        );
       case GpxTrimReason.leftPoianaResort:
-        return isRo
-            ? 'Traseul a ieșit din Poiana Brașov — am sugerat tăierea drumului după stațiune (~$trimmedEndMinutes min).'
-            : 'Track left Poiana Brașov — suggested trimming the segment after leaving the resort (~$trimmedEndMinutes min).';
+        return l10n.gpxTrimReasonLeftPoiana(trimmedEndMinutes);
       case GpxTrimReason.stationaryStartAndLeftResort:
-        return isRo
-            ? 'Am sugerat tăierea staționării de la start (~$trimmedStartMinutes min) și segmentul după ieșirea din Poiana Brașov.'
-            : 'Suggested trimming start idle time (~$trimmedStartMinutes min) and segment after leaving Poiana Brașov.';
+        return l10n.gpxTrimReasonStartAndLeftPoiana(trimmedStartMinutes);
     }
   }
 }
@@ -449,41 +461,41 @@ class GpxLogic {
     required String campName,
     required AppLang lang,
   }) {
-    final isRo = lang == AppLang.ro;
+    final l10n = _gpxL10n(lang);
     String title;
     switch (alert.type) {
       case AlertType.lostParticipant:
-        title = isRo ? '⚠️ PARTICIPANT RĂTĂCIT' : '⚠️ LOST PARTICIPANT';
+        title = l10n.alertWaTitleLost;
       case AlertType.emergency:
-        title = isRo ? '🚨 URGENȚĂ / ACCIDENTARE' : '🚨 EMERGENCY / INJURY';
+        title = l10n.alertWaTitleEmergency;
       case AlertType.lowPoints:
-        title = isRo ? '💳 FĂRĂ PUNCTE PE CARTELĂ' : '💳 OUT OF CARD POINTS';
+        title = l10n.alertWaTitleLowPoints;
       case AlertType.meetup:
-        title = isRo ? '📍 ÎNTÂLNIRE PE PÂRTIE' : '📍 ON-SLOPE MEETUP';
+        title = l10n.alertWaTitleMeetup;
     }
 
     final buf = StringBuffer();
     buf.writeln('$title — $campName');
-    buf.writeln('${isRo ? 'Instructor' : 'Instructor'}: ${alert.createdByName}');
+    buf.writeln('${l10n.alertWaInstructorLabel}: ${alert.createdByName}');
     if (alert.participantName != null &&
         alert.participantName!.trim().isNotEmpty) {
       final grp = participant?.currentGroupName != null
-          ? ' (${isRo ? 'Grupa' : 'Group'} ${participant!.currentGroupName})'
+          ? ' (${l10n.alertWaGroupWord} ${participant!.currentGroupName})'
           : '';
       final phone = participant?.phone != null &&
               participant!.phone!.trim().isNotEmpty
           ? ' · Tel: ${participant.phone!.trim()}'
           : '';
       buf.writeln(
-        '${isRo ? 'Participant' : 'Participant'}: ${alert.participantName}$grp$phone',
+        '${l10n.alertWaParticipantLabel}: ${alert.participantName}$grp$phone',
       );
     }
     if (alert.message.trim().isNotEmpty) {
-      buf.writeln('${isRo ? 'Detalii' : 'Details'}: ${alert.message.trim()}');
+      buf.writeln('${l10n.alertWaDetailsLabel}: ${alert.message.trim()}');
     }
     if (alert.lat != null && alert.lng != null) {
       buf.writeln(
-        '${isRo ? 'Locație' : 'Location'}: https://maps.google.com/?q=${alert.lat!.toStringAsFixed(5)},${alert.lng!.toStringAsFixed(5)}',
+        '${l10n.alertWaLocationLabel}: https://maps.google.com/?q=${alert.lat!.toStringAsFixed(5)},${alert.lng!.toStringAsFixed(5)}',
       );
     }
     return buf.toString().trimRight();

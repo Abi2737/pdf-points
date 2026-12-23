@@ -69,7 +69,8 @@ service cloud.firestore {
     // Users collection:
     // - Self-registered accounts start with role='instructor', active=false, blocked=false (pending)
     // - Non-blocked pending users can update their profile (name/phone) and submit a valid non-expired camp invite code
-    //   (`requestedCampId` / `requestedJoinCode`), but CANNOT self-activate (`active` stays false) or unblock themselves
+    //   (`requestedCampId` / `requestedJoinCode`). They CANNOT self-activate EXCEPT when the camp invite explicitly has
+    //   `autoApprove == true` (per-camp Direct Instructor Enrollment setting). Blocked users can NEVER self-activate or unblock.
     // - Admin OR any manager of `requestedCampId` (`canManageCamp`) can:
     //     1. Approve (`active: false -> true`, clearing requested/rejected fields), OR
     //     2. Reject (`active` stays false, preserving user's name/phone, clearing requestedCamp* and recording rejectedCampName/At)
@@ -100,26 +101,38 @@ service cloud.firestore {
           'rejectedAt',
         ])
       ) || (
-        // Self-update: blocked users cannot modify anything; role, active, and blocked must NEVER change
+        // Self-update: blocked users cannot modify anything; role and blocked must NEVER change.
+        // `active` must stay unchanged unless self-activating via a valid invite with `autoApprove == true`.
         isSignedIn() &&
         request.auth.uid == uid &&
         resource.data.get('blocked', false) != true &&
         request.resource.data.get('blocked', false) != true &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
-        request.resource.data.get('active', false) == resource.data.get('active', false) &&
         (
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-            'requestedCampId',
-            'requestedCampName',
-            'requestedJoinCode',
-            'requestedAt',
-            'rejectedCampName',
-            'rejectedAt',
-          ]) ||
           (
-            validInvite(request.resource.data.get('requestedJoinCode', '')) &&
-            get(/databases/$(database)/documents/campInvites/$(request.resource.data.requestedJoinCode)).data.campId ==
-              request.resource.data.get('requestedCampId', '')
+            request.resource.data.get('active', false) == resource.data.get('active', false) &&
+            (
+              !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+                'requestedCampId',
+                'requestedCampName',
+                'requestedJoinCode',
+                'requestedAt',
+                'rejectedCampName',
+                'rejectedAt',
+              ]) ||
+              (
+                validInvite(request.resource.data.get('requestedJoinCode', '')) &&
+                get(/databases/$(database)/documents/campInvites/$(request.resource.data.requestedJoinCode)).data.campId ==
+                  request.resource.data.get('requestedCampId', '')
+              )
+            )
+          ) ||
+          (
+            // Direct Instructor Enrollment (`allowDirectInstructorJoin` -> `campInvites/{code}.autoApprove == true`)
+            resource.data.get('active', false) == false &&
+            request.resource.data.get('active', false) == true &&
+            validInvite(request.resource.data.get('lastJoinCode', '')) &&
+            get(/databases/$(database)/documents/campInvites/$(request.resource.data.lastJoinCode)).data.get('autoApprove', false) == true
           )
         )
       );
@@ -204,8 +217,15 @@ service cloud.firestore {
         allow create: if canManageCamp(campId) || (
           isEnrolledInCamp(campId) &&
           isCampEditable(campId) &&
-          request.resource.data.addedByInstructor == true &&
-          request.resource.data.deposit == 0
+          request.resource.data.deposit == 0 &&
+          (
+            request.resource.data.addedByInstructor == true ||
+            (
+              participantId == request.auth.uid &&
+              request.resource.data.isInstructor == true &&
+              request.resource.data.linkedUserId == request.auth.uid
+            )
+          )
         );
         allow delete: if canManageCamp(campId);
         allow update: if canManageCamp(campId) || (

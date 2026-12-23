@@ -496,5 +496,35 @@ void main() {
       );
     });
   });
+
+  group('Direct enrollment & instructor attribution models', () {
+    test('Camp.allowDirectInstructorJoin defaults to false and round-trips via JSON', () {
+      const defaultCamp = Camp(
+        id: 'c-def',
+        name: 'Default Camp',
+        campCode: 'def',
+        joinCode: 'defcode',
+        campType: CampType.adultSki,
+      );
+      expect(defaultCamp.allowDirectInstructorJoin, isFalse);
+
+      final directCamp = defaultCamp.copyWith(allowDirectInstructorJoin: true);
+      final parsed = Camp.fromJson(directCamp.toJson());
+      expect(parsed.allowDirectInstructorJoin, isTrue);
+    });
+
+    test('Participant.createdByUid round-trips via JSON for Web Admin undo attribution', () {
+      const p = Participant(
+        id: 'p-new',
+        firstName: 'Mara',
+        lastName: 'Pop',
+        addedByInstructor: true,
+        createdByUid: 'instr-123',
+      );
+      final parsed = Participant.fromJson(p.toJson());
+      expect(parsed.addedByInstructor, isTrue);
+      expect(parsed.createdByUid, 'instr-123');
+    });
+  });
 }
 

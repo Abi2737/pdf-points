@@ -337,16 +337,12 @@ class AddLiftModal {
       builder: (dCtx) => StatefulBuilder(
         builder: (dCtx, setDialogState) {
           return AlertDialog(
-            title: Text(
-              s.isRo ? 'Modifică punctele · ${lift.name}' : 'Edit points · ${lift.name}',
-            ),
+            title: Text(s.l10n.editLiftPointsTitle(lift.name)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  s.isRo
-                      ? 'Util când tariful în puncte se schimbă în timpul sezonului sau în funcție de zi/condiții.'
-                      : 'Use when lift point tariffs change mid-season by weekday or conditions.',
+                  s.l10n.editLiftPointsHelp,
                   style: Theme.of(dCtx).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
@@ -388,9 +384,7 @@ class AddLiftModal {
                       setDialogState(() => saveAsCampDefault = v ?? true),
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(
-                    s.isRo
-                        ? 'Actualizează global pentru toate taberele din Poiana Brașov și confirmă pt azi'
-                        : 'Update globally for all Poiana Brașov camps & verify for today',
+                    s.l10n.editLiftPointsGlobalToggle,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -404,9 +398,7 @@ class AddLiftModal {
               FilledButton(
                 key: const Key('confirm_edit_pts_btn'),
                 onPressed: () => Navigator.of(dCtx).pop(true),
-                child: Text(
-                  s.isRo ? 'Confirmă $pts ${s.ptsUnit}' : 'Confirm $pts ${s.ptsUnit}',
-                ),
+                child: Text(s.l10n.confirmPointsBtn(pts, s.ptsUnit)),
               ),
             ],
           );
@@ -591,7 +583,7 @@ class AddLiftModal {
                 ),
           ),
           Text(
-            '${s.isRo ? 'Pasul 1 din 2' : 'Step 1 of 2'} · ${state.day}',
+            '${s.l10n.step1Of2Label} · ${state.day}',
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -630,11 +622,7 @@ class AddLiftModal {
                     ScaffoldMessenger.of(modalContext).showSnackBar(
                       SnackBar(
                         behavior: SnackBarBehavior.floating,
-                        content: Text(
-                          s.isRo
-                              ? 'Completează mijlocul de urcare și costul în RON.'
-                              : 'Please enter lift name and RON cost.',
-                        ),
+                        content: Text(s.l10n.enterLiftAndCostError),
                       ),
                     );
                     return;
@@ -746,9 +734,7 @@ class AddLiftModal {
                                 ),
                                 subtitle: !verifiedToday
                                     ? Text(
-                                        s.isRo
-                                            ? 'Neverificat azi · apasă pe puncte pt confirmare'
-                                            : 'Unverified today · tap points to confirm',
+                                        s.l10n.liftUnverifiedTodayHint,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -1047,7 +1033,7 @@ class AddLiftModal {
                   children: [
                     Expanded(
                       child: Text(
-                        '${s.isRo ? 'Grupa mea' : 'My group'} (${state.selectedPersonIds.length}/${state.groupMembers.length})',
+                        '${s.l10n.myGroupLabel} (${state.selectedPersonIds.length}/${state.groupMembers.length})',
                         style: theme.textTheme.labelLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -1057,9 +1043,7 @@ class AddLiftModal {
                     TextButton(
                       onPressed: state.toggleSelectAllGroup,
                       child: Text(
-                        allGroupSelected
-                            ? (s.isRo ? 'Debifează toți' : 'Clear all')
-                            : (s.isRo ? 'Selectează toți' : 'Select all'),
+                        allGroupSelected ? s.l10n.clearAll : s.l10n.selectAll,
                       ),
                     ),
                   ],
@@ -1205,7 +1189,7 @@ class AddLiftModal {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              s.isRo ? 'Altă grupă' : 'Guest Student',
+              s.l10n.guestStudentTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
@@ -1213,9 +1197,7 @@ class AddLiftModal {
                   ),
             ),
             Text(
-              s.isRo
-                  ? '${state.guestPersonIds.length} selectați (one-off)'
-                  : '${state.guestPersonIds.length} selected (one-off)',
+              s.l10n.guestSelectedCount(state.guestPersonIds.length),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -1239,7 +1221,7 @@ class AddLiftModal {
             minimumSize: const Size(0, 38),
             padding: const EdgeInsets.symmetric(horizontal: 14),
           ),
-          child: Text(s.isRo ? 'Gata' : 'Done'),
+          child: Text(s.l10n.done),
         ),
       ),
       child: ListenableBuilder(
@@ -1285,9 +1267,7 @@ class AddLiftModal {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Text(
-                      s.isRo
-                          ? 'Nu s-a găsit niciun participant din altă grupă.'
-                          : 'No matching participants from other groups.',
+                      s.l10n.noOtherGroupParticipants,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -1311,8 +1291,8 @@ class AddLiftModal {
                       ),
                       subtitle: Text(
                         p.currentGroupName != null
-                            ? '${s.isRo ? 'Grupa' : 'Group'}: ${p.currentGroupName}'
-                            : (s.isRo ? 'Nealocat' : 'Unassigned'),
+                            ? '${s.l10n.groupLabel}: ${p.currentGroupName}'
+                            : s.l10n.unassigned,
                       ),
                       onChanged: (v) => state.toggleGuest(p.id, v == true),
                     );

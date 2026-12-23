@@ -87,9 +87,7 @@ class GroupScreen extends ConsumerWidget {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-            content: Text(
-              s.isRo ? 'Poza grupei a fost actualizată ✓' : 'Group photo updated ✓',
-            ),
+            content: Text(s.l10n.groupPhotoUpdatedSnack),
           ),
         );
       }
@@ -246,11 +244,9 @@ class GroupScreen extends ConsumerWidget {
     final s = ref.read(stringsProvider);
     final isKidsCamp = bundle.camp.campType == CampType.kids;
     final phoneFieldLabel = isKidsCamp
-        ? (s.isRo ? 'Telefon participant / părinte' : 'Student / parent phone')
+        ? s.l10n.studentParentPhoneLabel
         : s.phoneLabel;
-    final skipPhoneLabel = s.isRo
-        ? 'Nu are telefon / completez mai târziu'
-        : 'No phone / I will add it later';
+    final skipPhoneLabel = s.l10n.skipPhoneCheckboxLabel;
 
     final pageIndexNotifier = ValueNotifier<int>(0);
     final searchNotifier = ValueNotifier<String>('');
@@ -286,7 +282,7 @@ class GroupScreen extends ConsumerWidget {
                     ),
               ),
               Text(
-                '${s.isRo ? 'Grupa' : 'Group'} ${group.name}',
+                '${s.l10n.groupLabel} ${group.name}',
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -346,9 +342,7 @@ class GroupScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 20),
                         child: Text(
-                          s.isRo
-                              ? 'Niciun rezultat în lista existentă. Folosește butonul de mai sus pentru a adăuga un elev nou.'
-                              : 'No match in the existing list. Tap the button above to add a new student.',
+                          s.l10n.noStudentMatchHint,
                           textAlign: TextAlign.center,
                         ),
                       )
@@ -357,8 +351,8 @@ class GroupScreen extends ConsumerWidget {
                         final p = candidates[idx];
                         final hasPhone = (p.phone ?? '').trim().isNotEmpty;
                         final groupSub = p.currentGroupName != null
-                            ? '${s.isRo ? 'Grupa actuală' : 'Current group'}: ${p.currentGroupName}'
-                            : (s.isRo ? 'Nealocat' : 'Unassigned');
+                            ? '${s.l10n.currentGroupLabel}: ${p.currentGroupName}'
+                            : s.l10n.unassigned;
                         return Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -372,7 +366,7 @@ class GroupScreen extends ConsumerWidget {
                               subtitle: Text(
                                 hasPhone
                                     ? groupSub
-                                    : '$groupSub · ${s.isRo ? 'Fără telefon' : 'No phone'}',
+                                    : '$groupSub · ${s.l10n.noPhone}',
                               ),
                               trailing: FilledButton(
                                 key: Key('assign_student_btn_${p.id}'),
@@ -400,7 +394,7 @@ class GroupScreen extends ConsumerWidget {
                                                     skipPhone;
                                             return AlertDialog(
                                               title: Text(
-                                                '${s.isRo ? 'Telefon' : 'Phone'} · ${p.fullName}',
+                                                '${s.l10n.phoneWord} · ${p.fullName}',
                                               ),
                                               content: Column(
                                                 mainAxisSize: MainAxisSize.min,
@@ -432,9 +426,7 @@ class GroupScreen extends ConsumerWidget {
                                                     ),
                                                   ],
                                                   Text(
-                                                    s.isRo
-                                                        ? 'Numărul de telefon lipsește. Introdu-l acum pentru urgențe pe pârtie sau bifează mai jos.'
-                                                        : 'Phone number is missing. Add it for slope emergencies or tick the skip option below.',
+                                                    s.l10n.missingPhonePromptBody,
                                                     style: Theme.of(dCtx)
                                                         .textTheme
                                                         .bodySmall,
@@ -510,9 +502,7 @@ class GroupScreen extends ConsumerWidget {
                                                   child: Text(
                                                     isMoving
                                                         ? s.move
-                                                        : (s.isRo
-                                                            ? 'Adaugă în grupă'
-                                                            : 'Add to group'),
+                                                        : s.l10n.addToGroupBtn,
                                                   ),
                                                 ),
                                               ],
@@ -573,7 +563,7 @@ class GroupScreen extends ConsumerWidget {
                                     Navigator.of(modalContext).pop();
                                   }
                                 },
-                                child: Text(s.isRo ? 'Adaugă' : 'Add'),
+                                child: Text(s.l10n.addBtn),
                               ),
                             ),
                           ],
@@ -594,7 +584,7 @@ class GroupScreen extends ConsumerWidget {
             onPressed: () => pageIndexNotifier.value = 0,
           ),
           topBarTitle: Text(
-            s.isRo ? 'Elev nou în tabără' : 'New Camp Student',
+            s.l10n.newCampStudentTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
@@ -671,9 +661,7 @@ class GroupScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    s.isRo
-                        ? 'Elevul va fi marcat cu „${s.addedByInstructorBadge}” ca recepția să îl vadă imediat în decont.'
-                        : 'This student will be flagged "${s.addedByInstructorBadge}" so reception spots them in settlement.',
+                    s.l10n.addedByInstructorNotice(s.addedByInstructorBadge),
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -846,7 +834,7 @@ class GroupScreen extends ConsumerWidget {
         final selectedDayIndex = camp.skiDays.indexOf(selectedDay);
         final totalDayLabel = selectedDayIndex >= 0
             ? 'Total Z${selectedDayIndex + 1}'
-            : (s.isRo ? 'Total azi' : 'Today');
+            : s.l10n.todayTotalLabel;
         final groupDayTotal = (dayPts[instructor.id] ?? 0) +
             groupStudents.fold<int>(
               0,
@@ -906,17 +894,13 @@ class GroupScreen extends ConsumerWidget {
                               AppTheme.floatingDockClearance + 12,
                             ),
                             duration: const Duration(seconds: 2),
-                            content: Text(
-                              s.isRo
-                                  ? 'Urcare salvată pentru $added persoane ✓'
-                                  : 'Lift saved for $added people ✓',
-                            ),
+                            content: Text(s.l10n.liftSavedForCountSnack(added)),
                           ),
                         );
                       }
                     },
               icon: const Icon(Icons.add_rounded, size: 22),
-              label: Text(s.isRo ? 'Urcare' : 'Add Lift'),
+              label: Text(s.l10n.addLiftFabLabel),
             ),
           ),
           body: SafeArea(
@@ -965,7 +949,7 @@ class GroupScreen extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             group != null
-                                ? '${s.isRo ? 'Grupa' : 'Group'} ${group.name}'
+                                ? '${s.l10n.groupLabel} ${group.name}'
                                 : instructor.fullName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1017,7 +1001,7 @@ class GroupScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  s.isRo ? 'Raport' : 'Report',
+                                  s.l10n.reportBtnShort,
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w800,
@@ -1221,7 +1205,9 @@ class GroupScreen extends ConsumerWidget {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        '${groupStudents.length} ${s.isRo ? 'elevi în grupă' : 'students in group'}',
+                                        s.l10n.studentsInGroupCount(
+                                          groupStudents.length,
+                                        ),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
@@ -1338,9 +1324,7 @@ class GroupScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          s.isRo
-                              ? 'Nu ai încă o grupă creată în această tabără.'
-                              : 'You don\'t have a ski group in this camp yet.',
+                          s.l10n.noGroupYetTitle,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14.5,
@@ -1460,7 +1444,7 @@ class GroupScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${s.isRo ? 'Elevii grupei' : 'Group Students'} (${groupStudents.length})',
+                        s.l10n.groupStudentsHeader(groupStudents.length),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           fontSize: 13.5,
@@ -1501,7 +1485,7 @@ class GroupScreen extends ConsumerWidget {
                         ),
                         icon: const Icon(Icons.person_add_outlined, size: 17),
                         label: Text(
-                          s.isRo ? '+ Elev' : '+ Student',
+                          s.l10n.addStudentShortBtn,
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
@@ -1518,9 +1502,7 @@ class GroupScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(18),
                     decoration: AppTheme.cardDecoration(context),
                     child: Text(
-                      s.isRo
-                          ? 'Nu ai încă elevi în grupă. Apasă „+ Elev” pentru a adăuga.'
-                          : 'No students in your group yet. Tap "+ Student" to add.',
+                      s.l10n.noStudentsInGroupHint,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: muted,
                       ),
@@ -1578,9 +1560,7 @@ class GroupScreen extends ConsumerWidget {
                 if (guestsToday.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Text(
-                    s.isRo
-                        ? 'Alți participanți / mutați azi (${guestsToday.length})'
-                        : 'Guests / transferred lifts today (${guestsToday.length})',
+                    s.l10n.guestsTransferredTodayHeader(guestsToday.length),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,

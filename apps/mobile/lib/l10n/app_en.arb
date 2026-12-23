@@ -304,5 +304,494 @@
       "first": { "type": "String" },
       "last": { "type": "String" }
     }
-  }
+  },
+
+  "weekdayMon": "Mon",
+  "weekdayTue": "Tue",
+  "weekdayWed": "Wed",
+  "weekdayThu": "Thu",
+  "weekdayFri": "Fri",
+  "weekdaySat": "Sat",
+  "weekdaySun": "Sun",
+  "reportDayTotal": "day total",
+  "reportGuestsHeader": "Guests / transferred students (on my card):",
+  "reportPaidDirectly": "paid directly",
+
+  "gpxActivityAlpineSki": "Alpine Ski (Strava)",
+  "gpxActivitySnowboard": "Snowboard (Strava)",
+  "gpxActivityBackcountrySki": "Backcountry Ski (Strava)",
+  "gpxActivityWalk": "Walk / Test",
+  "gpxActivityRun": "Run / Test",
+  "gpxActivityRide": "Ride / Test",
+  "gpxTrimReasonStationaryEnd": "Suggested trimming ~{minutes} min of stationary time at the end.",
+  "@gpxTrimReasonStationaryEnd": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "gpxTrimReasonStationaryStart": "Suggested trimming ~{minutes} min of stationary time at the start.",
+  "@gpxTrimReasonStationaryStart": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "gpxTrimReasonStationaryBoth": "Suggested trimming stationary time (~{startMinutes} min start, ~{endMinutes} min end).",
+  "@gpxTrimReasonStationaryBoth": {
+    "placeholders": {
+      "startMinutes": { "type": "int" },
+      "endMinutes": { "type": "int" }
+    }
+  },
+  "gpxTrimReasonLeftPoiana": "Track left Poiana Brașov — suggested trimming the segment after leaving the resort (~{minutes} min).",
+  "@gpxTrimReasonLeftPoiana": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "gpxTrimReasonStartAndLeftPoiana": "Suggested trimming start idle time (~{startMinutes} min) and segment after leaving Poiana Brașov.",
+  "@gpxTrimReasonStartAndLeftPoiana": {
+    "placeholders": { "startMinutes": { "type": "int" } }
+  },
+  "alertWaTitleLost": "⚠️ LOST PARTICIPANT",
+  "alertWaTitleEmergency": "🚨 EMERGENCY / INJURY",
+  "alertWaTitleLowPoints": "💳 OUT OF CARD POINTS",
+  "alertWaTitleMeetup": "📍 ON-SLOPE MEETUP",
+  "alertWaInstructorLabel": "Instructor",
+  "alertWaParticipantLabel": "Participant",
+  "alertWaGroupWord": "Group",
+  "alertWaDetailsLabel": "Details",
+  "alertWaLocationLabel": "Location",
+
+  "deleteLiftTooltip": "Delete lift",
+  "confirmDeleteLiftTitle": "Confirm lift deletion",
+  "confirmDeleteLiftBody": "Are you sure you want to delete \"{liftName}\" ({valueLabel}) for {personName}?",
+  "@confirmDeleteLiftBody": {
+    "placeholders": {
+      "liftName": { "type": "String" },
+      "valueLabel": { "type": "String" },
+      "personName": { "type": "String" }
+    }
+  },
+  "removeBtn": "Remove",
+  "studentRemovedFromGroupSnack": "{name} removed from group (Unassigned).",
+  "@studentRemovedFromGroupSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+
+  "editLiftPointsTitle": "Edit points · {liftName}",
+  "@editLiftPointsTitle": {
+    "placeholders": { "liftName": { "type": "String" } }
+  },
+  "editLiftPointsHelp": "Use when lift point tariffs change mid-season by weekday or conditions.",
+  "editLiftPointsGlobalToggle": "Update globally for all Poiana Brașov camps & verify for today",
+  "confirmPointsBtn": "Confirm {points} {unit}",
+  "@confirmPointsBtn": {
+    "placeholders": {
+      "points": { "type": "int" },
+      "unit": { "type": "String" }
+    }
+  },
+  "step1Of2Label": "Step 1 of 2",
+  "enterLiftAndCostError": "Please enter lift name and RON cost.",
+  "liftUnverifiedTodayHint": "Unverified today · tap points to confirm",
+  "myGroupLabel": "My group",
+  "clearAll": "Clear all",
+  "selectAll": "Select all",
+  "guestStudentTitle": "Guest Student",
+  "guestSelectedCount": "{count} selected (one-off)",
+  "@guestSelectedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "done": "Done",
+  "noOtherGroupParticipants": "No matching participants from other groups.",
+  "groupLabel": "Group",
+  "unassigned": "Unassigned",
+
+  "groupPhotoUpdatedSnack": "Group photo updated ✓",
+  "studentParentPhoneLabel": "Student / parent phone",
+  "skipPhoneCheckboxLabel": "No phone / I will add it later",
+  "noStudentMatchHint": "No match in the existing list. Tap the button above to add a new student.",
+  "currentGroupLabel": "Current group",
+  "noPhone": "No phone",
+  "phoneWord": "Phone",
+  "missingPhonePromptBody": "Phone number is missing. Add it for slope emergencies or tick the skip option below.",
+  "addToGroupBtn": "Add to group",
+  "addBtn": "Add",
+  "newCampStudentTitle": "New Camp Student",
+  "addedByInstructorNotice": "This student will be flagged \"{badge}\" so reception spots them in settlement.",
+  "@addedByInstructorNotice": {
+    "placeholders": { "badge": { "type": "String" } }
+  },
+  "todayTotalLabel": "Today",
+  "liftSavedForCountSnack": "Lift saved for {count} people ✓",
+  "@liftSavedForCountSnack": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "addLiftFabLabel": "Add Lift",
+  "reportBtnShort": "Report",
+  "studentsInGroupCount": "{count} students in group",
+  "@studentsInGroupCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "noGroupYetTitle": "You don't have a ski group in this camp yet.",
+  "groupStudentsHeader": "Group Students ({count})",
+  "@groupStudentsHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "addStudentShortBtn": "+ Student",
+  "noStudentsInGroupHint": "No students in your group yet. Tap \"+ Student\" to add.",
+  "guestsTransferredTodayHeader": "Guests / transferred lifts today ({count})",
+  "@guestsTransferredTodayHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "campCodeExpiredShort": "This camp code has expired.",
+  "campStatusBadgeLocked": "LOCKED",
+  "campStatusBadgeArchived": "ARCHIVED",
+  "campStatusBadgeLive": "LIVE",
+  "campStatusBadgeUpcoming": "UPCOMING",
+  "campStatusBadgePast": "PAST",
+  "fabFromExcel": "From Excel (.xlsx)",
+  "fabCreateManual": "Create manually",
+  "emptyCampsAdminHint": "Tap the + button below to import camps from Excel (.xlsx) or create one manually.",
+  "campsShownCount": "{count} camps shown",
+  "@campsShownCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "pastCampsChip": "{prefix}Past ({count})",
+  "@pastCampsChip": {
+    "placeholders": {
+      "prefix": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "pendingInstructorsBanner": "{count, plural, =1{1 instructor awaiting approval} other{{count} instructors awaiting approval}}",
+  "@pendingInstructorsBanner": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "noActiveOrUpcomingCamps": "No active or upcoming camps right now.",
+  "showPastCampsBtn": "Show past camps ({count})",
+  "@showPastCampsBtn": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "roleManagerBadge": "MANAGER",
+  "roleAdminBadge": "ADMIN",
+  "roleInstructorBadge": "INSTRUCTOR",
+  "campPendingCountBadge": "{count} pending",
+  "@campPendingCountBadge": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "codeCopiedSnack": "Code copied: {code}",
+  "@codeCopiedSnack": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "campActiveCheckBadge": "Active ✓",
+
+  "campTypeAdultSki": "Adult Ski",
+  "campTypeSnowboard": "Snowboard",
+  "campTypeAdultMixed": "Ski & Snowboard",
+  "campTypeAdolescents": "Adolescents",
+  "campTypeKids": "Kids Camp (A + C)",
+  "campTypeSkiTouring": "Ski Touring (Multi-resort)",
+  "campTypeSkiTouringShort": "Ski Touring",
+  "importExcelTitle": "Import Camps from Excel (.xlsx)",
+  "importExcelDescription": "Files are parsed locally and saved directly to Firestore with you automatically set as Camp Manager and an expiring invite code.",
+  "importExcelShift2027": "Automatically shift dates to 2027",
+  "importExcelEmptyCamp": "Empty camp (students, deposits, cards — skip old points)",
+  "importExcelChooseFiles": "Choose .xlsx files (multi-select)",
+  "importExcelChangeFiles": "Change files ({count} selected)",
+  "@importExcelChangeFiles": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "importExcelSummaryCounts": "{students} students · {cards} cards · {lifts} lifts",
+  "@importExcelSummaryCounts": {
+    "placeholders": {
+      "students": { "type": "int" },
+      "cards": { "type": "int" },
+      "lifts": { "type": "int" }
+    }
+  },
+  "importExcelCodeExpires": "Code: {code} (expires {date})",
+  "@importExcelCodeExpires": {
+    "placeholders": {
+      "code": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "importExcelSuccessSnack": "Imported {count} camps into Firestore ✓",
+  "@importExcelSuccessSnack": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "importCountBtn": "Import ({count})",
+  "@importCountBtn": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "createNewCampTitle": "Create New Camp",
+  "campCreatedSnack": "Camp created ✓ Code: {code}",
+  "@campCreatedSnack": {
+    "placeholders": { "code": { "type": "String" } }
+  },
+  "createCampBtn": "Create Camp",
+  "campNameHintLabel": "Camp name (e.g. Ski Touring - 2027)",
+  "campTypeLabel": "Camp type",
+  "instructorInviteCodeLabel": "Instructor invite code",
+
+  "campManagersSheetTitle": "Camp Managers (Co-leads)",
+  "campManagersSheetSubtitle": "Any active colleague selected here gets camp-level management rights strictly for this camp.",
+  "enrolledInstructorsSheetTitle": "Enrolled Camp Instructors",
+  "editCampTitle": "Edit Camp",
+  "campUpdatedSnack": "Camp updated ✓",
+  "campNameLabel": "Camp name",
+  "campStatusLabel": "Camp status",
+  "campStatusOptionActive": "Active",
+  "campStatusOptionLocked": "Locked (read-only)",
+  "campStatusOptionArchived": "Archived (past)",
+  "deleteCampDialogTitle": "Delete camp permanently?",
+  "deleteCampDialogBody": "Are you sure you want to permanently delete \"{campName}\" and all its students, groups, and lift events?",
+  "@deleteCampDialogBody": {
+    "placeholders": { "campName": { "type": "String" } }
+  },
+  "deleteCampBtn": "Delete camp",
+  "campNotFound": "Camp not found.",
+  "editCampTooltip": "Edit camp",
+  "bentoStudentsLabel": "Students",
+  "bentoGroupsLabel": "Groups",
+  "bentoCardsLabel": "Cards",
+  "activeCampGoToGroupBtn": "Active camp ✓ · Go to My Group",
+  "openInMyGroupBtn": "Open in My Group",
+  "campPendingInstructorsTitle": "Pending Instructors ({count})",
+  "@campPendingInstructorsTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "campPendingInstructorsSubtitle": "Entered this camp code and are waiting for your approval.",
+  "infoAndScheduleTitle": "Info & Schedule",
+  "inviteCodeLabel": "Invite code",
+  "groupsSectionHeader": "Groups ({count})",
+  "@groupsSectionHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "noGroupsCreatedYet": "No ski groups created in this camp yet.",
+  "studentsCountWord": "students",
+  "noStudentsAssignedYet": "No students assigned yet.",
+  "unassignedParticipantsHeader": "Unassigned participants ({count})",
+  "@unassignedParticipantsHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "instructorsSectionHeader": "Instructors ({count})",
+  "@instructorsSectionHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "managersCountBtn": "Managers ({count})",
+  "@managersCountBtn": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "enrolledCountBtn": "Enrolled ({count})",
+  "@enrolledCountBtn": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "instructorsEnrolledSummary": "{count} instructors enrolled in app.",
+  "@instructorsEnrolledSummary": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "appEnrolledLabel": "App enrolled",
+
+  "editProfileTitle": "Edit Profile Details",
+  "editProfilePhoneNote": "Your phone number can also be used to sign in to the app.",
+  "profileUpdatedSnack": "Profile updated ✓",
+  "biometricEnableReason": "Verify Fingerprint or Face ID to enable quick biometric unlock",
+  "biometricEnabledSnack": "Fingerprint / Face ID enabled ✓",
+  "biometricEnableFailedSnack": "Activation cancelled or biometric sensor unavailable.",
+  "biometricDisabledSnack": "Fingerprint / Face ID disabled.",
+  "manageUsersSheetTitle": "Instructors & Account Approvals ({count})",
+  "@manageUsersSheetTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "manageUsersManagerSubtitle": "As Camp Manager you can approve or reject requests for your camps.",
+  "approveBtn": "Approve",
+  "deactivateAccountTitle": "Deactivate account?",
+  "deactivateAccountBody": "{name} will lose access to camps until reactivated.",
+  "@deactivateAccountBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "deactivateBtn": "Deactivate",
+  "roleOptionInstructor": "Role: Instructor",
+  "roleOptionCampManager": "Role: Camp Manager",
+  "roleOptionAdmin": "Role: Admin",
+  "deactivateAccountMenu": "Deactivate account",
+  "profilePhotoUpdatedSnack": "Profile photo updated ✓",
+  "editNameAndPhoneTooltip": "Edit name & phone",
+  "biometricSettingTitle": "Fingerprint / Face ID",
+  "biometricSubActive": "Active · Quick unlock on launch or manual lock",
+  "biometricSubSupported": "Unlock the app quickly with Fingerprint or Face ID (works offline)",
+  "biometricSubUnsupported": "Unavailable on this device or browser",
+  "adminSectionTitle": "Firebase Admin (v2)",
+  "managerSectionTitle": "Camp Manager (v2)",
+  "importExcelTileTitle": "Import camps from Excel (.xlsx)",
+  "importExcelTileSubtitle": "Upload one or more .xlsx files for 2027 directly to Firestore",
+  "adminUsersTileTitle": "Instructors, Roles & Approvals",
+  "managerUsersTileTitle": "Approve New Instructors",
+  "adminUsersTileSubtitle": "Approve accounts, assign Camp Managers, or revoke access",
+  "managerUsersTileSubtitle": "Approve pending instructor accounts",
+  "lockBiometricTileTitle": "Lock (Fingerprint / Face ID)",
+  "lockBiometricTileSubtitle": "Keeps 1-tap biometric unlock on Login screen",
+  "fullSignOut": "Full Sign Out",
+
+  "gpxRecoveredTrackTitle": "Recovered GPX Track",
+  "gpxTrimSaveTitle": "Trim & Save GPX (Strava)",
+  "discardGpxDialogTitle": "Discard GPX track?",
+  "discardGpxDialogBody": "The GPS points recorded in this session will be permanently deleted.",
+  "discardGpxConfirmBtn": "Discard",
+  "gpxLegendKept": "Kept",
+  "gpxLegendTrimmed": "Trimmed",
+  "gpxApplySuggestionBtn": "Apply suggestion",
+  "gpxFullTrackBtn": "Full track",
+  "gpxTrackTitleLabel": "Track title (Strava)",
+  "gpxActivityTypeLabel": "Strava activity type",
+  "gpxSaveAndShareBtn": "Save & Share .gpx (Strava)",
+  "gpxDownloadBtn": "Download .gpx",
+  "gpxSaveOnlyBtn": "Save only",
+  "gpxDiscardBtn": "Discard track",
+  "gpxSpeedLabel": "Speed",
+
+  "timeNowShort": "now",
+  "gpxDownloadedSnack": "Downloaded: {fileName} (ready for Strava upload).",
+  "@gpxDownloadedSnack": {
+    "placeholders": { "fileName": { "type": "String" } }
+  },
+  "gpxSavedSnack": "GPX saved: {distanceKm} km · {dropM}m↓",
+  "@gpxSavedSnack": {
+    "placeholders": {
+      "distanceKm": { "type": "String" },
+      "dropM": { "type": "int" }
+    }
+  },
+  "gpsErrServiceDisabledTitle": "Location services off",
+  "gpsErrServiceDisabledSub": "Enable device Location Services (GPS) to record your track.",
+  "gpsErrSignalUnavailableTitle": "GPS signal unavailable",
+  "gpsErrSignalUnavailableSub": "Could not get a GPS fix yet. Try outdoors or near a window and check that Location is enabled.",
+  "gpsErrPermissionDeniedTitle": "Location permission needed",
+  "gpsErrPermissionDeniedSub": "Allow location access so we can record your real GPX track.",
+  "gpsErrPermissionBlockedTitle": "Location access blocked",
+  "gpsErrPermissionBlockedSub": "Location access was previously blocked for this app / site.",
+  "gpsPwaStepsIos": "1. Open Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Return to PdF Points and tap \"Retry GPS\".",
+  "gpsPwaStepsAndroid": "1. Long-press the PdF Points app icon (or tap the icon next to the URL bar in Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Return here and tap \"Retry GPS\".",
+  "gpsPwaHowToHeader": "How to enable in PWA (browsers block opening OS Settings directly):",
+  "openSettingsBtn": "Open Settings",
+  "retryGpsBtn": "Retry GPS",
+  "testDemoTrackBtn": "Test with simulated Demo track",
+  "realGpsStartedSnack": "Real GPS started — track auto-saves locally on every point.",
+  "trackTooShortSnack": "Track too short (minimum 2 GPS points). Move a few meters and try again.",
+  "lastLiftLabel": "Last lift",
+  "centerMapBtn": "Center",
+  "callBtn": "Call",
+  "alertPinAddedSnack": "Alert pin added to the map.",
+  "alertsCoordinationTitle": "Alerts & Coordination",
+  "showOnMapTooltip": "Show on map",
+  "dropPinAndWhatsAppHeader": "Drop map pin + WhatsApp message",
+  "alertLostSub": "Pick student from group + share pin on WhatsApp",
+  "alertEmergencySub": "Pick participant + GPS coordinates for fast help",
+  "alertMeetupSub": "Meetup pin for instructors (e.g. lunch / regroup)",
+  "alertLowPointsSub": "Let nearby instructors know you need points",
+  "searchBoostActiveTitle": "Search Boost active (30s)",
+  "searchBoostEnableTitle": "Enable Search Boost (20 min · 30s)",
+  "searchBoostSubtitle": "Updates pin faster; auto-reverts to 3 min.",
+  "stopBtn": "Stop",
+  "startBtn": "Start",
+  "searchStudentGroupFirstHint": "Search student (your group first)...",
+  "myGroupNamedHeader": "My group ({groupName})",
+  "@myGroupNamedHeader": {
+    "placeholders": { "groupName": { "type": "String" } }
+  },
+  "otherCampParticipantsHeader": "Other camp participants",
+  "shortDetailsOptionalLabel": "Short details (optional)",
+  "pinOnlyBtn": "Pin only",
+  "pinAndWhatsAppBtn": "Pin + WhatsApp",
+  "aStudentFallback": "a student",
+  "alertDefaultLost": "Looking for {who} — anyone nearby on the slope?",
+  "@alertDefaultLost": {
+    "placeholders": { "who": { "type": "String" } }
+  },
+  "alertDefaultEmergency": "Emergency / injury ({who}) — need help at the pinned location!",
+  "@alertDefaultEmergency": {
+    "placeholders": { "who": { "type": "String" } }
+  },
+  "alertDefaultMeetup": "Meet at the pinned location!",
+  "alertDefaultLowPoints": "Out of card points — anyone near the lift gates?",
+  "noGpxTracksSavedYet": "No GPX tracks saved yet. Tap \"Rec GPX\" on the map to record a run.",
+  "showOnMapBtn": "Show on map",
+  "mapStatusSolo": "Solo Mode · {count} GPX tracks",
+  "@mapStatusSolo": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "mapStatusSearchBoost": "Search Boost · 30s",
+  "mapStatusPinLive": "Pin live · 3 min",
+  "mapStatusPoianaInstructors": "Poiana · {count} instructors",
+  "@mapStatusPoianaInstructors": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "pwaKeepScreenAwakeBanner": "PWA: keep screen awake · auto-saving locally",
+  "recoveredGpxBanner": "Recovered GPX ({count} pts)",
+  "@recoveredGpxBanner": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "trimAndSaveBtn": "Trim & Save",
+  "openSnowMapPistesTooltip": "OpenSnowMap Pistes",
+  "myLocationGpsTooltip": "My location (GPS)",
+  "stopGpxBtn": "Stop GPX",
+  "recGpxBtn": "Rec GPX",
+  "pin3mBtn": "Pin 3m",
+  "pinLocationBtn": "Pin",
+
+  "manageUsersPageTitle": "Instructors & Approvals",
+  "manageUsersSearchHint": "Search by name, email or phone...",
+  "manageUsersTabPending": "Pending ({count})",
+  "@manageUsersTabPending": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "manageUsersTabActive": "Active ({count})",
+  "@manageUsersTabActive": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "manageUsersTabBlocked": "Blocked ({count})",
+  "@manageUsersTabBlocked": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "manageUsersEmptyPending": "No pending instructor approval requests right now.",
+  "manageUsersEmptyActive": "No active accounts found.",
+  "manageUsersEmptyBlocked": "No blocked accounts.",
+  "manageUsersNoSearchResults": "No accounts match your search.",
+  "blockedBadge": "BLOCKED",
+  "blockAccountMenu": "Block account",
+  "unblockAccountBtn": "Unblock",
+  "deleteProfileBtn": "Delete",
+  "unblockDialogTitle": "Unblock account?",
+  "unblockDialogBody": "{name} ({email}) will be unblocked and returned to unverified status so they can enter a camp invite code again.",
+  "@unblockDialogBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "email": { "type": "String" }
+    }
+  },
+  "unblockConfirmBtn": "Unblock",
+  "accountUnblockedSnack": "{name} has been unblocked ✓",
+  "@accountUnblockedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "deleteBlockedDialogTitle": "Delete blocked profile?",
+  "deleteBlockedDialogBody": "This deletes {name} ({email}) from the app database (Firestore) and frees their phone number.\n\nNote: Firebase Auth email/password credentials remain until deleted from Firebase Console or Web Admin.",
+  "@deleteBlockedDialogBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "email": { "type": "String" }
+    }
+  },
+  "deleteBlockedConfirmBtn": "Delete profile",
+  "profileDeletedSnack": "{name} profile deleted.",
+  "@profileDeletedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "directJoinToggleTitle": "Direct instructor enrollment",
+  "directJoinToggleSubtitle": "Instructors with this camp code join immediately without manual approval. Changes can be undone per instructor in Web Admin.",
+  "directJoinActiveBadge": "Direct join",
+  "pendingDirectEnrolledSnack": "Account activated & enrolled in {campName} ✓",
+  "@pendingDirectEnrolledSnack": {
+    "placeholders": { "campName": { "type": "String" } }
+  },
+  "pendingShortBlockBtn": "Block",
+  "retry": "Retry",
+  "refresh": "Refresh"
 }

@@ -11,12 +11,16 @@ Acest document păstrează centralizat toate cerințele confirmate pentru **apli
     - vedea lista conturilor `active == false && requestedCampId == null` (email, nume, data creării);
     - șterge/curăța conturi abandonate sau de spam;
     - aproba excepțional un cont fără cod (și asigna opțional rolul `instructor` / `camp_manager` / `admin`).
-- [ ] **Conturi blocate (participanți / abuz): vizualizare, deblocare & ștergere definitivă**
-  - În aplicația mobilă, Adminul poate bloca (`blocked: true`) conturile create din greșeală de participanți sau abuzive (eliberând `phoneLookup` și blocând orice cerere nouă prin `firestore.rules`).
-  - În **Web Admin** (strict pentru `role == 'admin'`), adăugăm o secțiune dedicată **„Conturi blocate”** unde Adminul poate:
-    - vedea lista conturilor `blocked == true` (email, nume, telefon, data blocării);
-    - **debloca un cont** (`blocked: false`, permițând utilizatorului să retrimită cod de tabără dacă a fost blocat din greșeală);
-    - **șterge definitiv contul** (atât din **Firebase Auth**, cât și din Firestore `users/{uid}` + `phoneLookup`, prin Cloud Function cu Firebase Admin SDK).
+- [ ] **Conturi blocate (participanți / abuz): ștergere definitivă inclusiv din Firebase Auth**
+  - În aplicația mobilă (`Setări → Instructori, roluri & aprobări → tab Blocate`), Adminul poate deja vedea conturile `blocked: true`, le poate **debloca** (`blocked: false`, revenind la status neverificat) sau poate șterge profilul Firestore (`users/{uid}` + `phoneLookup`).
+  - În **Web Admin** (strict pentru `role == 'admin'`), adăugăm și **ștergerea definitivă completă** (atât din **Firebase Auth**, cât și din Firestore `users/{uid}` + `phoneLookup`, prin Cloud Function cu Firebase Admin SDK).
+- [ ] **Audit & Undo complet per instructor (protecție pentru înrolare directă `allowDirectInstructorJoin`)**
+  - Pentru taberele care activează **Înrolare directă instructori** (fără aprobare manuală), Web Admin va include un panou dedicat per tabără & per `actorUid`: **„Anulează toate modificările lui [Instructor X]”** (cu preview al numărului de elemente afectate + confirmare):
+    - soft-delete / ștergere pentru toate `liftEvents` cu `recordedByUid == uid`;
+    - ștergere pentru toți `participants` adăugați de acel instructor (`addedByInstructor == true && createdByUid == uid`);
+    - ștergere pentru toate `groups` create de acel instructor (`instructorUid == uid`), mutând eventualii participanți rămași pe neasignați;
+    - restaurare automată a modificărilor făcute pe participanții existenți (mutări între grupe, modificări de telefon sau comentarii) din snapshot-urile `before` salvate în `camps/{campId}/auditLogs` (`PARTICIPANT_ASSIGNED`, `PARTICIPANT_REMOVED_FROM_GROUP`, `PARTICIPANT_DETAILS_UPDATED`);
+    - ștergere `gpxTracks` / `alerts` / `liveLocations` ale acelui `uid` + eliminare din `camps/{campId}.instructorIds` + opțiune 1-click **„Blochează contul”** (`blocked: true`).
 - [ ] **Management complet roluri & cereri de activare**
   - Coadă unificată de cereri cu cod de tabără (`active == false && blocked == false && requestedCampId != null`) + schimbare roluri (`admin`, `camp_manager`, `instructor`) + dezactivare globală.
 

@@ -126,11 +126,14 @@ class _PersonLiftsContent extends ConsumerWidget {
     );
 
     if (saved == true) {
+      final actor = ref.read(currentUserProvider).valueOrNull;
       await ref.read(campRepositoryProvider).updateParticipantDetails(
             campId: liveBundle.camp.id,
             participantId: livePerson.id,
             phone: phoneCtrl.text,
             comment: commentCtrl.text,
+            actorUid: actor?.uid,
+            actorName: actor?.fullName,
           );
     }
     phoneCtrl.dispose();
@@ -312,7 +315,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                         if (!liveBundle.camp.isLocked && user != null)
                           IconButton(
                             key: Key('delete_lift_${ev.id}'),
-                            tooltip: s.isRo ? 'Șterge urcarea' : 'Delete lift',
+                            tooltip: s.l10n.deleteLiftTooltip,
                             icon: const Icon(
                               Icons.delete_outline,
                               color: AppTheme.crimson,
@@ -321,15 +324,13 @@ class _PersonLiftsContent extends ConsumerWidget {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (dCtx) => AlertDialog(
-                                  title: Text(
-                                    s.isRo
-                                        ? 'Confirmă ștergerea urcării'
-                                        : 'Confirm lift deletion',
-                                  ),
+                                  title: Text(s.l10n.confirmDeleteLiftTitle),
                                   content: Text(
-                                    s.isRo
-                                        ? 'Sigur vrei să ștergi urcarea „${ev.liftName}” ($valueLabel) pentru ${livePerson.fullName}?'
-                                        : 'Are you sure you want to delete "${ev.liftName}" ($valueLabel) for ${livePerson.fullName}?',
+                                    s.l10n.confirmDeleteLiftBody(
+                                      ev.liftName,
+                                      valueLabel,
+                                      livePerson.fullName,
+                                    ),
                                   ),
                                   actions: [
                                     TextButton(
@@ -345,7 +346,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                                       ),
                                       onPressed: () =>
                                           Navigator.of(dCtx).pop(true),
-                                      child: Text(s.isRo ? 'Șterge' : 'Delete'),
+                                      child: Text(s.l10n.delete),
                                     ),
                                   ],
                                 ),
@@ -413,7 +414,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => Navigator.of(dCtx).pop(true),
-                        child: Text(s.isRo ? 'Scoate' : 'Remove'),
+                        child: Text(s.l10n.removeBtn),
                       ),
                     ],
                   ),
@@ -432,9 +433,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                       behavior: SnackBarBehavior.floating,
                       margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
                       content: Text(
-                        s.isRo
-                            ? '${livePerson.fullName} a fost scos din grupă (Nealocat).'
-                            : '${livePerson.fullName} removed from group (Unassigned).',
+                        s.l10n.studentRemovedFromGroupSnack(livePerson.fullName),
                       ),
                     ),
                   );

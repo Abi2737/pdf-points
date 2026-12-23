@@ -14,6 +14,7 @@ import '../../core/validation/form_validators.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'camp_date_range_section.dart';
 
 String _slugify(String input) {
@@ -33,20 +34,20 @@ String _slugify(String input) {
   return out.isEmpty ? 'tabara' : out;
 }
 
-String campTypeDisplayLabel(CampType type, bool isRo) {
+String campTypeDisplayLabel(CampType type, AppLocalizations l10n) {
   switch (type) {
     case CampType.adultSki:
-      return isRo ? 'Schi Adulți' : 'Adult Ski';
+      return l10n.campTypeAdultSki;
     case CampType.adultSnowboard:
-      return 'Snowboard';
+      return l10n.campTypeSnowboard;
     case CampType.adultMixed:
-      return isRo ? 'Schi & Snowboard' : 'Ski & Snowboard';
+      return l10n.campTypeAdultMixed;
     case CampType.adolescents:
-      return isRo ? 'Adolescenți' : 'Adolescents';
+      return l10n.campTypeAdolescents;
     case CampType.kids:
-      return isRo ? 'Tabără Copii (A + C)' : 'Kids Camp (A + C)';
+      return l10n.campTypeKids;
     case CampType.skiTouring:
-      return isRo ? 'Ski de Tură (Multi-locație)' : 'Ski Touring (Multi-resort)';
+      return l10n.campTypeSkiTouring;
   }
 }
 
@@ -57,6 +58,7 @@ Future<void> showImportExcelCampsDialog(
   required AppUser creator,
 }) async {
   final s = ref.read(stringsProvider);
+  final l10n = s.l10n;
   bool shiftTo2027 = true;
   bool emptyCamp = true;
   bool importing = false;
@@ -92,11 +94,7 @@ Future<void> showImportExcelCampsDialog(
       return StatefulBuilder(
         builder: (dCtx, setDialogState) {
           return AlertDialog(
-            title: Text(
-              s.isRo
-                  ? 'Importă tabere din Excel (.xlsx)'
-                  : 'Import Camps from Excel (.xlsx)',
-            ),
+            title: Text(l10n.importExcelTitle),
             content: SizedBox(
               width: 440,
               child: SingleChildScrollView(
@@ -105,9 +103,7 @@ Future<void> showImportExcelCampsDialog(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      s.isRo
-                          ? 'Fișierele sunt procesate local și salvate direct în Firestore, cu tine pus automat ca responsabil de tabără și cod de invitație cu expirare.'
-                          : 'Files are parsed locally and saved directly to Firestore with you automatically set as Camp Manager and an expiring invite code.',
+                      l10n.importExcelDescription,
                       style: Theme.of(dCtx).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 10),
@@ -125,9 +121,7 @@ Future<void> showImportExcelCampsDialog(
                               });
                             },
                       title: Text(
-                        s.isRo
-                            ? 'Mută automat datele pe 2027'
-                            : 'Automatically shift dates to 2027',
+                        l10n.importExcelShift2027,
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
@@ -148,9 +142,7 @@ Future<void> showImportExcelCampsDialog(
                               });
                             },
                       title: Text(
-                        s.isRo
-                            ? 'Tabără goală (participanți, avansuri, cartele — fără punctele vechi)'
-                            : 'Empty camp (students, deposits, cards — skip old points)',
+                        l10n.importExcelEmptyCamp,
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
@@ -186,12 +178,8 @@ Future<void> showImportExcelCampsDialog(
                       icon: const Icon(Icons.upload_file_rounded),
                       label: Text(
                         rawFiles.isEmpty
-                            ? (s.isRo
-                                ? 'Alege fișiere .xlsx (poți selecta mai multe)'
-                                : 'Choose .xlsx files (multi-select)')
-                            : (s.isRo
-                                ? 'Schimbă fișierele (${rawFiles.length} selectate)'
-                                : 'Change files (${rawFiles.length} selected)'),
+                            ? l10n.importExcelChooseFiles
+                            : l10n.importExcelChangeFiles(rawFiles.length),
                       ),
                     ),
                     if (parsedCamps.isNotEmpty) ...[
@@ -221,15 +209,18 @@ Future<void> showImportExcelCampsDialog(
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                s.isRo
-                                    ? '${pc.studentCount} elevi · ${pc.cards.length} cartele · ${pc.liftEvents.length} urcări'
-                                    : '${pc.studentCount} students · ${pc.cards.length} cards · ${pc.liftEvents.length} lifts',
+                                l10n.importExcelSummaryCounts(
+                                  pc.studentCount,
+                                  pc.cards.length,
+                                  pc.liftEvents.length,
+                                ),
                                 style: const TextStyle(fontSize: 12),
                               ),
                               Text(
-                                s.isRo
-                                    ? 'Cod: ${pc.camp.joinCode} (expiră $expDate)'
-                                    : 'Code: ${pc.camp.joinCode} (expires $expDate)',
+                                l10n.importExcelCodeExpires(
+                                  pc.camp.joinCode,
+                                  expDate,
+                                ),
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -287,9 +278,9 @@ Future<void> showImportExcelCampsDialog(
                                 behavior: SnackBarBehavior.floating,
                                 duration: const Duration(seconds: 5),
                                 content: Text(
-                                  s.isRo
-                                      ? 'Am importat ${parsedCamps.length} tabere în Firestore ✓'
-                                      : 'Imported ${parsedCamps.length} camps into Firestore ✓',
+                                  l10n.importExcelSuccessSnack(
+                                    parsedCamps.length,
+                                  ),
                                 ),
                               ),
                             );
@@ -312,11 +303,7 @@ Future<void> showImportExcelCampsDialog(
                         ),
                       )
                     : const Icon(Icons.cloud_upload_rounded),
-                label: Text(
-                  s.isRo
-                      ? 'Importă (${parsedCamps.length})'
-                      : 'Import (${parsedCamps.length})',
-                ),
+                label: Text(l10n.importCountBtn(parsedCamps.length)),
               ),
             ],
           );
@@ -333,6 +320,7 @@ Future<void> showCreateCampManuallySheet(
   required AppUser creator,
 }) async {
   final s = ref.read(stringsProvider);
+  final l10n = s.l10n;
   final nameCtrl = TextEditingController();
   final codeCtrl = TextEditingController();
 
@@ -340,6 +328,7 @@ Future<void> showCreateCampManuallySheet(
   final defaultRange = CampLogic.defaultNewCampDateRange();
   DateTime startDate = defaultRange.startDate;
   DateTime endDate = defaultRange.endDate;
+  bool allowDirectInstructorJoin = false;
   bool codeTouched = false;
   final savingNotifier = ValueNotifier<bool>(false);
   final tickNotifier = ValueNotifier<int>(0);
@@ -355,7 +344,7 @@ Future<void> showCreateCampManuallySheet(
       WoltModalSheetPage(
         isTopBarLayerAlwaysVisible: true,
         topBarTitle: Text(
-          s.isRo ? 'Creează tabără nouă' : 'Create New Camp',
+          l10n.createNewCampTitle,
           style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -412,6 +401,8 @@ Future<void> showCreateCampManuallySheet(
                             pricing: const CampPricingConfig(),
                             instructorIds: [creator.uid],
                             managerIds: [creator.uid],
+                            allowDirectInstructorJoin:
+                                allowDirectInstructorJoin,
                           );
 
                           final created = await ref
@@ -429,9 +420,7 @@ Future<void> showCreateCampManuallySheet(
                               SnackBar(
                                 behavior: SnackBarBehavior.floating,
                                 content: Text(
-                                  s.isRo
-                                      ? 'Tabără creată ✓ Cod: ${created.joinCode}'
-                                      : 'Camp created ✓ Code: ${created.joinCode}',
+                                  l10n.campCreatedSnack(created.joinCode),
                                 ),
                               ),
                             );
@@ -459,7 +448,7 @@ Future<void> showCreateCampManuallySheet(
                         ),
                       )
                     : const Icon(Icons.check_rounded),
-                label: Text(s.isRo ? 'Creează tabăra' : 'Create Camp'),
+                label: Text(l10n.createCampBtn),
               ),
             );
           },
@@ -495,18 +484,16 @@ Future<void> showCreateCampManuallySheet(
                         tickNotifier.value++;
                       },
                       decoration: InputDecoration(
-                        labelText: s.isRo
-                            ? 'Nume tabără (ex. Ski de Tură - 2027)'
-                            : 'Camp name (e.g. Ski Touring - 2027)',
+                        labelText: l10n.campNameHintLabel,
                       ),
                     ),
                     const SizedBox(height: 12),
                     AlpineDropdownField<CampType>(
                       key: const Key('create_camp_type_dropdown'),
                       value: campType,
-                      labelText: s.isRo ? 'Tip tabără' : 'Camp type',
+                      labelText: l10n.campTypeLabel,
                       items: buildCampTypeDropdownItems(
-                        isRo: s.isRo,
+                        l10n: l10n,
                         labelBuilder: campTypeDisplayLabel,
                       ),
                       onChanged: (v) {
@@ -523,14 +510,12 @@ Future<void> showCreateCampManuallySheet(
                         tickNotifier.value++;
                       },
                       decoration: InputDecoration(
-                        labelText: s.isRo
-                            ? 'Cod invitație instructori'
-                            : 'Instructor invite code',
+                        labelText: l10n.instructorInviteCodeLabel,
                         prefixIcon: const Icon(Icons.key_rounded),
                         suffixIcon: codeCtrl.text.isNotEmpty
                             ? IconButton(
                                 key: const Key('clear_create_camp_code_btn'),
-                                tooltip: s.isRo ? 'Șterge' : 'Clear',
+                                tooltip: l10n.clear,
                                 icon: Icon(
                                   Icons.cancel_rounded,
                                   size: 19,
@@ -555,6 +540,49 @@ Future<void> showCreateCampManuallySheet(
                         endDate = nextEnd;
                         tickNotifier.value++;
                       },
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: Theme.of(ctx).brightness == Brightness.dark
+                            ? AppTheme.darkSurfaceAlt
+                            : AppTheme.snowCanvas,
+                        borderRadius:
+                            BorderRadius.circular(AppTheme.radiusSmall),
+                        border: Border.all(
+                          color: AppTheme.subtleBorder(ctx),
+                        ),
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          key: const Key('create_camp_direct_join_switch'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 2,
+                          ),
+                          value: allowDirectInstructorJoin,
+                          onChanged: (v) {
+                            allowDirectInstructorJoin = v;
+                            tickNotifier.value++;
+                          },
+                          title: Text(
+                            l10n.directJoinToggleTitle,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            l10n.directJoinToggleSubtitle,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: AppTheme.mutedText(ctx),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

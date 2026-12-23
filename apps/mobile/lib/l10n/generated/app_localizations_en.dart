@@ -727,4 +727,1029 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get weekdayMon => 'Mon';
+
+  @override
+  String get weekdayTue => 'Tue';
+
+  @override
+  String get weekdayWed => 'Wed';
+
+  @override
+  String get weekdayThu => 'Thu';
+
+  @override
+  String get weekdayFri => 'Fri';
+
+  @override
+  String get weekdaySat => 'Sat';
+
+  @override
+  String get weekdaySun => 'Sun';
+
+  @override
+  String get reportDayTotal => 'day total';
+
+  @override
+  String get reportGuestsHeader =>
+      'Guests / transferred students (on my card):';
+
+  @override
+  String get reportPaidDirectly => 'paid directly';
+
+  @override
+  String get gpxActivityAlpineSki => 'Alpine Ski (Strava)';
+
+  @override
+  String get gpxActivitySnowboard => 'Snowboard (Strava)';
+
+  @override
+  String get gpxActivityBackcountrySki => 'Backcountry Ski (Strava)';
+
+  @override
+  String get gpxActivityWalk => 'Walk / Test';
+
+  @override
+  String get gpxActivityRun => 'Run / Test';
+
+  @override
+  String get gpxActivityRide => 'Ride / Test';
+
+  @override
+  String gpxTrimReasonStationaryEnd(int minutes) {
+    return 'Suggested trimming ~$minutes min of stationary time at the end.';
+  }
+
+  @override
+  String gpxTrimReasonStationaryStart(int minutes) {
+    return 'Suggested trimming ~$minutes min of stationary time at the start.';
+  }
+
+  @override
+  String gpxTrimReasonStationaryBoth(int startMinutes, int endMinutes) {
+    return 'Suggested trimming stationary time (~$startMinutes min start, ~$endMinutes min end).';
+  }
+
+  @override
+  String gpxTrimReasonLeftPoiana(int minutes) {
+    return 'Track left Poiana Brașov — suggested trimming the segment after leaving the resort (~$minutes min).';
+  }
+
+  @override
+  String gpxTrimReasonStartAndLeftPoiana(int startMinutes) {
+    return 'Suggested trimming start idle time (~$startMinutes min) and segment after leaving Poiana Brașov.';
+  }
+
+  @override
+  String get alertWaTitleLost => '⚠️ LOST PARTICIPANT';
+
+  @override
+  String get alertWaTitleEmergency => '🚨 EMERGENCY / INJURY';
+
+  @override
+  String get alertWaTitleLowPoints => '💳 OUT OF CARD POINTS';
+
+  @override
+  String get alertWaTitleMeetup => '📍 ON-SLOPE MEETUP';
+
+  @override
+  String get alertWaInstructorLabel => 'Instructor';
+
+  @override
+  String get alertWaParticipantLabel => 'Participant';
+
+  @override
+  String get alertWaGroupWord => 'Group';
+
+  @override
+  String get alertWaDetailsLabel => 'Details';
+
+  @override
+  String get alertWaLocationLabel => 'Location';
+
+  @override
+  String get deleteLiftTooltip => 'Delete lift';
+
+  @override
+  String get confirmDeleteLiftTitle => 'Confirm lift deletion';
+
+  @override
+  String confirmDeleteLiftBody(
+    String liftName,
+    String valueLabel,
+    String personName,
+  ) {
+    return 'Are you sure you want to delete \"$liftName\" ($valueLabel) for $personName?';
+  }
+
+  @override
+  String get removeBtn => 'Remove';
+
+  @override
+  String studentRemovedFromGroupSnack(String name) {
+    return '$name removed from group (Unassigned).';
+  }
+
+  @override
+  String editLiftPointsTitle(String liftName) {
+    return 'Edit points · $liftName';
+  }
+
+  @override
+  String get editLiftPointsHelp =>
+      'Use when lift point tariffs change mid-season by weekday or conditions.';
+
+  @override
+  String get editLiftPointsGlobalToggle =>
+      'Update globally for all Poiana Brașov camps & verify for today';
+
+  @override
+  String confirmPointsBtn(int points, String unit) {
+    return 'Confirm $points $unit';
+  }
+
+  @override
+  String get step1Of2Label => 'Step 1 of 2';
+
+  @override
+  String get enterLiftAndCostError => 'Please enter lift name and RON cost.';
+
+  @override
+  String get liftUnverifiedTodayHint =>
+      'Unverified today · tap points to confirm';
+
+  @override
+  String get myGroupLabel => 'My group';
+
+  @override
+  String get clearAll => 'Clear all';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get guestStudentTitle => 'Guest Student';
+
+  @override
+  String guestSelectedCount(int count) {
+    return '$count selected (one-off)';
+  }
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get noOtherGroupParticipants =>
+      'No matching participants from other groups.';
+
+  @override
+  String get groupLabel => 'Group';
+
+  @override
+  String get unassigned => 'Unassigned';
+
+  @override
+  String get groupPhotoUpdatedSnack => 'Group photo updated ✓';
+
+  @override
+  String get studentParentPhoneLabel => 'Student / parent phone';
+
+  @override
+  String get skipPhoneCheckboxLabel => 'No phone / I will add it later';
+
+  @override
+  String get noStudentMatchHint =>
+      'No match in the existing list. Tap the button above to add a new student.';
+
+  @override
+  String get currentGroupLabel => 'Current group';
+
+  @override
+  String get noPhone => 'No phone';
+
+  @override
+  String get phoneWord => 'Phone';
+
+  @override
+  String get missingPhonePromptBody =>
+      'Phone number is missing. Add it for slope emergencies or tick the skip option below.';
+
+  @override
+  String get addToGroupBtn => 'Add to group';
+
+  @override
+  String get addBtn => 'Add';
+
+  @override
+  String get newCampStudentTitle => 'New Camp Student';
+
+  @override
+  String addedByInstructorNotice(String badge) {
+    return 'This student will be flagged \"$badge\" so reception spots them in settlement.';
+  }
+
+  @override
+  String get todayTotalLabel => 'Today';
+
+  @override
+  String liftSavedForCountSnack(int count) {
+    return 'Lift saved for $count people ✓';
+  }
+
+  @override
+  String get addLiftFabLabel => 'Add Lift';
+
+  @override
+  String get reportBtnShort => 'Report';
+
+  @override
+  String studentsInGroupCount(int count) {
+    return '$count students in group';
+  }
+
+  @override
+  String get noGroupYetTitle => 'You don\'t have a ski group in this camp yet.';
+
+  @override
+  String groupStudentsHeader(int count) {
+    return 'Group Students ($count)';
+  }
+
+  @override
+  String get addStudentShortBtn => '+ Student';
+
+  @override
+  String get noStudentsInGroupHint =>
+      'No students in your group yet. Tap \"+ Student\" to add.';
+
+  @override
+  String guestsTransferredTodayHeader(int count) {
+    return 'Guests / transferred lifts today ($count)';
+  }
+
+  @override
+  String get campCodeExpiredShort => 'This camp code has expired.';
+
+  @override
+  String get campStatusBadgeLocked => 'LOCKED';
+
+  @override
+  String get campStatusBadgeArchived => 'ARCHIVED';
+
+  @override
+  String get campStatusBadgeLive => 'LIVE';
+
+  @override
+  String get campStatusBadgeUpcoming => 'UPCOMING';
+
+  @override
+  String get campStatusBadgePast => 'PAST';
+
+  @override
+  String get fabFromExcel => 'From Excel (.xlsx)';
+
+  @override
+  String get fabCreateManual => 'Create manually';
+
+  @override
+  String get emptyCampsAdminHint =>
+      'Tap the + button below to import camps from Excel (.xlsx) or create one manually.';
+
+  @override
+  String campsShownCount(int count) {
+    return '$count camps shown';
+  }
+
+  @override
+  String pastCampsChip(String prefix, int count) {
+    return '${prefix}Past ($count)';
+  }
+
+  @override
+  String pendingInstructorsBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instructors awaiting approval',
+      one: '1 instructor awaiting approval',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noActiveOrUpcomingCamps =>
+      'No active or upcoming camps right now.';
+
+  @override
+  String showPastCampsBtn(int count) {
+    return 'Show past camps ($count)';
+  }
+
+  @override
+  String get roleManagerBadge => 'MANAGER';
+
+  @override
+  String get roleAdminBadge => 'ADMIN';
+
+  @override
+  String get roleInstructorBadge => 'INSTRUCTOR';
+
+  @override
+  String campPendingCountBadge(int count) {
+    return '$count pending';
+  }
+
+  @override
+  String codeCopiedSnack(String code) {
+    return 'Code copied: $code';
+  }
+
+  @override
+  String get campActiveCheckBadge => 'Active ✓';
+
+  @override
+  String get campTypeAdultSki => 'Adult Ski';
+
+  @override
+  String get campTypeSnowboard => 'Snowboard';
+
+  @override
+  String get campTypeAdultMixed => 'Ski & Snowboard';
+
+  @override
+  String get campTypeAdolescents => 'Adolescents';
+
+  @override
+  String get campTypeKids => 'Kids Camp (A + C)';
+
+  @override
+  String get campTypeSkiTouring => 'Ski Touring (Multi-resort)';
+
+  @override
+  String get campTypeSkiTouringShort => 'Ski Touring';
+
+  @override
+  String get importExcelTitle => 'Import Camps from Excel (.xlsx)';
+
+  @override
+  String get importExcelDescription =>
+      'Files are parsed locally and saved directly to Firestore with you automatically set as Camp Manager and an expiring invite code.';
+
+  @override
+  String get importExcelShift2027 => 'Automatically shift dates to 2027';
+
+  @override
+  String get importExcelEmptyCamp =>
+      'Empty camp (students, deposits, cards — skip old points)';
+
+  @override
+  String get importExcelChooseFiles => 'Choose .xlsx files (multi-select)';
+
+  @override
+  String importExcelChangeFiles(int count) {
+    return 'Change files ($count selected)';
+  }
+
+  @override
+  String importExcelSummaryCounts(int students, int cards, int lifts) {
+    return '$students students · $cards cards · $lifts lifts';
+  }
+
+  @override
+  String importExcelCodeExpires(String code, String date) {
+    return 'Code: $code (expires $date)';
+  }
+
+  @override
+  String importExcelSuccessSnack(int count) {
+    return 'Imported $count camps into Firestore ✓';
+  }
+
+  @override
+  String importCountBtn(int count) {
+    return 'Import ($count)';
+  }
+
+  @override
+  String get createNewCampTitle => 'Create New Camp';
+
+  @override
+  String campCreatedSnack(String code) {
+    return 'Camp created ✓ Code: $code';
+  }
+
+  @override
+  String get createCampBtn => 'Create Camp';
+
+  @override
+  String get campNameHintLabel => 'Camp name (e.g. Ski Touring - 2027)';
+
+  @override
+  String get campTypeLabel => 'Camp type';
+
+  @override
+  String get instructorInviteCodeLabel => 'Instructor invite code';
+
+  @override
+  String get campManagersSheetTitle => 'Camp Managers (Co-leads)';
+
+  @override
+  String get campManagersSheetSubtitle =>
+      'Any active colleague selected here gets camp-level management rights strictly for this camp.';
+
+  @override
+  String get enrolledInstructorsSheetTitle => 'Enrolled Camp Instructors';
+
+  @override
+  String get editCampTitle => 'Edit Camp';
+
+  @override
+  String get campUpdatedSnack => 'Camp updated ✓';
+
+  @override
+  String get campNameLabel => 'Camp name';
+
+  @override
+  String get campStatusLabel => 'Camp status';
+
+  @override
+  String get campStatusOptionActive => 'Active';
+
+  @override
+  String get campStatusOptionLocked => 'Locked (read-only)';
+
+  @override
+  String get campStatusOptionArchived => 'Archived (past)';
+
+  @override
+  String get deleteCampDialogTitle => 'Delete camp permanently?';
+
+  @override
+  String deleteCampDialogBody(String campName) {
+    return 'Are you sure you want to permanently delete \"$campName\" and all its students, groups, and lift events?';
+  }
+
+  @override
+  String get deleteCampBtn => 'Delete camp';
+
+  @override
+  String get campNotFound => 'Camp not found.';
+
+  @override
+  String get editCampTooltip => 'Edit camp';
+
+  @override
+  String get bentoStudentsLabel => 'Students';
+
+  @override
+  String get bentoGroupsLabel => 'Groups';
+
+  @override
+  String get bentoCardsLabel => 'Cards';
+
+  @override
+  String get activeCampGoToGroupBtn => 'Active camp ✓ · Go to My Group';
+
+  @override
+  String get openInMyGroupBtn => 'Open in My Group';
+
+  @override
+  String campPendingInstructorsTitle(int count) {
+    return 'Pending Instructors ($count)';
+  }
+
+  @override
+  String get campPendingInstructorsSubtitle =>
+      'Entered this camp code and are waiting for your approval.';
+
+  @override
+  String get infoAndScheduleTitle => 'Info & Schedule';
+
+  @override
+  String get inviteCodeLabel => 'Invite code';
+
+  @override
+  String groupsSectionHeader(int count) {
+    return 'Groups ($count)';
+  }
+
+  @override
+  String get noGroupsCreatedYet => 'No ski groups created in this camp yet.';
+
+  @override
+  String get studentsCountWord => 'students';
+
+  @override
+  String get noStudentsAssignedYet => 'No students assigned yet.';
+
+  @override
+  String unassignedParticipantsHeader(int count) {
+    return 'Unassigned participants ($count)';
+  }
+
+  @override
+  String instructorsSectionHeader(int count) {
+    return 'Instructors ($count)';
+  }
+
+  @override
+  String managersCountBtn(int count) {
+    return 'Managers ($count)';
+  }
+
+  @override
+  String enrolledCountBtn(int count) {
+    return 'Enrolled ($count)';
+  }
+
+  @override
+  String instructorsEnrolledSummary(int count) {
+    return '$count instructors enrolled in app.';
+  }
+
+  @override
+  String get appEnrolledLabel => 'App enrolled';
+
+  @override
+  String get editProfileTitle => 'Edit Profile Details';
+
+  @override
+  String get editProfilePhoneNote =>
+      'Your phone number can also be used to sign in to the app.';
+
+  @override
+  String get profileUpdatedSnack => 'Profile updated ✓';
+
+  @override
+  String get biometricEnableReason =>
+      'Verify Fingerprint or Face ID to enable quick biometric unlock';
+
+  @override
+  String get biometricEnabledSnack => 'Fingerprint / Face ID enabled ✓';
+
+  @override
+  String get biometricEnableFailedSnack =>
+      'Activation cancelled or biometric sensor unavailable.';
+
+  @override
+  String get biometricDisabledSnack => 'Fingerprint / Face ID disabled.';
+
+  @override
+  String manageUsersSheetTitle(int count) {
+    return 'Instructors & Account Approvals ($count)';
+  }
+
+  @override
+  String get manageUsersManagerSubtitle =>
+      'As Camp Manager you can approve or reject requests for your camps.';
+
+  @override
+  String get approveBtn => 'Approve';
+
+  @override
+  String get deactivateAccountTitle => 'Deactivate account?';
+
+  @override
+  String deactivateAccountBody(String name) {
+    return '$name will lose access to camps until reactivated.';
+  }
+
+  @override
+  String get deactivateBtn => 'Deactivate';
+
+  @override
+  String get roleOptionInstructor => 'Role: Instructor';
+
+  @override
+  String get roleOptionCampManager => 'Role: Camp Manager';
+
+  @override
+  String get roleOptionAdmin => 'Role: Admin';
+
+  @override
+  String get deactivateAccountMenu => 'Deactivate account';
+
+  @override
+  String get profilePhotoUpdatedSnack => 'Profile photo updated ✓';
+
+  @override
+  String get editNameAndPhoneTooltip => 'Edit name & phone';
+
+  @override
+  String get biometricSettingTitle => 'Fingerprint / Face ID';
+
+  @override
+  String get biometricSubActive =>
+      'Active · Quick unlock on launch or manual lock';
+
+  @override
+  String get biometricSubSupported =>
+      'Unlock the app quickly with Fingerprint or Face ID (works offline)';
+
+  @override
+  String get biometricSubUnsupported => 'Unavailable on this device or browser';
+
+  @override
+  String get adminSectionTitle => 'Firebase Admin (v2)';
+
+  @override
+  String get managerSectionTitle => 'Camp Manager (v2)';
+
+  @override
+  String get importExcelTileTitle => 'Import camps from Excel (.xlsx)';
+
+  @override
+  String get importExcelTileSubtitle =>
+      'Upload one or more .xlsx files for 2027 directly to Firestore';
+
+  @override
+  String get adminUsersTileTitle => 'Instructors, Roles & Approvals';
+
+  @override
+  String get managerUsersTileTitle => 'Approve New Instructors';
+
+  @override
+  String get adminUsersTileSubtitle =>
+      'Approve accounts, assign Camp Managers, or revoke access';
+
+  @override
+  String get managerUsersTileSubtitle => 'Approve pending instructor accounts';
+
+  @override
+  String get lockBiometricTileTitle => 'Lock (Fingerprint / Face ID)';
+
+  @override
+  String get lockBiometricTileSubtitle =>
+      'Keeps 1-tap biometric unlock on Login screen';
+
+  @override
+  String get fullSignOut => 'Full Sign Out';
+
+  @override
+  String get gpxRecoveredTrackTitle => 'Recovered GPX Track';
+
+  @override
+  String get gpxTrimSaveTitle => 'Trim & Save GPX (Strava)';
+
+  @override
+  String get discardGpxDialogTitle => 'Discard GPX track?';
+
+  @override
+  String get discardGpxDialogBody =>
+      'The GPS points recorded in this session will be permanently deleted.';
+
+  @override
+  String get discardGpxConfirmBtn => 'Discard';
+
+  @override
+  String get gpxLegendKept => 'Kept';
+
+  @override
+  String get gpxLegendTrimmed => 'Trimmed';
+
+  @override
+  String get gpxApplySuggestionBtn => 'Apply suggestion';
+
+  @override
+  String get gpxFullTrackBtn => 'Full track';
+
+  @override
+  String get gpxTrackTitleLabel => 'Track title (Strava)';
+
+  @override
+  String get gpxActivityTypeLabel => 'Strava activity type';
+
+  @override
+  String get gpxSaveAndShareBtn => 'Save & Share .gpx (Strava)';
+
+  @override
+  String get gpxDownloadBtn => 'Download .gpx';
+
+  @override
+  String get gpxSaveOnlyBtn => 'Save only';
+
+  @override
+  String get gpxDiscardBtn => 'Discard track';
+
+  @override
+  String get gpxSpeedLabel => 'Speed';
+
+  @override
+  String get timeNowShort => 'now';
+
+  @override
+  String gpxDownloadedSnack(String fileName) {
+    return 'Downloaded: $fileName (ready for Strava upload).';
+  }
+
+  @override
+  String gpxSavedSnack(String distanceKm, int dropM) {
+    return 'GPX saved: $distanceKm km · ${dropM}m↓';
+  }
+
+  @override
+  String get gpsErrServiceDisabledTitle => 'Location services off';
+
+  @override
+  String get gpsErrServiceDisabledSub =>
+      'Enable device Location Services (GPS) to record your track.';
+
+  @override
+  String get gpsErrSignalUnavailableTitle => 'GPS signal unavailable';
+
+  @override
+  String get gpsErrSignalUnavailableSub =>
+      'Could not get a GPS fix yet. Try outdoors or near a window and check that Location is enabled.';
+
+  @override
+  String get gpsErrPermissionDeniedTitle => 'Location permission needed';
+
+  @override
+  String get gpsErrPermissionDeniedSub =>
+      'Allow location access so we can record your real GPX track.';
+
+  @override
+  String get gpsErrPermissionBlockedTitle => 'Location access blocked';
+
+  @override
+  String get gpsErrPermissionBlockedSub =>
+      'Location access was previously blocked for this app / site.';
+
+  @override
+  String get gpsPwaStepsIos =>
+      '1. Open Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Return to PdF Points and tap \"Retry GPS\".';
+
+  @override
+  String get gpsPwaStepsAndroid =>
+      '1. Long-press the PdF Points app icon (or tap the icon next to the URL bar in Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Return here and tap \"Retry GPS\".';
+
+  @override
+  String get gpsPwaHowToHeader =>
+      'How to enable in PWA (browsers block opening OS Settings directly):';
+
+  @override
+  String get openSettingsBtn => 'Open Settings';
+
+  @override
+  String get retryGpsBtn => 'Retry GPS';
+
+  @override
+  String get testDemoTrackBtn => 'Test with simulated Demo track';
+
+  @override
+  String get realGpsStartedSnack =>
+      'Real GPS started — track auto-saves locally on every point.';
+
+  @override
+  String get trackTooShortSnack =>
+      'Track too short (minimum 2 GPS points). Move a few meters and try again.';
+
+  @override
+  String get lastLiftLabel => 'Last lift';
+
+  @override
+  String get centerMapBtn => 'Center';
+
+  @override
+  String get callBtn => 'Call';
+
+  @override
+  String get alertPinAddedSnack => 'Alert pin added to the map.';
+
+  @override
+  String get alertsCoordinationTitle => 'Alerts & Coordination';
+
+  @override
+  String get showOnMapTooltip => 'Show on map';
+
+  @override
+  String get dropPinAndWhatsAppHeader => 'Drop map pin + WhatsApp message';
+
+  @override
+  String get alertLostSub => 'Pick student from group + share pin on WhatsApp';
+
+  @override
+  String get alertEmergencySub =>
+      'Pick participant + GPS coordinates for fast help';
+
+  @override
+  String get alertMeetupSub =>
+      'Meetup pin for instructors (e.g. lunch / regroup)';
+
+  @override
+  String get alertLowPointsSub => 'Let nearby instructors know you need points';
+
+  @override
+  String get searchBoostActiveTitle => 'Search Boost active (30s)';
+
+  @override
+  String get searchBoostEnableTitle => 'Enable Search Boost (20 min · 30s)';
+
+  @override
+  String get searchBoostSubtitle =>
+      'Updates pin faster; auto-reverts to 3 min.';
+
+  @override
+  String get stopBtn => 'Stop';
+
+  @override
+  String get startBtn => 'Start';
+
+  @override
+  String get searchStudentGroupFirstHint =>
+      'Search student (your group first)...';
+
+  @override
+  String myGroupNamedHeader(String groupName) {
+    return 'My group ($groupName)';
+  }
+
+  @override
+  String get otherCampParticipantsHeader => 'Other camp participants';
+
+  @override
+  String get shortDetailsOptionalLabel => 'Short details (optional)';
+
+  @override
+  String get pinOnlyBtn => 'Pin only';
+
+  @override
+  String get pinAndWhatsAppBtn => 'Pin + WhatsApp';
+
+  @override
+  String get aStudentFallback => 'a student';
+
+  @override
+  String alertDefaultLost(String who) {
+    return 'Looking for $who — anyone nearby on the slope?';
+  }
+
+  @override
+  String alertDefaultEmergency(String who) {
+    return 'Emergency / injury ($who) — need help at the pinned location!';
+  }
+
+  @override
+  String get alertDefaultMeetup => 'Meet at the pinned location!';
+
+  @override
+  String get alertDefaultLowPoints =>
+      'Out of card points — anyone near the lift gates?';
+
+  @override
+  String get noGpxTracksSavedYet =>
+      'No GPX tracks saved yet. Tap \"Rec GPX\" on the map to record a run.';
+
+  @override
+  String get showOnMapBtn => 'Show on map';
+
+  @override
+  String mapStatusSolo(int count) {
+    return 'Solo Mode · $count GPX tracks';
+  }
+
+  @override
+  String get mapStatusSearchBoost => 'Search Boost · 30s';
+
+  @override
+  String get mapStatusPinLive => 'Pin live · 3 min';
+
+  @override
+  String mapStatusPoianaInstructors(int count) {
+    return 'Poiana · $count instructors';
+  }
+
+  @override
+  String get pwaKeepScreenAwakeBanner =>
+      'PWA: keep screen awake · auto-saving locally';
+
+  @override
+  String recoveredGpxBanner(int count) {
+    return 'Recovered GPX ($count pts)';
+  }
+
+  @override
+  String get trimAndSaveBtn => 'Trim & Save';
+
+  @override
+  String get openSnowMapPistesTooltip => 'OpenSnowMap Pistes';
+
+  @override
+  String get myLocationGpsTooltip => 'My location (GPS)';
+
+  @override
+  String get stopGpxBtn => 'Stop GPX';
+
+  @override
+  String get recGpxBtn => 'Rec GPX';
+
+  @override
+  String get pin3mBtn => 'Pin 3m';
+
+  @override
+  String get pinLocationBtn => 'Pin';
+
+  @override
+  String get manageUsersPageTitle => 'Instructors & Approvals';
+
+  @override
+  String get manageUsersSearchHint => 'Search by name, email or phone...';
+
+  @override
+  String manageUsersTabPending(int count) {
+    return 'Pending ($count)';
+  }
+
+  @override
+  String manageUsersTabActive(int count) {
+    return 'Active ($count)';
+  }
+
+  @override
+  String manageUsersTabBlocked(int count) {
+    return 'Blocked ($count)';
+  }
+
+  @override
+  String get manageUsersEmptyPending =>
+      'No pending instructor approval requests right now.';
+
+  @override
+  String get manageUsersEmptyActive => 'No active accounts found.';
+
+  @override
+  String get manageUsersEmptyBlocked => 'No blocked accounts.';
+
+  @override
+  String get manageUsersNoSearchResults => 'No accounts match your search.';
+
+  @override
+  String get blockedBadge => 'BLOCKED';
+
+  @override
+  String get blockAccountMenu => 'Block account';
+
+  @override
+  String get unblockAccountBtn => 'Unblock';
+
+  @override
+  String get deleteProfileBtn => 'Delete';
+
+  @override
+  String get unblockDialogTitle => 'Unblock account?';
+
+  @override
+  String unblockDialogBody(String name, String email) {
+    return '$name ($email) will be unblocked and returned to unverified status so they can enter a camp invite code again.';
+  }
+
+  @override
+  String get unblockConfirmBtn => 'Unblock';
+
+  @override
+  String accountUnblockedSnack(String name) {
+    return '$name has been unblocked ✓';
+  }
+
+  @override
+  String get deleteBlockedDialogTitle => 'Delete blocked profile?';
+
+  @override
+  String deleteBlockedDialogBody(String name, String email) {
+    return 'This deletes $name ($email) from the app database (Firestore) and frees their phone number.\n\nNote: Firebase Auth email/password credentials remain until deleted from Firebase Console or Web Admin.';
+  }
+
+  @override
+  String get deleteBlockedConfirmBtn => 'Delete profile';
+
+  @override
+  String profileDeletedSnack(String name) {
+    return '$name profile deleted.';
+  }
+
+  @override
+  String get directJoinToggleTitle => 'Direct instructor enrollment';
+
+  @override
+  String get directJoinToggleSubtitle =>
+      'Instructors with this camp code join immediately without manual approval. Changes can be undone per instructor in Web Admin.';
+
+  @override
+  String get directJoinActiveBadge => 'Direct join';
+
+  @override
+  String pendingDirectEnrolledSnack(String campName) {
+    return 'Account activated & enrolled in $campName ✓';
+  }
+
+  @override
+  String get pendingShortBlockBtn => 'Block';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get refresh => 'Refresh';
 }

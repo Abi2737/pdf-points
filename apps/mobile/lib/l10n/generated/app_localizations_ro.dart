@@ -731,4 +731,1039 @@ class AppLocalizationsRo extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get weekdayMon => 'Lun';
+
+  @override
+  String get weekdayTue => 'Mar';
+
+  @override
+  String get weekdayWed => 'Mie';
+
+  @override
+  String get weekdayThu => 'Joi';
+
+  @override
+  String get weekdayFri => 'Vin';
+
+  @override
+  String get weekdaySat => 'Sâm';
+
+  @override
+  String get weekdaySun => 'Dum';
+
+  @override
+  String get reportDayTotal => 'total zi';
+
+  @override
+  String get reportGuestsHeader =>
+      'Alți participanți / mutați (pe cartela mea):';
+
+  @override
+  String get reportPaidDirectly => 'plătit direct';
+
+  @override
+  String get gpxActivityAlpineSki => 'Schi alpin (Strava)';
+
+  @override
+  String get gpxActivitySnowboard => 'Snowboard (Strava)';
+
+  @override
+  String get gpxActivityBackcountrySki => 'Schi de tură (Strava)';
+
+  @override
+  String get gpxActivityWalk => 'Plimbare / Test';
+
+  @override
+  String get gpxActivityRun => 'Alergare / Test';
+
+  @override
+  String get gpxActivityRide => 'Bicicletă / Test';
+
+  @override
+  String gpxTrimReasonStationaryEnd(int minutes) {
+    return 'Am sugerat tăierea a ~$minutes min de staționare la final.';
+  }
+
+  @override
+  String gpxTrimReasonStationaryStart(int minutes) {
+    return 'Am sugerat tăierea a ~$minutes min de staționare la început.';
+  }
+
+  @override
+  String gpxTrimReasonStationaryBoth(int startMinutes, int endMinutes) {
+    return 'Am sugerat tăierea staționării (~$startMinutes min la start, ~$endMinutes min la final).';
+  }
+
+  @override
+  String gpxTrimReasonLeftPoiana(int minutes) {
+    return 'Traseul a ieșit din Poiana Brașov — am sugerat tăierea drumului după stațiune (~$minutes min).';
+  }
+
+  @override
+  String gpxTrimReasonStartAndLeftPoiana(int startMinutes) {
+    return 'Am sugerat tăierea staționării de la start (~$startMinutes min) și segmentul după ieșirea din Poiana Brașov.';
+  }
+
+  @override
+  String get alertWaTitleLost => '⚠️ PARTICIPANT RĂTĂCIT';
+
+  @override
+  String get alertWaTitleEmergency => '🚨 URGENȚĂ / ACCIDENTARE';
+
+  @override
+  String get alertWaTitleLowPoints => '💳 FĂRĂ PUNCTE PE CARTELĂ';
+
+  @override
+  String get alertWaTitleMeetup => '📍 ÎNTÂLNIRE PE PÂRTIE';
+
+  @override
+  String get alertWaInstructorLabel => 'Instructor';
+
+  @override
+  String get alertWaParticipantLabel => 'Participant';
+
+  @override
+  String get alertWaGroupWord => 'Grupa';
+
+  @override
+  String get alertWaDetailsLabel => 'Detalii';
+
+  @override
+  String get alertWaLocationLabel => 'Locație';
+
+  @override
+  String get deleteLiftTooltip => 'Șterge urcarea';
+
+  @override
+  String get confirmDeleteLiftTitle => 'Confirmă ștergerea urcării';
+
+  @override
+  String confirmDeleteLiftBody(
+    String liftName,
+    String valueLabel,
+    String personName,
+  ) {
+    return 'Sigur vrei să ștergi urcarea „$liftName” ($valueLabel) pentru $personName?';
+  }
+
+  @override
+  String get removeBtn => 'Scoate';
+
+  @override
+  String studentRemovedFromGroupSnack(String name) {
+    return '$name a fost scos din grupă (Nealocat).';
+  }
+
+  @override
+  String editLiftPointsTitle(String liftName) {
+    return 'Modifică punctele · $liftName';
+  }
+
+  @override
+  String get editLiftPointsHelp =>
+      'Util când tariful în puncte se schimbă în timpul sezonului sau în funcție de zi/condiții.';
+
+  @override
+  String get editLiftPointsGlobalToggle =>
+      'Actualizează global pentru toate taberele din Poiana Brașov și confirmă pt azi';
+
+  @override
+  String confirmPointsBtn(int points, String unit) {
+    return 'Confirmă $points $unit';
+  }
+
+  @override
+  String get step1Of2Label => 'Pasul 1 din 2';
+
+  @override
+  String get enterLiftAndCostError =>
+      'Completează mijlocul de urcare și costul în RON.';
+
+  @override
+  String get liftUnverifiedTodayHint =>
+      'Neverificat azi · apasă pe puncte pt confirmare';
+
+  @override
+  String get myGroupLabel => 'Grupa mea';
+
+  @override
+  String get clearAll => 'Debifează toți';
+
+  @override
+  String get selectAll => 'Selectează toți';
+
+  @override
+  String get guestStudentTitle => 'Altă grupă';
+
+  @override
+  String guestSelectedCount(int count) {
+    return '$count selectați (one-off)';
+  }
+
+  @override
+  String get done => 'Gata';
+
+  @override
+  String get noOtherGroupParticipants =>
+      'Nu s-a găsit niciun participant din altă grupă.';
+
+  @override
+  String get groupLabel => 'Grupa';
+
+  @override
+  String get unassigned => 'Nealocat';
+
+  @override
+  String get groupPhotoUpdatedSnack => 'Poza grupei a fost actualizată ✓';
+
+  @override
+  String get studentParentPhoneLabel => 'Telefon participant / părinte';
+
+  @override
+  String get skipPhoneCheckboxLabel => 'Nu are telefon / completez mai târziu';
+
+  @override
+  String get noStudentMatchHint =>
+      'Niciun rezultat în lista existentă. Folosește butonul de mai sus pentru a adăuga un elev nou.';
+
+  @override
+  String get currentGroupLabel => 'Grupa actuală';
+
+  @override
+  String get noPhone => 'Fără telefon';
+
+  @override
+  String get phoneWord => 'Telefon';
+
+  @override
+  String get missingPhonePromptBody =>
+      'Numărul de telefon lipsește. Introdu-l acum pentru urgențe pe pârtie sau bifează mai jos.';
+
+  @override
+  String get addToGroupBtn => 'Adaugă în grupă';
+
+  @override
+  String get addBtn => 'Adaugă';
+
+  @override
+  String get newCampStudentTitle => 'Elev nou în tabără';
+
+  @override
+  String addedByInstructorNotice(String badge) {
+    return 'Elevul va fi marcat cu „$badge” ca recepția să îl vadă imediat în decont.';
+  }
+
+  @override
+  String get todayTotalLabel => 'Total azi';
+
+  @override
+  String liftSavedForCountSnack(int count) {
+    return 'Urcare salvată pentru $count persoane ✓';
+  }
+
+  @override
+  String get addLiftFabLabel => 'Urcare';
+
+  @override
+  String get reportBtnShort => 'Raport';
+
+  @override
+  String studentsInGroupCount(int count) {
+    return '$count elevi în grupă';
+  }
+
+  @override
+  String get noGroupYetTitle => 'Nu ai încă o grupă creată în această tabără.';
+
+  @override
+  String groupStudentsHeader(int count) {
+    return 'Elevii grupei ($count)';
+  }
+
+  @override
+  String get addStudentShortBtn => '+ Elev';
+
+  @override
+  String get noStudentsInGroupHint =>
+      'Nu ai încă elevi în grupă. Apasă „+ Elev” pentru a adăuga.';
+
+  @override
+  String guestsTransferredTodayHeader(int count) {
+    return 'Alți participanți / mutați azi ($count)';
+  }
+
+  @override
+  String get campCodeExpiredShort => 'Acest cod de tabără a expirat.';
+
+  @override
+  String get campStatusBadgeLocked => 'BLOCATĂ';
+
+  @override
+  String get campStatusBadgeArchived => 'ARHIVATĂ';
+
+  @override
+  String get campStatusBadgeLive => 'LIVE';
+
+  @override
+  String get campStatusBadgeUpcoming => 'VIITOARE';
+
+  @override
+  String get campStatusBadgePast => 'TRECUTĂ';
+
+  @override
+  String get fabFromExcel => 'Din Excel (.xlsx)';
+
+  @override
+  String get fabCreateManual => 'Creează manual';
+
+  @override
+  String get emptyCampsAdminHint =>
+      'Apasă butonul + din dreapta jos pentru a importa taberele din Excel (.xlsx) sau a crea una manual.';
+
+  @override
+  String campsShownCount(int count) {
+    return '$count tabere afișate';
+  }
+
+  @override
+  String pastCampsChip(String prefix, int count) {
+    return '${prefix}Trecute ($count)';
+  }
+
+  @override
+  String pendingInstructorsBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count instructori așteaptă aprobare',
+      one: '1 instructor așteaptă aprobare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noActiveOrUpcomingCamps =>
+      'Nu ai tabere active sau viitoare momentan.';
+
+  @override
+  String showPastCampsBtn(int count) {
+    return 'Arată taberele trecute ($count)';
+  }
+
+  @override
+  String get roleManagerBadge => 'RESPONSABIL';
+
+  @override
+  String get roleAdminBadge => 'ADMIN';
+
+  @override
+  String get roleInstructorBadge => 'INSTRUCTOR';
+
+  @override
+  String campPendingCountBadge(int count) {
+    return '$count în așteptare';
+  }
+
+  @override
+  String codeCopiedSnack(String code) {
+    return 'Cod copiat: $code';
+  }
+
+  @override
+  String get campActiveCheckBadge => 'Activă ✓';
+
+  @override
+  String get campTypeAdultSki => 'Schi Adulți';
+
+  @override
+  String get campTypeSnowboard => 'Snowboard';
+
+  @override
+  String get campTypeAdultMixed => 'Schi & Snowboard';
+
+  @override
+  String get campTypeAdolescents => 'Adolescenți';
+
+  @override
+  String get campTypeKids => 'Tabără Copii (A + C)';
+
+  @override
+  String get campTypeSkiTouring => 'Ski de Tură (Multi-locație)';
+
+  @override
+  String get campTypeSkiTouringShort => 'Ski de Tură';
+
+  @override
+  String get importExcelTitle => 'Importă tabere din Excel (.xlsx)';
+
+  @override
+  String get importExcelDescription =>
+      'Fișierele sunt procesate local și salvate direct în Firestore, cu tine pus automat ca responsabil de tabără și cod de invitație cu expirare.';
+
+  @override
+  String get importExcelShift2027 => 'Mută automat datele pe 2027';
+
+  @override
+  String get importExcelEmptyCamp =>
+      'Tabără goală (participanți, avansuri, cartele — fără punctele vechi)';
+
+  @override
+  String get importExcelChooseFiles =>
+      'Alege fișiere .xlsx (poți selecta mai multe)';
+
+  @override
+  String importExcelChangeFiles(int count) {
+    return 'Schimbă fișierele ($count selectate)';
+  }
+
+  @override
+  String importExcelSummaryCounts(int students, int cards, int lifts) {
+    return '$students elevi · $cards cartele · $lifts urcări';
+  }
+
+  @override
+  String importExcelCodeExpires(String code, String date) {
+    return 'Cod: $code (expiră $date)';
+  }
+
+  @override
+  String importExcelSuccessSnack(int count) {
+    return 'Am importat $count tabere în Firestore ✓';
+  }
+
+  @override
+  String importCountBtn(int count) {
+    return 'Importă ($count)';
+  }
+
+  @override
+  String get createNewCampTitle => 'Creează tabără nouă';
+
+  @override
+  String campCreatedSnack(String code) {
+    return 'Tabără creată ✓ Cod: $code';
+  }
+
+  @override
+  String get createCampBtn => 'Creează tabăra';
+
+  @override
+  String get campNameHintLabel => 'Nume tabără (ex. Ski de Tură - 2027)';
+
+  @override
+  String get campTypeLabel => 'Tip tabără';
+
+  @override
+  String get instructorInviteCodeLabel => 'Cod invitație instructori';
+
+  @override
+  String get campManagersSheetTitle => 'Responsabili de tabără';
+
+  @override
+  String get campManagersSheetSubtitle =>
+      'Orice coleg activ selectat aici primește drepturi de administrare strict pe această tabără.';
+
+  @override
+  String get enrolledInstructorsSheetTitle => 'Instructori înrolați în tabără';
+
+  @override
+  String get editCampTitle => 'Editează tabăra';
+
+  @override
+  String get campUpdatedSnack => 'Tabăra a fost actualizată ✓';
+
+  @override
+  String get campNameLabel => 'Nume tabără';
+
+  @override
+  String get campStatusLabel => 'Status tabără';
+
+  @override
+  String get campStatusOptionActive => 'Activă';
+
+  @override
+  String get campStatusOptionLocked => 'Blocată (doar citire)';
+
+  @override
+  String get campStatusOptionArchived => 'Arhivată (trecută)';
+
+  @override
+  String get deleteCampDialogTitle => 'Ștergi definitiv tabăra?';
+
+  @override
+  String deleteCampDialogBody(String campName) {
+    return 'Sigur vrei să ștergi „$campName” cu toți participanții, grupele și urcările ei? Acțiunea nu poate fi anulată.';
+  }
+
+  @override
+  String get deleteCampBtn => 'Șterge tabăra';
+
+  @override
+  String get campNotFound => 'Tabăra nu a fost găsită.';
+
+  @override
+  String get editCampTooltip => 'Editează tabăra';
+
+  @override
+  String get bentoStudentsLabel => 'Elevi';
+
+  @override
+  String get bentoGroupsLabel => 'Grupe';
+
+  @override
+  String get bentoCardsLabel => 'Cartele';
+
+  @override
+  String get activeCampGoToGroupBtn => 'Tabără activă ✓ · Mergi la Grupa Mea';
+
+  @override
+  String get openInMyGroupBtn => 'Deschide în Grupa Mea';
+
+  @override
+  String campPendingInstructorsTitle(int count) {
+    return 'Instructori în așteptare ($count)';
+  }
+
+  @override
+  String get campPendingInstructorsSubtitle =>
+      'Au introdus codul acestei tabere și așteaptă aprobarea ta.';
+
+  @override
+  String get infoAndScheduleTitle => 'Informații & Program';
+
+  @override
+  String get inviteCodeLabel => 'Cod invitație';
+
+  @override
+  String groupsSectionHeader(int count) {
+    return 'Grupe ($count)';
+  }
+
+  @override
+  String get noGroupsCreatedYet =>
+      'Nu există grupe create încă în această tabără.';
+
+  @override
+  String get studentsCountWord => 'elevi';
+
+  @override
+  String get noStudentsAssignedYet => 'Niciun elev alocat încă.';
+
+  @override
+  String unassignedParticipantsHeader(int count) {
+    return 'Participanți nealocați ($count)';
+  }
+
+  @override
+  String instructorsSectionHeader(int count) {
+    return 'Instructori ($count)';
+  }
+
+  @override
+  String managersCountBtn(int count) {
+    return 'Responsabili ($count)';
+  }
+
+  @override
+  String enrolledCountBtn(int count) {
+    return 'Înrolați ($count)';
+  }
+
+  @override
+  String instructorsEnrolledSummary(int count) {
+    return '$count instructori înrolați în aplicație.';
+  }
+
+  @override
+  String get appEnrolledLabel => 'Înrolat în app';
+
+  @override
+  String get editProfileTitle => 'Editează datele de profil';
+
+  @override
+  String get editProfilePhoneNote =>
+      'Numărul de telefon poate fi folosit și pentru autentificarea în aplicație.';
+
+  @override
+  String get profileUpdatedSnack => 'Datele de profil au fost actualizate ✓';
+
+  @override
+  String get biometricEnableReason =>
+      'Confirmă amprenta sau Face ID pentru a activa autentificarea rapidă';
+
+  @override
+  String get biometricEnabledSnack =>
+      'Autentificarea cu Amprentă / Face ID a fost activată ✓';
+
+  @override
+  String get biometricEnableFailedSnack =>
+      'Activarea a fost anulată sau senzorul biometric nu a răspuns.';
+
+  @override
+  String get biometricDisabledSnack =>
+      'Autentificarea cu Amprentă / Face ID a fost dezactivată.';
+
+  @override
+  String manageUsersSheetTitle(int count) {
+    return 'Instructori & Aprobări conturi ($count)';
+  }
+
+  @override
+  String get manageUsersManagerSubtitle =>
+      'Ca Responsabil de tabără poți aproba sau respinge cererile pentru taberele tale.';
+
+  @override
+  String get approveBtn => 'Aprobă';
+
+  @override
+  String get deactivateAccountTitle => 'Dezactivezi contul?';
+
+  @override
+  String deactivateAccountBody(String name) {
+    return '$name nu va mai putea accesa taberele până la reactivare.';
+  }
+
+  @override
+  String get deactivateBtn => 'Dezactivează';
+
+  @override
+  String get roleOptionInstructor => 'Rol: Instructor';
+
+  @override
+  String get roleOptionCampManager => 'Rol: Responsabil de tabără';
+
+  @override
+  String get roleOptionAdmin => 'Rol: Admin';
+
+  @override
+  String get deactivateAccountMenu => 'Dezactivează contul';
+
+  @override
+  String get profilePhotoUpdatedSnack => 'Poza de profil a fost actualizată ✓';
+
+  @override
+  String get editNameAndPhoneTooltip => 'Editează nume & telefon';
+
+  @override
+  String get biometricSettingTitle => 'Amprentă / Face ID';
+
+  @override
+  String get biometricSubActive =>
+      'Activ · Deblocare rapidă la deschidere sau blocare manuală';
+
+  @override
+  String get biometricSubSupported =>
+      'Deblochează aplicația rapid cu amprenta sau Face ID (inclusiv offline)';
+
+  @override
+  String get biometricSubUnsupported =>
+      'Indisponibil pe acest dispozitiv sau browser';
+
+  @override
+  String get adminSectionTitle => 'Administrare Firebase (v2)';
+
+  @override
+  String get managerSectionTitle => 'Responsabil de tabără (v2)';
+
+  @override
+  String get importExcelTileTitle => 'Importă tabere din Excel (.xlsx)';
+
+  @override
+  String get importExcelTileSubtitle =>
+      'Încarcă unul sau mai multe fișiere .xlsx pe 2027 direct în Firestore';
+
+  @override
+  String get adminUsersTileTitle => 'Instructori, Roluri & Aprobări';
+
+  @override
+  String get managerUsersTileTitle => 'Aprobări instructori noi';
+
+  @override
+  String get adminUsersTileSubtitle =>
+      'Aprobă conturi, setează Responsabili de tabără sau dezactivează';
+
+  @override
+  String get managerUsersTileSubtitle => 'Aprobă conturile noi în așteptare';
+
+  @override
+  String get lockBiometricTileTitle => 'Blochează (Amprentă / Face ID)';
+
+  @override
+  String get lockBiometricTileSubtitle =>
+      'Păstrează accesul rapid de pe ecranul de Login';
+
+  @override
+  String get fullSignOut => 'Deconectare completă';
+
+  @override
+  String get gpxRecoveredTrackTitle => 'Traseu GPX recuperat';
+
+  @override
+  String get gpxTrimSaveTitle => 'Trim & Salvare GPX (Strava)';
+
+  @override
+  String get discardGpxDialogTitle => 'Renunți la traseul GPX?';
+
+  @override
+  String get discardGpxDialogBody =>
+      'Punctele GPS înregistrate în această sesiune vor fi șterse definitiv.';
+
+  @override
+  String get discardGpxConfirmBtn => 'Șterge traseul';
+
+  @override
+  String get gpxLegendKept => 'Păstrat';
+
+  @override
+  String get gpxLegendTrimmed => 'Tăiat';
+
+  @override
+  String get gpxApplySuggestionBtn => 'Aplică sugestia';
+
+  @override
+  String get gpxFullTrackBtn => 'Traseul complet';
+
+  @override
+  String get gpxTrackTitleLabel => 'Titlu traseu (Strava)';
+
+  @override
+  String get gpxActivityTypeLabel => 'Tip activitate Strava';
+
+  @override
+  String get gpxSaveAndShareBtn => 'Salvează & Share .gpx (Strava)';
+
+  @override
+  String get gpxDownloadBtn => 'Descarcă .gpx';
+
+  @override
+  String get gpxSaveOnlyBtn => 'Doar salvează';
+
+  @override
+  String get gpxDiscardBtn => 'Renunță și șterge traseul';
+
+  @override
+  String get gpxSpeedLabel => 'Viteză';
+
+  @override
+  String get timeNowShort => 'acum';
+
+  @override
+  String gpxDownloadedSnack(String fileName) {
+    return 'Fișier descărcat: $fileName (încarcă-l direct în Strava).';
+  }
+
+  @override
+  String gpxSavedSnack(String distanceKm, int dropM) {
+    return 'GPX salvat: $distanceKm km · ${dropM}m↓';
+  }
+
+  @override
+  String get gpsErrServiceDisabledTitle => 'GPS dezactivat';
+
+  @override
+  String get gpsErrServiceDisabledSub =>
+      'Activează serviciul de localizare (GPS) al telefonului pentru a înregistra traseul.';
+
+  @override
+  String get gpsErrSignalUnavailableTitle => 'Semnal GPS indisponibil';
+
+  @override
+  String get gpsErrSignalUnavailableSub =>
+      'Nu am primit încă o coordonată GPS. Încearcă afară sau lângă o fereastră și verifică dacă Location este pornit.';
+
+  @override
+  String get gpsErrPermissionDeniedTitle => 'Permisiune GPS necesară';
+
+  @override
+  String get gpsErrPermissionDeniedSub =>
+      'Permite accesul la locație ca să putem înregistra traseul tău GPX real.';
+
+  @override
+  String get gpsErrPermissionBlockedTitle => 'Acces la locație blocat';
+
+  @override
+  String get gpsErrPermissionBlockedSub =>
+      'Accesul la GPS a fost blocat anterior pentru această aplicație / pagină.';
+
+  @override
+  String get gpsPwaStepsIos =>
+      '1. Deschide Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Revino în PdF Points și apasă „Reîncearcă GPS”.';
+
+  @override
+  String get gpsPwaStepsAndroid =>
+      '1. Ține apăsat pe iconița PdF Points de pe ecran (sau apasă iconița de lângă bara de adresă în Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Revino aici și apasă „Reîncearcă GPS”.';
+
+  @override
+  String get gpsPwaHowToHeader =>
+      'Cum activezi în PWA (browserul nu permite deschiderea automată a Setărilor):';
+
+  @override
+  String get openSettingsBtn => 'Deschide Setările';
+
+  @override
+  String get retryGpsBtn => 'Reîncearcă GPS';
+
+  @override
+  String get testDemoTrackBtn => 'Testează cu traseu Demo simulat';
+
+  @override
+  String get realGpsStartedSnack =>
+      'GPS real pornit — traseul se salvează local la fiecare punct.';
+
+  @override
+  String get trackTooShortSnack =>
+      'Traseu prea scurt (minim 2 puncte GPS). Mișcă-te câțiva metri și încearcă din nou.';
+
+  @override
+  String get lastLiftLabel => 'Ultima instalație';
+
+  @override
+  String get centerMapBtn => 'Centrează';
+
+  @override
+  String get callBtn => 'Sună';
+
+  @override
+  String get alertPinAddedSnack => 'Pin alertă adăugat pe hartă.';
+
+  @override
+  String get alertsCoordinationTitle => 'Alerte & Coordonare';
+
+  @override
+  String get showOnMapTooltip => 'Arată pe hartă';
+
+  @override
+  String get dropPinAndWhatsAppHeader =>
+      'Trimite pin pe hartă + mesaj WhatsApp';
+
+  @override
+  String get alertLostSub =>
+      'Alege elevul din grupă + trimite locația pe WhatsApp';
+
+  @override
+  String get alertEmergencySub =>
+      'Alege participantul + coordonate GPS pentru ajutor rapid';
+
+  @override
+  String get alertMeetupSub =>
+      'Pin de întâlnire pentru colegi (ex. prânz / regrupare)';
+
+  @override
+  String get alertLowPointsSub =>
+      'Anunță colegii din apropiere că ai nevoie de puncte';
+
+  @override
+  String get searchBoostActiveTitle => 'Mod Caută activ (refresh 30s)';
+
+  @override
+  String get searchBoostEnableTitle => 'Activează Mod Caută (20 min · 30s)';
+
+  @override
+  String get searchBoostSubtitle =>
+      'Actualizează pinul mai des; revine automat la 3 min.';
+
+  @override
+  String get stopBtn => 'Oprește';
+
+  @override
+  String get startBtn => 'Pornește';
+
+  @override
+  String get searchStudentGroupFirstHint =>
+      'Caută elev (ai tăi sunt primii)...';
+
+  @override
+  String myGroupNamedHeader(String groupName) {
+    return 'Grupa mea ($groupName)';
+  }
+
+  @override
+  String get otherCampParticipantsHeader => 'Alți participanți din tabără';
+
+  @override
+  String get shortDetailsOptionalLabel => 'Detalii scurte (opțional)';
+
+  @override
+  String get pinOnlyBtn => 'Doar pin';
+
+  @override
+  String get pinAndWhatsAppBtn => 'Pin + WhatsApp';
+
+  @override
+  String get aStudentFallback => 'un participant';
+
+  @override
+  String alertDefaultLost(String who) {
+    return 'Caut pe $who — mă poate ajuta cineva în zona pârtiei?';
+  }
+
+  @override
+  String alertDefaultEmergency(String who) {
+    return 'Urgență / accidentare ($who) — am nevoie de ajutor la locația din pin!';
+  }
+
+  @override
+  String get alertDefaultMeetup => 'Ne vedem la locația din pin!';
+
+  @override
+  String get alertDefaultLowPoints =>
+      'Am rămas fără puncte pe cartelă — cine e aproape de turnicheți?';
+
+  @override
+  String get noGpxTracksSavedYet =>
+      'Niciun traseu GPX salvat încă. Apasă „Rec GPX” pe hartă pentru a înregistra tura.';
+
+  @override
+  String get showOnMapBtn => 'Vezi pe hartă';
+
+  @override
+  String mapStatusSolo(int count) {
+    return 'Mod Solo · $count trasee GPX';
+  }
+
+  @override
+  String get mapStatusSearchBoost => 'Mod Caută · 30s';
+
+  @override
+  String get mapStatusPinLive => 'Pin activ · 3 min';
+
+  @override
+  String mapStatusPoianaInstructors(int count) {
+    return 'Poiana · $count instructori';
+  }
+
+  @override
+  String get pwaKeepScreenAwakeBanner =>
+      'PWA: ține ecranul aprins · auto-salvare activă';
+
+  @override
+  String recoveredGpxBanner(int count) {
+    return 'Traseu GPX recuperat ($count pct)';
+  }
+
+  @override
+  String get trimAndSaveBtn => 'Trim & Salvează';
+
+  @override
+  String get openSnowMapPistesTooltip => 'Pârtii OpenSnowMap';
+
+  @override
+  String get myLocationGpsTooltip => 'Locația mea (GPS)';
+
+  @override
+  String get stopGpxBtn => 'Stop GPX';
+
+  @override
+  String get recGpxBtn => 'Rec GPX';
+
+  @override
+  String get pin3mBtn => 'Pin 3m';
+
+  @override
+  String get pinLocationBtn => 'Locație';
+
+  @override
+  String get manageUsersPageTitle => 'Instructori & Aprobări';
+
+  @override
+  String get manageUsersSearchHint => 'Caută după nume, email sau telefon...';
+
+  @override
+  String manageUsersTabPending(int count) {
+    return 'În așteptare ($count)';
+  }
+
+  @override
+  String manageUsersTabActive(int count) {
+    return 'Activi ($count)';
+  }
+
+  @override
+  String manageUsersTabBlocked(int count) {
+    return 'Blocate ($count)';
+  }
+
+  @override
+  String get manageUsersEmptyPending =>
+      'Nu există cereri de aprobare în așteptare.';
+
+  @override
+  String get manageUsersEmptyActive => 'Nu există conturi active.';
+
+  @override
+  String get manageUsersEmptyBlocked => 'Nu există conturi blocate.';
+
+  @override
+  String get manageUsersNoSearchResults =>
+      'Niciun cont găsit pentru căutarea ta.';
+
+  @override
+  String get blockedBadge => 'BLOCAT';
+
+  @override
+  String get blockAccountMenu => 'Blochează contul';
+
+  @override
+  String get unblockAccountBtn => 'Deblochează';
+
+  @override
+  String get deleteProfileBtn => 'Șterge';
+
+  @override
+  String get unblockDialogTitle => 'Deblochezi contul?';
+
+  @override
+  String unblockDialogBody(String name, String email) {
+    return '$name ($email) va fi deblocat și va reveni în starea de cont neverificat, putând introduce din nou un cod de tabără.';
+  }
+
+  @override
+  String get unblockConfirmBtn => 'Deblochează';
+
+  @override
+  String accountUnblockedSnack(String name) {
+    return '$name a fost deblocat ✓';
+  }
+
+  @override
+  String get deleteBlockedDialogTitle => 'Ștergi profilul blocat?';
+
+  @override
+  String deleteBlockedDialogBody(String name, String email) {
+    return 'Această acțiune șterge profilul $name ($email) din baza de date a aplicației (Firestore) și eliberează numărul de telefon.\n\nNotă: credențialele Firebase Auth (email/parolă) rămân până la ștergerea din Firebase Console sau din Web Admin.';
+  }
+
+  @override
+  String get deleteBlockedConfirmBtn => 'Șterge profilul';
+
+  @override
+  String profileDeletedSnack(String name) {
+    return 'Profilul $name a fost șters.';
+  }
+
+  @override
+  String get directJoinToggleTitle => 'Înrolare directă instructori';
+
+  @override
+  String get directJoinToggleSubtitle =>
+      'Instructorii cu acest cod intră direct în tabără, fără aprobare manuală. Modificările pot fi anulate ulterior per instructor în Web Admin.';
+
+  @override
+  String get directJoinActiveBadge => 'Înrolare directă';
+
+  @override
+  String pendingDirectEnrolledSnack(String campName) {
+    return 'Cont activat și înrolat direct în $campName ✓';
+  }
+
+  @override
+  String get pendingShortBlockBtn => 'Blochează';
+
+  @override
+  String get retry => 'Reîncearcă';
+
+  @override
+  String get refresh => 'Actualizează';
 }

@@ -147,6 +147,7 @@ abstract class Camp with _$Camp {
     @Default(<LiftDefinition>[]) List<LiftDefinition> lifts,
     @Default(<String>[]) List<String> instructorIds,
     @Default(<String>[]) List<String> managerIds,
+    @Default(false) bool allowDirectInstructorJoin,
   }) = _Camp;
 
   bool get isLocked => status == CampStatus.locked || status == CampStatus.archived;
@@ -175,6 +176,7 @@ abstract class Participant with _$Participant {
     String? currentGroupName,
     @Default(false) bool isInstructor,
     @Default(false) bool addedByInstructor,
+    String? createdByUid,
     String? linkedUserId,
     @Default(0) double deposit,
     @Default('unsettled') String settlementStatus,

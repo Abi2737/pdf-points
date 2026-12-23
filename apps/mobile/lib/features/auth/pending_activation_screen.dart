@@ -135,10 +135,19 @@ class _PendingActivationScreenState
           _changingCode = false;
           _errorCode = null;
         });
+        if (result.autoApproved) {
+          ref.read(activeCampIdProvider.notifier).state = result.campId;
+          await persistActiveCampId(result.campId);
+          if (!mounted) return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text(l10n.pendingRequestSent(result.campName)),
+            content: Text(
+              result.autoApproved
+                  ? l10n.pendingDirectEnrolledSnack(result.campName)
+                  : l10n.pendingRequestSent(result.campName),
+            ),
           ),
         );
       }

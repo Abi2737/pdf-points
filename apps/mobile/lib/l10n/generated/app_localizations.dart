@@ -1369,6 +1369,1744 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 ski day ({first})} other{{count} ski days ({first} → {last})}}'**
   String campSkiDaysSummary(int count, String first, String last);
+
+  /// No description provided for @weekdayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get weekdayMon;
+
+  /// No description provided for @weekdayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get weekdayTue;
+
+  /// No description provided for @weekdayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get weekdayWed;
+
+  /// No description provided for @weekdayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get weekdayThu;
+
+  /// No description provided for @weekdayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get weekdayFri;
+
+  /// No description provided for @weekdaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get weekdaySat;
+
+  /// No description provided for @weekdaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get weekdaySun;
+
+  /// No description provided for @reportDayTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'day total'**
+  String get reportDayTotal;
+
+  /// No description provided for @reportGuestsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests / transferred students (on my card):'**
+  String get reportGuestsHeader;
+
+  /// No description provided for @reportPaidDirectly.
+  ///
+  /// In en, this message translates to:
+  /// **'paid directly'**
+  String get reportPaidDirectly;
+
+  /// No description provided for @gpxActivityAlpineSki.
+  ///
+  /// In en, this message translates to:
+  /// **'Alpine Ski (Strava)'**
+  String get gpxActivityAlpineSki;
+
+  /// No description provided for @gpxActivitySnowboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Snowboard (Strava)'**
+  String get gpxActivitySnowboard;
+
+  /// No description provided for @gpxActivityBackcountrySki.
+  ///
+  /// In en, this message translates to:
+  /// **'Backcountry Ski (Strava)'**
+  String get gpxActivityBackcountrySki;
+
+  /// No description provided for @gpxActivityWalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk / Test'**
+  String get gpxActivityWalk;
+
+  /// No description provided for @gpxActivityRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run / Test'**
+  String get gpxActivityRun;
+
+  /// No description provided for @gpxActivityRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride / Test'**
+  String get gpxActivityRide;
+
+  /// No description provided for @gpxTrimReasonStationaryEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested trimming ~{minutes} min of stationary time at the end.'**
+  String gpxTrimReasonStationaryEnd(int minutes);
+
+  /// No description provided for @gpxTrimReasonStationaryStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested trimming ~{minutes} min of stationary time at the start.'**
+  String gpxTrimReasonStationaryStart(int minutes);
+
+  /// No description provided for @gpxTrimReasonStationaryBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested trimming stationary time (~{startMinutes} min start, ~{endMinutes} min end).'**
+  String gpxTrimReasonStationaryBoth(int startMinutes, int endMinutes);
+
+  /// No description provided for @gpxTrimReasonLeftPoiana.
+  ///
+  /// In en, this message translates to:
+  /// **'Track left Poiana Brașov — suggested trimming the segment after leaving the resort (~{minutes} min).'**
+  String gpxTrimReasonLeftPoiana(int minutes);
+
+  /// No description provided for @gpxTrimReasonStartAndLeftPoiana.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested trimming start idle time (~{startMinutes} min) and segment after leaving Poiana Brașov.'**
+  String gpxTrimReasonStartAndLeftPoiana(int startMinutes);
+
+  /// No description provided for @alertWaTitleLost.
+  ///
+  /// In en, this message translates to:
+  /// **'⚠️ LOST PARTICIPANT'**
+  String get alertWaTitleLost;
+
+  /// No description provided for @alertWaTitleEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'🚨 EMERGENCY / INJURY'**
+  String get alertWaTitleEmergency;
+
+  /// No description provided for @alertWaTitleLowPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'💳 OUT OF CARD POINTS'**
+  String get alertWaTitleLowPoints;
+
+  /// No description provided for @alertWaTitleMeetup.
+  ///
+  /// In en, this message translates to:
+  /// **'📍 ON-SLOPE MEETUP'**
+  String get alertWaTitleMeetup;
+
+  /// No description provided for @alertWaInstructorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructor'**
+  String get alertWaInstructorLabel;
+
+  /// No description provided for @alertWaParticipantLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Participant'**
+  String get alertWaParticipantLabel;
+
+  /// No description provided for @alertWaGroupWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get alertWaGroupWord;
+
+  /// No description provided for @alertWaDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get alertWaDetailsLabel;
+
+  /// No description provided for @alertWaLocationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get alertWaLocationLabel;
+
+  /// No description provided for @deleteLiftTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete lift'**
+  String get deleteLiftTooltip;
+
+  /// No description provided for @confirmDeleteLiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm lift deletion'**
+  String get confirmDeleteLiftTitle;
+
+  /// No description provided for @confirmDeleteLiftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{liftName}\" ({valueLabel}) for {personName}?'**
+  String confirmDeleteLiftBody(
+    String liftName,
+    String valueLabel,
+    String personName,
+  );
+
+  /// No description provided for @removeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeBtn;
+
+  /// No description provided for @studentRemovedFromGroupSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed from group (Unassigned).'**
+  String studentRemovedFromGroupSnack(String name);
+
+  /// No description provided for @editLiftPointsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit points · {liftName}'**
+  String editLiftPointsTitle(String liftName);
+
+  /// No description provided for @editLiftPointsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use when lift point tariffs change mid-season by weekday or conditions.'**
+  String get editLiftPointsHelp;
+
+  /// No description provided for @editLiftPointsGlobalToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update globally for all Poiana Brașov camps & verify for today'**
+  String get editLiftPointsGlobalToggle;
+
+  /// No description provided for @confirmPointsBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {points} {unit}'**
+  String confirmPointsBtn(int points, String unit);
+
+  /// No description provided for @step1Of2Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1 of 2'**
+  String get step1Of2Label;
+
+  /// No description provided for @enterLiftAndCostError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter lift name and RON cost.'**
+  String get enterLiftAndCostError;
+
+  /// No description provided for @liftUnverifiedTodayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified today · tap points to confirm'**
+  String get liftUnverifiedTodayHint;
+
+  /// No description provided for @myGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'My group'**
+  String get myGroupLabel;
+
+  /// No description provided for @clearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearAll;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @guestStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest Student'**
+  String get guestStudentTitle;
+
+  /// No description provided for @guestSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected (one-off)'**
+  String guestSelectedCount(int count);
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @noOtherGroupParticipants.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching participants from other groups.'**
+  String get noOtherGroupParticipants;
+
+  /// No description provided for @groupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get groupLabel;
+
+  /// No description provided for @unassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned'**
+  String get unassigned;
+
+  /// No description provided for @groupPhotoUpdatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Group photo updated ✓'**
+  String get groupPhotoUpdatedSnack;
+
+  /// No description provided for @studentParentPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Student / parent phone'**
+  String get studentParentPhoneLabel;
+
+  /// No description provided for @skipPhoneCheckboxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone / I will add it later'**
+  String get skipPhoneCheckboxLabel;
+
+  /// No description provided for @noStudentMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No match in the existing list. Tap the button above to add a new student.'**
+  String get noStudentMatchHint;
+
+  /// No description provided for @currentGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current group'**
+  String get currentGroupLabel;
+
+  /// No description provided for @noPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone'**
+  String get noPhone;
+
+  /// No description provided for @phoneWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get phoneWord;
+
+  /// No description provided for @missingPhonePromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number is missing. Add it for slope emergencies or tick the skip option below.'**
+  String get missingPhonePromptBody;
+
+  /// No description provided for @addToGroupBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to group'**
+  String get addToGroupBtn;
+
+  /// No description provided for @addBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addBtn;
+
+  /// No description provided for @newCampStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Camp Student'**
+  String get newCampStudentTitle;
+
+  /// No description provided for @addedByInstructorNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This student will be flagged \"{badge}\" so reception spots them in settlement.'**
+  String addedByInstructorNotice(String badge);
+
+  /// No description provided for @todayTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayTotalLabel;
+
+  /// No description provided for @liftSavedForCountSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift saved for {count} people ✓'**
+  String liftSavedForCountSnack(int count);
+
+  /// No description provided for @addLiftFabLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Lift'**
+  String get addLiftFabLabel;
+
+  /// No description provided for @reportBtnShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get reportBtnShort;
+
+  /// No description provided for @studentsInGroupCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} students in group'**
+  String studentsInGroupCount(int count);
+
+  /// No description provided for @noGroupYetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have a ski group in this camp yet.'**
+  String get noGroupYetTitle;
+
+  /// No description provided for @groupStudentsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Group Students ({count})'**
+  String groupStudentsHeader(int count);
+
+  /// No description provided for @addStudentShortBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Student'**
+  String get addStudentShortBtn;
+
+  /// No description provided for @noStudentsInGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No students in your group yet. Tap \"+ Student\" to add.'**
+  String get noStudentsInGroupHint;
+
+  /// No description provided for @guestsTransferredTodayHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests / transferred lifts today ({count})'**
+  String guestsTransferredTodayHeader(int count);
+
+  /// No description provided for @campCodeExpiredShort.
+  ///
+  /// In en, this message translates to:
+  /// **'This camp code has expired.'**
+  String get campCodeExpiredShort;
+
+  /// No description provided for @campStatusBadgeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'LOCKED'**
+  String get campStatusBadgeLocked;
+
+  /// No description provided for @campStatusBadgeArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'ARCHIVED'**
+  String get campStatusBadgeArchived;
+
+  /// No description provided for @campStatusBadgeLive.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get campStatusBadgeLive;
+
+  /// No description provided for @campStatusBadgeUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'UPCOMING'**
+  String get campStatusBadgeUpcoming;
+
+  /// No description provided for @campStatusBadgePast.
+  ///
+  /// In en, this message translates to:
+  /// **'PAST'**
+  String get campStatusBadgePast;
+
+  /// No description provided for @fabFromExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'From Excel (.xlsx)'**
+  String get fabFromExcel;
+
+  /// No description provided for @fabCreateManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Create manually'**
+  String get fabCreateManual;
+
+  /// No description provided for @emptyCampsAdminHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the + button below to import camps from Excel (.xlsx) or create one manually.'**
+  String get emptyCampsAdminHint;
+
+  /// No description provided for @campsShownCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} camps shown'**
+  String campsShownCount(int count);
+
+  /// No description provided for @pastCampsChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{prefix}Past ({count})'**
+  String pastCampsChip(String prefix, int count);
+
+  /// No description provided for @pendingInstructorsBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 instructor awaiting approval} other{{count} instructors awaiting approval}}'**
+  String pendingInstructorsBanner(int count);
+
+  /// No description provided for @noActiveOrUpcomingCamps.
+  ///
+  /// In en, this message translates to:
+  /// **'No active or upcoming camps right now.'**
+  String get noActiveOrUpcomingCamps;
+
+  /// No description provided for @showPastCampsBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show past camps ({count})'**
+  String showPastCampsBtn(int count);
+
+  /// No description provided for @roleManagerBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'MANAGER'**
+  String get roleManagerBadge;
+
+  /// No description provided for @roleAdminBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'ADMIN'**
+  String get roleAdminBadge;
+
+  /// No description provided for @roleInstructorBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'INSTRUCTOR'**
+  String get roleInstructorBadge;
+
+  /// No description provided for @campPendingCountBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending'**
+  String campPendingCountBadge(int count);
+
+  /// No description provided for @codeCopiedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied: {code}'**
+  String codeCopiedSnack(String code);
+
+  /// No description provided for @campActiveCheckBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active ✓'**
+  String get campActiveCheckBadge;
+
+  /// No description provided for @campTypeAdultSki.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult Ski'**
+  String get campTypeAdultSki;
+
+  /// No description provided for @campTypeSnowboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Snowboard'**
+  String get campTypeSnowboard;
+
+  /// No description provided for @campTypeAdultMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ski & Snowboard'**
+  String get campTypeAdultMixed;
+
+  /// No description provided for @campTypeAdolescents.
+  ///
+  /// In en, this message translates to:
+  /// **'Adolescents'**
+  String get campTypeAdolescents;
+
+  /// No description provided for @campTypeKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids Camp (A + C)'**
+  String get campTypeKids;
+
+  /// No description provided for @campTypeSkiTouring.
+  ///
+  /// In en, this message translates to:
+  /// **'Ski Touring (Multi-resort)'**
+  String get campTypeSkiTouring;
+
+  /// No description provided for @campTypeSkiTouringShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Ski Touring'**
+  String get campTypeSkiTouringShort;
+
+  /// No description provided for @importExcelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Camps from Excel (.xlsx)'**
+  String get importExcelTitle;
+
+  /// No description provided for @importExcelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Files are parsed locally and saved directly to Firestore with you automatically set as Camp Manager and an expiring invite code.'**
+  String get importExcelDescription;
+
+  /// No description provided for @importExcelShift2027.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically shift dates to 2027'**
+  String get importExcelShift2027;
+
+  /// No description provided for @importExcelEmptyCamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty camp (students, deposits, cards — skip old points)'**
+  String get importExcelEmptyCamp;
+
+  /// No description provided for @importExcelChooseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose .xlsx files (multi-select)'**
+  String get importExcelChooseFiles;
+
+  /// No description provided for @importExcelChangeFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Change files ({count} selected)'**
+  String importExcelChangeFiles(int count);
+
+  /// No description provided for @importExcelSummaryCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{students} students · {cards} cards · {lifts} lifts'**
+  String importExcelSummaryCounts(int students, int cards, int lifts);
+
+  /// No description provided for @importExcelCodeExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Code: {code} (expires {date})'**
+  String importExcelCodeExpires(String code, String date);
+
+  /// No description provided for @importExcelSuccessSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} camps into Firestore ✓'**
+  String importExcelSuccessSnack(int count);
+
+  /// No description provided for @importCountBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Import ({count})'**
+  String importCountBtn(int count);
+
+  /// No description provided for @createNewCampTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create New Camp'**
+  String get createNewCampTitle;
+
+  /// No description provided for @campCreatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp created ✓ Code: {code}'**
+  String campCreatedSnack(String code);
+
+  /// No description provided for @createCampBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Camp'**
+  String get createCampBtn;
+
+  /// No description provided for @campNameHintLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp name (e.g. Ski Touring - 2027)'**
+  String get campNameHintLabel;
+
+  /// No description provided for @campTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp type'**
+  String get campTypeLabel;
+
+  /// No description provided for @instructorInviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructor invite code'**
+  String get instructorInviteCodeLabel;
+
+  /// No description provided for @campManagersSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp Managers (Co-leads)'**
+  String get campManagersSheetTitle;
+
+  /// No description provided for @campManagersSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Any active colleague selected here gets camp-level management rights strictly for this camp.'**
+  String get campManagersSheetSubtitle;
+
+  /// No description provided for @enrolledInstructorsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled Camp Instructors'**
+  String get enrolledInstructorsSheetTitle;
+
+  /// No description provided for @editCampTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Camp'**
+  String get editCampTitle;
+
+  /// No description provided for @campUpdatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp updated ✓'**
+  String get campUpdatedSnack;
+
+  /// No description provided for @campNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp name'**
+  String get campNameLabel;
+
+  /// No description provided for @campStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp status'**
+  String get campStatusLabel;
+
+  /// No description provided for @campStatusOptionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get campStatusOptionActive;
+
+  /// No description provided for @campStatusOptionLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked (read-only)'**
+  String get campStatusOptionLocked;
+
+  /// No description provided for @campStatusOptionArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived (past)'**
+  String get campStatusOptionArchived;
+
+  /// No description provided for @deleteCampDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete camp permanently?'**
+  String get deleteCampDialogTitle;
+
+  /// No description provided for @deleteCampDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to permanently delete \"{campName}\" and all its students, groups, and lift events?'**
+  String deleteCampDialogBody(String campName);
+
+  /// No description provided for @deleteCampBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete camp'**
+  String get deleteCampBtn;
+
+  /// No description provided for @campNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp not found.'**
+  String get campNotFound;
+
+  /// No description provided for @editCampTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit camp'**
+  String get editCampTooltip;
+
+  /// No description provided for @bentoStudentsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get bentoStudentsLabel;
+
+  /// No description provided for @bentoGroupsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get bentoGroupsLabel;
+
+  /// No description provided for @bentoCardsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get bentoCardsLabel;
+
+  /// No description provided for @activeCampGoToGroupBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Active camp ✓ · Go to My Group'**
+  String get activeCampGoToGroupBtn;
+
+  /// No description provided for @openInMyGroupBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in My Group'**
+  String get openInMyGroupBtn;
+
+  /// No description provided for @campPendingInstructorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Instructors ({count})'**
+  String campPendingInstructorsTitle(int count);
+
+  /// No description provided for @campPendingInstructorsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered this camp code and are waiting for your approval.'**
+  String get campPendingInstructorsSubtitle;
+
+  /// No description provided for @infoAndScheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Info & Schedule'**
+  String get infoAndScheduleTitle;
+
+  /// No description provided for @inviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get inviteCodeLabel;
+
+  /// No description provided for @groupsSectionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups ({count})'**
+  String groupsSectionHeader(int count);
+
+  /// No description provided for @noGroupsCreatedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No ski groups created in this camp yet.'**
+  String get noGroupsCreatedYet;
+
+  /// No description provided for @studentsCountWord.
+  ///
+  /// In en, this message translates to:
+  /// **'students'**
+  String get studentsCountWord;
+
+  /// No description provided for @noStudentsAssignedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No students assigned yet.'**
+  String get noStudentsAssignedYet;
+
+  /// No description provided for @unassignedParticipantsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned participants ({count})'**
+  String unassignedParticipantsHeader(int count);
+
+  /// No description provided for @instructorsSectionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructors ({count})'**
+  String instructorsSectionHeader(int count);
+
+  /// No description provided for @managersCountBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Managers ({count})'**
+  String managersCountBtn(int count);
+
+  /// No description provided for @enrolledCountBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled ({count})'**
+  String enrolledCountBtn(int count);
+
+  /// No description provided for @instructorsEnrolledSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} instructors enrolled in app.'**
+  String instructorsEnrolledSummary(int count);
+
+  /// No description provided for @appEnrolledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App enrolled'**
+  String get appEnrolledLabel;
+
+  /// No description provided for @editProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile Details'**
+  String get editProfileTitle;
+
+  /// No description provided for @editProfilePhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone number can also be used to sign in to the app.'**
+  String get editProfilePhoneNote;
+
+  /// No description provided for @profileUpdatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated ✓'**
+  String get profileUpdatedSnack;
+
+  /// No description provided for @biometricEnableReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Fingerprint or Face ID to enable quick biometric unlock'**
+  String get biometricEnableReason;
+
+  /// No description provided for @biometricEnabledSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint / Face ID enabled ✓'**
+  String get biometricEnabledSnack;
+
+  /// No description provided for @biometricEnableFailedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Activation cancelled or biometric sensor unavailable.'**
+  String get biometricEnableFailedSnack;
+
+  /// No description provided for @biometricDisabledSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint / Face ID disabled.'**
+  String get biometricDisabledSnack;
+
+  /// No description provided for @manageUsersSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructors & Account Approvals ({count})'**
+  String manageUsersSheetTitle(int count);
+
+  /// No description provided for @manageUsersManagerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'As Camp Manager you can approve or reject requests for your camps.'**
+  String get manageUsersManagerSubtitle;
+
+  /// No description provided for @approveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approveBtn;
+
+  /// No description provided for @deactivateAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate account?'**
+  String get deactivateAccountTitle;
+
+  /// No description provided for @deactivateAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will lose access to camps until reactivated.'**
+  String deactivateAccountBody(String name);
+
+  /// No description provided for @deactivateBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get deactivateBtn;
+
+  /// No description provided for @roleOptionInstructor.
+  ///
+  /// In en, this message translates to:
+  /// **'Role: Instructor'**
+  String get roleOptionInstructor;
+
+  /// No description provided for @roleOptionCampManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Role: Camp Manager'**
+  String get roleOptionCampManager;
+
+  /// No description provided for @roleOptionAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Role: Admin'**
+  String get roleOptionAdmin;
+
+  /// No description provided for @deactivateAccountMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate account'**
+  String get deactivateAccountMenu;
+
+  /// No description provided for @profilePhotoUpdatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo updated ✓'**
+  String get profilePhotoUpdatedSnack;
+
+  /// No description provided for @editNameAndPhoneTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name & phone'**
+  String get editNameAndPhoneTooltip;
+
+  /// No description provided for @biometricSettingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint / Face ID'**
+  String get biometricSettingTitle;
+
+  /// No description provided for @biometricSubActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active · Quick unlock on launch or manual lock'**
+  String get biometricSubActive;
+
+  /// No description provided for @biometricSubSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the app quickly with Fingerprint or Face ID (works offline)'**
+  String get biometricSubSupported;
+
+  /// No description provided for @biometricSubUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable on this device or browser'**
+  String get biometricSubUnsupported;
+
+  /// No description provided for @adminSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Firebase Admin (v2)'**
+  String get adminSectionTitle;
+
+  /// No description provided for @managerSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp Manager (v2)'**
+  String get managerSectionTitle;
+
+  /// No description provided for @importExcelTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import camps from Excel (.xlsx)'**
+  String get importExcelTileTitle;
+
+  /// No description provided for @importExcelTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload one or more .xlsx files for 2027 directly to Firestore'**
+  String get importExcelTileSubtitle;
+
+  /// No description provided for @adminUsersTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructors, Roles & Approvals'**
+  String get adminUsersTileTitle;
+
+  /// No description provided for @managerUsersTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve New Instructors'**
+  String get managerUsersTileTitle;
+
+  /// No description provided for @adminUsersTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve accounts, assign Camp Managers, or revoke access'**
+  String get adminUsersTileSubtitle;
+
+  /// No description provided for @managerUsersTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve pending instructor accounts'**
+  String get managerUsersTileSubtitle;
+
+  /// No description provided for @lockBiometricTileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock (Fingerprint / Face ID)'**
+  String get lockBiometricTileTitle;
+
+  /// No description provided for @lockBiometricTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps 1-tap biometric unlock on Login screen'**
+  String get lockBiometricTileSubtitle;
+
+  /// No description provided for @fullSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Sign Out'**
+  String get fullSignOut;
+
+  /// No description provided for @gpxRecoveredTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovered GPX Track'**
+  String get gpxRecoveredTrackTitle;
+
+  /// No description provided for @gpxTrimSaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim & Save GPX (Strava)'**
+  String get gpxTrimSaveTitle;
+
+  /// No description provided for @discardGpxDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard GPX track?'**
+  String get discardGpxDialogTitle;
+
+  /// No description provided for @discardGpxDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The GPS points recorded in this session will be permanently deleted.'**
+  String get discardGpxDialogBody;
+
+  /// No description provided for @discardGpxConfirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardGpxConfirmBtn;
+
+  /// No description provided for @gpxLegendKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept'**
+  String get gpxLegendKept;
+
+  /// No description provided for @gpxLegendTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed'**
+  String get gpxLegendTrimmed;
+
+  /// No description provided for @gpxApplySuggestionBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply suggestion'**
+  String get gpxApplySuggestionBtn;
+
+  /// No description provided for @gpxFullTrackBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Full track'**
+  String get gpxFullTrackBtn;
+
+  /// No description provided for @gpxTrackTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Track title (Strava)'**
+  String get gpxTrackTitleLabel;
+
+  /// No description provided for @gpxActivityTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Strava activity type'**
+  String get gpxActivityTypeLabel;
+
+  /// No description provided for @gpxSaveAndShareBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & Share .gpx (Strava)'**
+  String get gpxSaveAndShareBtn;
+
+  /// No description provided for @gpxDownloadBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Download .gpx'**
+  String get gpxDownloadBtn;
+
+  /// No description provided for @gpxSaveOnlyBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Save only'**
+  String get gpxSaveOnlyBtn;
+
+  /// No description provided for @gpxDiscardBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard track'**
+  String get gpxDiscardBtn;
+
+  /// No description provided for @gpxSpeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get gpxSpeedLabel;
+
+  /// No description provided for @timeNowShort.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get timeNowShort;
+
+  /// No description provided for @gpxDownloadedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded: {fileName} (ready for Strava upload).'**
+  String gpxDownloadedSnack(String fileName);
+
+  /// No description provided for @gpxSavedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX saved: {distanceKm} km · {dropM}m↓'**
+  String gpxSavedSnack(String distanceKm, int dropM);
+
+  /// No description provided for @gpsErrServiceDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location services off'**
+  String get gpsErrServiceDisabledTitle;
+
+  /// No description provided for @gpsErrServiceDisabledSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable device Location Services (GPS) to record your track.'**
+  String get gpsErrServiceDisabledSub;
+
+  /// No description provided for @gpsErrSignalUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS signal unavailable'**
+  String get gpsErrSignalUnavailableTitle;
+
+  /// No description provided for @gpsErrSignalUnavailableSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get a GPS fix yet. Try outdoors or near a window and check that Location is enabled.'**
+  String get gpsErrSignalUnavailableSub;
+
+  /// No description provided for @gpsErrPermissionDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission needed'**
+  String get gpsErrPermissionDeniedTitle;
+
+  /// No description provided for @gpsErrPermissionDeniedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location access so we can record your real GPX track.'**
+  String get gpsErrPermissionDeniedSub;
+
+  /// No description provided for @gpsErrPermissionBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access blocked'**
+  String get gpsErrPermissionBlockedTitle;
+
+  /// No description provided for @gpsErrPermissionBlockedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access was previously blocked for this app / site.'**
+  String get gpsErrPermissionBlockedSub;
+
+  /// No description provided for @gpsPwaStepsIos.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open Settings → Privacy & Security → Location Services → Safari Websites → While Using.\n2. Return to PdF Points and tap \"Retry GPS\".'**
+  String get gpsPwaStepsIos;
+
+  /// No description provided for @gpsPwaStepsAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Long-press the PdF Points app icon (or tap the icon next to the URL bar in Chrome) → App info / Site settings → Permissions → Location → Allow.\n2. Return here and tap \"Retry GPS\".'**
+  String get gpsPwaStepsAndroid;
+
+  /// No description provided for @gpsPwaHowToHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'How to enable in PWA (browsers block opening OS Settings directly):'**
+  String get gpsPwaHowToHeader;
+
+  /// No description provided for @openSettingsBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettingsBtn;
+
+  /// No description provided for @retryGpsBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry GPS'**
+  String get retryGpsBtn;
+
+  /// No description provided for @testDemoTrackBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Test with simulated Demo track'**
+  String get testDemoTrackBtn;
+
+  /// No description provided for @realGpsStartedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Real GPS started — track auto-saves locally on every point.'**
+  String get realGpsStartedSnack;
+
+  /// No description provided for @trackTooShortSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track too short (minimum 2 GPS points). Move a few meters and try again.'**
+  String get trackTooShortSnack;
+
+  /// No description provided for @lastLiftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last lift'**
+  String get lastLiftLabel;
+
+  /// No description provided for @centerMapBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get centerMapBtn;
+
+  /// No description provided for @callBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callBtn;
+
+  /// No description provided for @alertPinAddedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert pin added to the map.'**
+  String get alertPinAddedSnack;
+
+  /// No description provided for @alertsCoordinationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts & Coordination'**
+  String get alertsCoordinationTitle;
+
+  /// No description provided for @showOnMapTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get showOnMapTooltip;
+
+  /// No description provided for @dropPinAndWhatsAppHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop map pin + WhatsApp message'**
+  String get dropPinAndWhatsAppHeader;
+
+  /// No description provided for @alertLostSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick student from group + share pin on WhatsApp'**
+  String get alertLostSub;
+
+  /// No description provided for @alertEmergencySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick participant + GPS coordinates for fast help'**
+  String get alertEmergencySub;
+
+  /// No description provided for @alertMeetupSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Meetup pin for instructors (e.g. lunch / regroup)'**
+  String get alertMeetupSub;
+
+  /// No description provided for @alertLowPointsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Let nearby instructors know you need points'**
+  String get alertLowPointsSub;
+
+  /// No description provided for @searchBoostActiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Boost active (30s)'**
+  String get searchBoostActiveTitle;
+
+  /// No description provided for @searchBoostEnableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Search Boost (20 min · 30s)'**
+  String get searchBoostEnableTitle;
+
+  /// No description provided for @searchBoostSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates pin faster; auto-reverts to 3 min.'**
+  String get searchBoostSubtitle;
+
+  /// No description provided for @stopBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopBtn;
+
+  /// No description provided for @startBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get startBtn;
+
+  /// No description provided for @searchStudentGroupFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search student (your group first)...'**
+  String get searchStudentGroupFirstHint;
+
+  /// No description provided for @myGroupNamedHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'My group ({groupName})'**
+  String myGroupNamedHeader(String groupName);
+
+  /// No description provided for @otherCampParticipantsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Other camp participants'**
+  String get otherCampParticipantsHeader;
+
+  /// No description provided for @shortDetailsOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Short details (optional)'**
+  String get shortDetailsOptionalLabel;
+
+  /// No description provided for @pinOnlyBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin only'**
+  String get pinOnlyBtn;
+
+  /// No description provided for @pinAndWhatsAppBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin + WhatsApp'**
+  String get pinAndWhatsAppBtn;
+
+  /// No description provided for @aStudentFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'a student'**
+  String get aStudentFallback;
+
+  /// No description provided for @alertDefaultLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for {who} — anyone nearby on the slope?'**
+  String alertDefaultLost(String who);
+
+  /// No description provided for @alertDefaultEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency / injury ({who}) — need help at the pinned location!'**
+  String alertDefaultEmergency(String who);
+
+  /// No description provided for @alertDefaultMeetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet at the pinned location!'**
+  String get alertDefaultMeetup;
+
+  /// No description provided for @alertDefaultLowPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of card points — anyone near the lift gates?'**
+  String get alertDefaultLowPoints;
+
+  /// No description provided for @noGpxTracksSavedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No GPX tracks saved yet. Tap \"Rec GPX\" on the map to record a run.'**
+  String get noGpxTracksSavedYet;
+
+  /// No description provided for @showOnMapBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get showOnMapBtn;
+
+  /// No description provided for @mapStatusSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo Mode · {count} GPX tracks'**
+  String mapStatusSolo(int count);
+
+  /// No description provided for @mapStatusSearchBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Boost · 30s'**
+  String get mapStatusSearchBoost;
+
+  /// No description provided for @mapStatusPinLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin live · 3 min'**
+  String get mapStatusPinLive;
+
+  /// No description provided for @mapStatusPoianaInstructors.
+  ///
+  /// In en, this message translates to:
+  /// **'Poiana · {count} instructors'**
+  String mapStatusPoianaInstructors(int count);
+
+  /// No description provided for @pwaKeepScreenAwakeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'PWA: keep screen awake · auto-saving locally'**
+  String get pwaKeepScreenAwakeBanner;
+
+  /// No description provided for @recoveredGpxBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovered GPX ({count} pts)'**
+  String recoveredGpxBanner(int count);
+
+  /// No description provided for @trimAndSaveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim & Save'**
+  String get trimAndSaveBtn;
+
+  /// No description provided for @openSnowMapPistesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenSnowMap Pistes'**
+  String get openSnowMapPistesTooltip;
+
+  /// No description provided for @myLocationGpsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'My location (GPS)'**
+  String get myLocationGpsTooltip;
+
+  /// No description provided for @stopGpxBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop GPX'**
+  String get stopGpxBtn;
+
+  /// No description provided for @recGpxBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Rec GPX'**
+  String get recGpxBtn;
+
+  /// No description provided for @pin3mBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin 3m'**
+  String get pin3mBtn;
+
+  /// No description provided for @pinLocationBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get pinLocationBtn;
+
+  /// No description provided for @manageUsersPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructors & Approvals'**
+  String get manageUsersPageTitle;
+
+  /// No description provided for @manageUsersSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, email or phone...'**
+  String get manageUsersSearchHint;
+
+  /// No description provided for @manageUsersTabPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending ({count})'**
+  String manageUsersTabPending(int count);
+
+  /// No description provided for @manageUsersTabActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active ({count})'**
+  String manageUsersTabActive(int count);
+
+  /// No description provided for @manageUsersTabBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked ({count})'**
+  String manageUsersTabBlocked(int count);
+
+  /// No description provided for @manageUsersEmptyPending.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending instructor approval requests right now.'**
+  String get manageUsersEmptyPending;
+
+  /// No description provided for @manageUsersEmptyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'No active accounts found.'**
+  String get manageUsersEmptyActive;
+
+  /// No description provided for @manageUsersEmptyBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'No blocked accounts.'**
+  String get manageUsersEmptyBlocked;
+
+  /// No description provided for @manageUsersNoSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts match your search.'**
+  String get manageUsersNoSearchResults;
+
+  /// No description provided for @blockedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'BLOCKED'**
+  String get blockedBadge;
+
+  /// No description provided for @blockAccountMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Block account'**
+  String get blockAccountMenu;
+
+  /// No description provided for @unblockAccountBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblockAccountBtn;
+
+  /// No description provided for @deleteProfileBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteProfileBtn;
+
+  /// No description provided for @unblockDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock account?'**
+  String get unblockDialogTitle;
+
+  /// No description provided for @unblockDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({email}) will be unblocked and returned to unverified status so they can enter a camp invite code again.'**
+  String unblockDialogBody(String name, String email);
+
+  /// No description provided for @unblockConfirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblockConfirmBtn;
+
+  /// No description provided for @accountUnblockedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has been unblocked ✓'**
+  String accountUnblockedSnack(String name);
+
+  /// No description provided for @deleteBlockedDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete blocked profile?'**
+  String get deleteBlockedDialogTitle;
+
+  /// No description provided for @deleteBlockedDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes {name} ({email}) from the app database (Firestore) and frees their phone number.\n\nNote: Firebase Auth email/password credentials remain until deleted from Firebase Console or Web Admin.'**
+  String deleteBlockedDialogBody(String name, String email);
+
+  /// No description provided for @deleteBlockedConfirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile'**
+  String get deleteBlockedConfirmBtn;
+
+  /// No description provided for @profileDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} profile deleted.'**
+  String profileDeletedSnack(String name);
+
+  /// No description provided for @directJoinToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct instructor enrollment'**
+  String get directJoinToggleTitle;
+
+  /// No description provided for @directJoinToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructors with this camp code join immediately without manual approval. Changes can be undone per instructor in Web Admin.'**
+  String get directJoinToggleSubtitle;
+
+  /// No description provided for @directJoinActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct join'**
+  String get directJoinActiveBadge;
+
+  /// No description provided for @pendingDirectEnrolledSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Account activated & enrolled in {campName} ✓'**
+  String pendingDirectEnrolledSnack(String campName);
+
+  /// No description provided for @pendingShortBlockBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get pendingShortBlockBtn;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
 }
 
 class _AppLocalizationsDelegate

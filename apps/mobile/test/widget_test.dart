@@ -1048,6 +1048,248 @@ void main() {
       expect(find.byKey(const Key('pending_logout_btn')), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'ManageUsersScreen: full page with Pending, Active, dynamic Blocked tab (Unblock & Delete with Auth warning) and non-wrapping PendingRequestsCard buttons on 320px width',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      // Narrow 320px phone width to verify zero mid-word wrapping on Reject / Block buttons
+      tester.view.physicalSize = const Size(320, 840);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final repo = LocalDemoCampRepository();
+      const adminUser = AppUser(
+        uid: 'admin-1',
+        role: UserRole.admin,
+        firstName: 'Admin',
+        lastName: 'Pdf',
+        email: 'admin@example.com',
+        active: true,
+      );
+      const pendingInstr = AppUser(
+        uid: 'u-pend-1',
+        role: UserRole.instructor,
+        firstName: 'Mihai',
+        lastName: 'Popa',
+        email: 'mihai@example.com',
+        phone: '+40722111000',
+        active: false,
+        requestedCampId: 'camp-adulti-2027',
+        requestedCampName: 'Schi Adulți 1 — Poiana Brașov',
+        requestedJoinCode: 'pdfiarna',
+      );
+      const blocked1 = AppUser(
+        uid: 'u-blk-1',
+        role: UserRole.instructor,
+        firstName: 'Bloc',
+        lastName: 'Unu',
+        email: 'bloc1@example.com',
+        active: false,
+        blocked: true,
+      );
+      const blocked2 = AppUser(
+        uid: 'u-blk-2',
+        role: UserRole.instructor,
+        firstName: 'Bloc',
+        lastName: 'Doi',
+        email: 'bloc2@example.com',
+        active: false,
+        blocked: true,
+      );
+      repo.setPendingUsersForTesting([pendingInstr, blocked1, blocked2]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
+            campRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Navigate to Settings tab -> open dedicated ManageUsersScreen page
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+
+      final manageTile = find.byKey(const Key('admin_manage_users_btn'));
+      final settingsScrollable = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .last;
+      await tester.scrollUntilVisible(
+        manageTile,
+        200,
+        scrollable: settingsScrollable,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(manageTile);
+      await tester.pumpAndSettle();
+
+      // Verify full-page ManageUsersScreen with all 3 tabs
+      expect(find.byKey(const Key('manage_users_search_input')), findsOneWidget);
+      expect(find.byKey(const Key('users_tab_pending')), findsOneWidget);
+      expect(find.byKey(const Key('users_tab_active')), findsOneWidget);
+      expect(find.byKey(const Key('users_tab_blocked')), findsOneWidget);
+
+      // Pending tab is selected by default when pending requests exist; Approve sits ABOVE Reject & Block
+      final approveBtn = find.byKey(const Key('approve_pending_u-pend-1'));
+      final rejectBtn = find.byKey(const Key('reject_pending_u-pend-1'));
+      final blockBtn = find.byKey(const Key('block_pending_u-pend-1'));
+      expect(approveBtn, findsOneWidget);
+      expect(rejectBtn, findsOneWidget);
+      expect(blockBtn, findsOneWidget);
+      expect(
+        tester.getTopLeft(rejectBtn).dy,
+        greaterThan(tester.getTopLeft(approveBtn).dy),
+      );
+      expect(
+        (tester.getTopLeft(rejectBtn).dy - tester.getTopLeft(blockBtn).dy).abs(),
+        lessThan(2.0),
+      );
+
+      // Switch to Blocked tab -> verify both blocked accounts appear
+      await tester.tap(find.byKey(const Key('users_tab_blocked')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('blocked_user_card_u-blk-1')), findsOneWidget);
+      expect(find.byKey(const Key('blocked_user_card_u-blk-2')), findsOneWidget);
+
+      // Unblock u-blk-1 (mandatory confirmation modal)
+      await tester.tap(find.byKey(const Key('unblock_user_u-blk-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_unblock_user_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('blocked_user_card_u-blk-1')), findsNothing);
+      expect(find.byKey(const Key('blocked_user_card_u-blk-2')), findsOneWidget);
+
+      // Delete u-blk-2 profile (mandatory confirmation modal mentioning Firebase Auth)
+      await tester.tap(find.byKey(const Key('delete_blocked_user_u-blk-2')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Firebase Auth'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm_delete_blocked_user_btn')));
+      await tester.pumpAndSettle();
+
+      // With 0 blocked accounts left, the Blocked tab disappears dynamically!
+      expect(find.byKey(const Key('users_tab_blocked')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CampDetailScreen: compact ski-days summary replaces ISO chips & Direct Instructor Enrollment toggle works end-to-end',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final repo = LocalDemoCampRepository();
+      const adminUser = AppUser(
+        uid: 'admin-1',
+        role: UserRole.admin,
+        firstName: 'Admin',
+        lastName: 'Pdf',
+        email: 'admin@example.com',
+        active: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
+            campRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Create Camp modal -> direct join toggle defaults to OFF, toggle ON and create
+      await tester.tap(find.byKey(const Key('add_camp_expand_fab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fab_create_manual')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('create_camp_name_input')),
+        'Tabara Directa',
+      );
+      await tester.pumpAndSettle();
+
+      final createSwitchFinder =
+          find.byKey(const Key('create_camp_direct_join_switch'));
+      await tester.ensureVisible(createSwitchFinder);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SwitchListTile>(createSwitchFinder).value,
+        isFalse,
+      );
+      await tester.tap(createSwitchFinder);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SwitchListTile>(createSwitchFinder).value,
+        isTrue,
+      );
+
+      await tester.tap(find.byKey(const Key('confirm_create_manual_camp_btn')));
+      await tester.pumpAndSettle();
+
+      // Open the created camp detail screen
+      await tester.tap(find.text('Tabara Directa'));
+      await tester.pumpAndSettle();
+
+      // Verify compact ski-days summary is shown and direct-join badge appears
+      expect(
+        find.byKey(const Key('camp_detail_ski_days_summary')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('camp_detail_direct_join_badge')),
+        findsOneWidget,
+      );
+
+      // Verify direct enrollment via repo auto-approves immediately for this camp's invite code
+      const newInstr = AppUser(
+        uid: 'u-direct-1',
+        role: UserRole.instructor,
+        firstName: 'Elena',
+        lastName: 'Direct',
+        email: 'elena.direct@example.com',
+        active: false,
+      );
+      final joinRes = await repo.submitCampVerificationRequest(
+        joinCode: 'tabara-directa',
+        user: newInstr,
+      );
+      expect(joinRes.autoApproved, isTrue);
+
+      // Verify default camp (allowDirectInstructorJoin: false) still requires manual approval
+      final manualRes = await repo.submitCampVerificationRequest(
+        joinCode: 'pdfiarna',
+        user: newInstr,
+      );
+      expect(manualRes.autoApproved, isFalse);
+
+      // Also verify addParticipantByInstructor records createdByUid
+      final added = await repo.addParticipantByInstructor(
+        campId: 'camp-adulti-2027',
+        firstName: 'Vlad',
+        lastName: 'Test',
+        groupId: 'grp-alex',
+        groupName: 'Alex',
+        actorUid: 'u-direct-1',
+        actorName: 'Elena Direct',
+      );
+      expect(added.addedByInstructor, isTrue);
+      expect(added.createdByUid, 'u-direct-1');
+    },
+  );
 }
 
 

@@ -146,6 +146,8 @@ _Camp _$CampFromJson(Map<String, dynamic> json) => _Camp(
           ?.map((e) => e as String)
           .toList() ??
       const <String>[],
+  allowDirectInstructorJoin:
+      json['allowDirectInstructorJoin'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$CampToJson(_Camp instance) => <String, dynamic>{
@@ -162,6 +164,7 @@ Map<String, dynamic> _$CampToJson(_Camp instance) => <String, dynamic>{
   'lifts': instance.lifts.map((e) => e.toJson()).toList(),
   'instructorIds': instance.instructorIds,
   'managerIds': instance.managerIds,
+  'allowDirectInstructorJoin': instance.allowDirectInstructorJoin,
 };
 
 const _$CampTypeEnumMap = {
@@ -200,6 +203,7 @@ _Participant _$ParticipantFromJson(Map<String, dynamic> json) => _Participant(
   currentGroupName: json['currentGroupName'] as String?,
   isInstructor: json['isInstructor'] as bool? ?? false,
   addedByInstructor: json['addedByInstructor'] as bool? ?? false,
+  createdByUid: json['createdByUid'] as String?,
   linkedUserId: json['linkedUserId'] as String?,
   deposit: (json['deposit'] as num?)?.toDouble() ?? 0,
   settlementStatus: json['settlementStatus'] as String? ?? 'unsettled',
@@ -220,6 +224,7 @@ Map<String, dynamic> _$ParticipantToJson(_Participant instance) =>
       'currentGroupName': instance.currentGroupName,
       'isInstructor': instance.isInstructor,
       'addedByInstructor': instance.addedByInstructor,
+      'createdByUid': instance.createdByUid,
       'linkedUserId': instance.linkedUserId,
       'deposit': instance.deposit,
       'settlementStatus': instance.settlementStatus,

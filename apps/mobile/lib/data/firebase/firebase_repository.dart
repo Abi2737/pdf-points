@@ -633,7 +633,8 @@ class FirebaseCampRepository implements CampDataRepository {
     return ctrl.stream;
   }
 
-  Future<({String code, String campId, String campName})> _validateInviteCode(
+  Future<({String code, String campId, String campName, bool autoApprove})>
+      _validateInviteCode(
     String joinCode,
   ) async {
     final code = joinCode.trim().toLowerCase();
@@ -664,10 +665,54 @@ class FirebaseCampRepository implements CampDataRepository {
 
     final campId = (invite['campId'] as String?)?.trim() ?? '';
     final campName = (invite['campName'] as String?)?.trim() ?? campId;
+    final autoApprove = invite['autoApprove'] == true;
     if (campId.isEmpty) {
       throw const FormatException('INVALID_CODE');
     }
-    return (code: code, campId: campId, campName: campName);
+    return (
+      code: code,
+      campId: campId,
+      campName: campName,
+      autoApprove: autoApprove,
+    );
+  }
+
+  Future<void> _ensureInstructorParticipantDoc({
+    required DocumentReference<Map<String, dynamic>> campRef,
+    required AppUser user,
+    String? firstName,
+    String? lastName,
+    String? phone,
+  }) async {
+    try {
+      final pRef = campRef.collection('participants').doc(user.uid);
+      final pSnap = await pRef.get();
+      if (pSnap.exists) return;
+      final effectiveFirst =
+          (firstName != null && firstName.trim().isNotEmpty)
+              ? FormValidators.normalizeName(firstName)
+              : user.firstName;
+      final effectiveLast =
+          (lastName != null && lastName.trim().isNotEmpty)
+              ? FormValidators.normalizeName(lastName)
+              : user.lastName;
+      final normalizedPhone = phone != null
+          ? FormValidators.normalizePhone(phone)
+          : (user.phone ?? '');
+      final instrParticipant = Participant(
+        id: user.uid,
+        sortOrder: 1050,
+        firstName: effectiveFirst,
+        lastName: effectiveLast,
+        phone: normalizedPhone.isNotEmpty ? normalizedPhone : null,
+        email: user.email,
+        isInstructor: true,
+        linkedUserId: user.uid,
+      );
+      await pRef.set(instrParticipant.toJson());
+    } catch (_) {
+      // Non-fatal if camp is locked or doc already managed
+    }
   }
 
   @override
@@ -685,6 +730,8 @@ class FirebaseCampRepository implements CampDataRepository {
       'instructorIds': FieldValue.arrayUnion([user.uid]),
     });
 
+    await _ensureInstructorParticipantDoc(campRef: campRef, user: user);
+
     final campDoc = await campRef.get();
     if (!campDoc.exists || campDoc.data() == null) return null;
     final camp = Camp.fromJson(_normalizeDoc(campDoc.id, campDoc.data()!));
@@ -692,7 +739,8 @@ class FirebaseCampRepository implements CampDataRepository {
   }
 
   @override
-  Future<({String campId, String campName})> submitCampVerificationRequest({
+  Future<({String campId, String campName, bool autoApproved})>
+      submitCampVerificationRequest({
     required String joinCode,
     required AppUser user,
     String? firstName,
@@ -704,14 +752,8 @@ class FirebaseCampRepository implements CampDataRepository {
     }
     final valid = await _validateInviteCode(joinCode);
     final nowIso = DateTime.now().toUtc().toIso8601String();
-    final updateData = <String, dynamic>{
-      'requestedCampId': valid.campId,
-      'requestedCampName': valid.campName,
-      'requestedJoinCode': valid.code,
-      'requestedAt': nowIso,
-      'rejectedCampName': FieldValue.delete(),
-      'rejectedAt': FieldValue.delete(),
-    };
+    final updateData = <String, dynamic>{};
+
     if (firstName != null && firstName.trim().isNotEmpty) {
       updateData['firstName'] = FormValidators.normalizeName(firstName);
     }
@@ -750,8 +792,45 @@ class FirebaseCampRepository implements CampDataRepository {
       }
     }
 
+    if (valid.autoApprove) {
+      // Direct Instructor Enrollment enabled on this camp: activate & enroll immediately
+      updateData.addAll({
+        'active': true,
+        'blocked': false,
+        'lastJoinCode': valid.code,
+        'requestedCampId': FieldValue.delete(),
+        'requestedCampName': FieldValue.delete(),
+        'requestedJoinCode': FieldValue.delete(),
+        'requestedAt': FieldValue.delete(),
+        'rejectedCampName': FieldValue.delete(),
+        'rejectedAt': FieldValue.delete(),
+      });
+      await _db.collection('users').doc(user.uid).update(updateData);
+
+      final campRef = _db.collection('camps').doc(valid.campId);
+      await campRef.update({
+        'instructorIds': FieldValue.arrayUnion([user.uid]),
+      });
+      await _ensureInstructorParticipantDoc(
+        campRef: campRef,
+        user: user,
+        firstName: firstName,
+        lastName: lastName,
+        phone: phone,
+      );
+      return (campId: valid.campId, campName: valid.campName, autoApproved: true);
+    }
+
+    updateData.addAll({
+      'requestedCampId': valid.campId,
+      'requestedCampName': valid.campName,
+      'requestedJoinCode': valid.code,
+      'requestedAt': nowIso,
+      'rejectedCampName': FieldValue.delete(),
+      'rejectedAt': FieldValue.delete(),
+    });
     await _db.collection('users').doc(user.uid).update(updateData);
-    return (campId: valid.campId, campName: valid.campName);
+    return (campId: valid.campId, campName: valid.campName, autoApproved: false);
   }
 
   @override
@@ -853,6 +932,34 @@ class FirebaseCampRepository implements CampDataRepository {
         _db.collection('phoneLookup').doc(phoneHash).delete().catchError((_) {}),
       );
     }
+  }
+
+  @override
+  Future<void> unblockUser({required String uid}) async {
+    await _db.collection('users').doc(uid).update({
+      'blocked': false,
+      'active': false,
+      'requestedCampId': FieldValue.delete(),
+      'requestedCampName': FieldValue.delete(),
+      'requestedJoinCode': FieldValue.delete(),
+      'requestedAt': FieldValue.delete(),
+      'rejectedCampName': FieldValue.delete(),
+      'rejectedAt': FieldValue.delete(),
+    });
+  }
+
+  @override
+  Future<void> deleteUserProfile({
+    required String uid,
+    String? phone,
+  }) async {
+    final phoneHash = FormValidators.hashCanonicalPhone(phone ?? '');
+    if (phoneHash.isNotEmpty) {
+      try {
+        await _db.collection('phoneLookup').doc(phoneHash).delete();
+      } catch (_) {}
+    }
+    await _db.collection('users').doc(uid).delete();
   }
 
   @override
@@ -1002,6 +1109,7 @@ class FirebaseCampRepository implements CampDataRepository {
 
     String? oldGroupId;
     String? oldGroupName;
+    String? oldPhone;
     String? oldInstructorUid;
     String participantName = participantId;
 
@@ -1011,6 +1119,7 @@ class FirebaseCampRepository implements CampDataRepository {
         final p = Participant.fromJson(_normalizeDoc(pSnap.id, pSnap.data()!));
         oldGroupId = p.currentGroupId;
         oldGroupName = p.currentGroupName;
+        oldPhone = p.phone;
         participantName = p.fullName;
         if (oldGroupId != null && oldGroupId != groupId) {
           final gSnap = await campRef.collection('groups').doc(oldGroupId).get();
@@ -1049,6 +1158,28 @@ class FirebaseCampRepository implements CampDataRepository {
       batch.set(campRef.collection('groupTransfers').doc(noticeId), notice.toJson());
     }
 
+    final logId = 'aud-${_uuid.v4().substring(0, 8)}';
+    batch.set(campRef.collection('auditLogs').doc(logId), {
+      'id': logId,
+      'actorUid': actorUid,
+      'actorName': actorName,
+      'actorRole': 'instructor',
+      'action': 'PARTICIPANT_ASSIGNED',
+      'entityType': 'participant',
+      'entityId': participantId,
+      'before': {
+        'currentGroupId': oldGroupId,
+        'currentGroupName': oldGroupName,
+        'phone': oldPhone,
+      },
+      'after': {
+        'currentGroupId': groupId,
+        'currentGroupName': groupName,
+        'phone': updateData['phone'] ?? oldPhone,
+      },
+      'timestamp': now,
+    });
+
     await batch.commit();
   }
 
@@ -1059,15 +1190,45 @@ class FirebaseCampRepository implements CampDataRepository {
     required String actorUid,
     required String actorName,
   }) async {
-    await _db
-        .collection('camps')
-        .doc(campId)
-        .collection('participants')
-        .doc(participantId)
-        .update({
+    final campRef = _db.collection('camps').doc(campId);
+    final participantRef = campRef.collection('participants').doc(participantId);
+    final now = DateTime.now().toUtc().toIso8601String();
+
+    String? oldGroupId;
+    String? oldGroupName;
+    try {
+      final pSnap = await participantRef.get();
+      if (pSnap.exists && pSnap.data() != null) {
+        oldGroupId = pSnap.data()!['currentGroupId'] as String?;
+        oldGroupName = pSnap.data()!['currentGroupName'] as String?;
+      }
+    } catch (_) {}
+
+    final batch = _db.batch();
+    batch.update(participantRef, {
       'currentGroupId': null,
       'currentGroupName': null,
     });
+    final logId = 'aud-${_uuid.v4().substring(0, 8)}';
+    batch.set(campRef.collection('auditLogs').doc(logId), {
+      'id': logId,
+      'actorUid': actorUid,
+      'actorName': actorName,
+      'actorRole': 'instructor',
+      'action': 'PARTICIPANT_REMOVED_FROM_GROUP',
+      'entityType': 'participant',
+      'entityId': participantId,
+      'before': {
+        'currentGroupId': oldGroupId,
+        'currentGroupName': oldGroupName,
+      },
+      'after': {
+        'currentGroupId': null,
+        'currentGroupName': null,
+      },
+      'timestamp': now,
+    });
+    await batch.commit();
   }
 
   @override
@@ -1096,6 +1257,7 @@ class FirebaseCampRepository implements CampDataRepository {
   }) async {
     final campRef = _db.collection('camps').doc(campId);
     final groupId = 'grp-${_uuid.v4().substring(0, 8)}';
+    final now = DateTime.now().toUtc().toIso8601String();
     String? photoUrl;
     if (photoBytes != null) {
       final storageRef =
@@ -1109,9 +1271,23 @@ class FirebaseCampRepository implements CampDataRepository {
       instructorUid: instructorUid,
       instructorName: instructorName,
       photoUrl: photoUrl,
-      createdAt: DateTime.now().toUtc().toIso8601String(),
+      createdAt: now,
     );
-    await campRef.collection('groups').doc(groupId).set(group.toJson());
+    final batch = _db.batch();
+    batch.set(campRef.collection('groups').doc(groupId), group.toJson());
+    final logId = 'aud-${_uuid.v4().substring(0, 8)}';
+    batch.set(campRef.collection('auditLogs').doc(logId), {
+      'id': logId,
+      'actorUid': instructorUid,
+      'actorName': instructorName,
+      'actorRole': 'instructor',
+      'action': 'GROUP_CREATED',
+      'entityType': 'group',
+      'entityId': groupId,
+      'after': {'name': group.name},
+      'timestamp': now,
+    });
+    await batch.commit();
     return group;
   }
 
@@ -1148,6 +1324,7 @@ class FirebaseCampRepository implements CampDataRepository {
   }) async {
     final campRef = _db.collection('camps').doc(campId);
     final pid = 'p-inst-${_uuid.v4().substring(0, 8)}';
+    final now = DateTime.now().toUtc().toIso8601String();
     final participant = Participant(
       id: pid,
       sortOrder: 900,
@@ -1158,8 +1335,29 @@ class FirebaseCampRepository implements CampDataRepository {
       currentGroupId: groupId,
       currentGroupName: groupName,
       addedByInstructor: true,
+      createdByUid: actorUid,
     );
-    await campRef.collection('participants').doc(pid).set(participant.toJson());
+    final batch = _db.batch();
+    batch.set(campRef.collection('participants').doc(pid), participant.toJson());
+    final logId = 'aud-${_uuid.v4().substring(0, 8)}';
+    batch.set(campRef.collection('auditLogs').doc(logId), {
+      'id': logId,
+      'actorUid': actorUid,
+      'actorName': actorName,
+      'actorRole': 'instructor',
+      'action': 'PARTICIPANT_ADDED',
+      'entityType': 'participant',
+      'entityId': pid,
+      'after': {
+        'fullName': participant.fullName,
+        'phone': participant.phone,
+        'comment': participant.comment,
+        'currentGroupId': groupId,
+        'currentGroupName': groupName,
+      },
+      'timestamp': now,
+    });
+    await batch.commit();
     return participant;
   }
 
@@ -1169,16 +1367,54 @@ class FirebaseCampRepository implements CampDataRepository {
     required String participantId,
     String? phone,
     String? comment,
+    String? actorUid,
+    String? actorName,
   }) async {
-    await _db
-        .collection('camps')
-        .doc(campId)
-        .collection('participants')
-        .doc(participantId)
-        .update({
-      'phone': phone?.trim().isNotEmpty == true ? phone!.trim() : null,
-      'comment': comment?.trim().isNotEmpty == true ? comment!.trim() : null,
+    final campRef = _db.collection('camps').doc(campId);
+    final participantRef = campRef.collection('participants').doc(participantId);
+    final newPhone = phone?.trim().isNotEmpty == true ? phone!.trim() : null;
+    final newComment =
+        comment?.trim().isNotEmpty == true ? comment!.trim() : null;
+
+    String? oldPhone;
+    String? oldComment;
+    if (actorUid != null && actorUid.isNotEmpty) {
+      try {
+        final pSnap = await participantRef.get();
+        if (pSnap.exists && pSnap.data() != null) {
+          oldPhone = pSnap.data()!['phone'] as String?;
+          oldComment = pSnap.data()!['comment'] as String?;
+        }
+      } catch (_) {}
+    }
+
+    final batch = _db.batch();
+    batch.update(participantRef, {
+      'phone': newPhone,
+      'comment': newComment,
     });
+    if (actorUid != null && actorUid.isNotEmpty) {
+      final logId = 'aud-${_uuid.v4().substring(0, 8)}';
+      batch.set(campRef.collection('auditLogs').doc(logId), {
+        'id': logId,
+        'actorUid': actorUid,
+        'actorName': actorName ?? actorUid,
+        'actorRole': 'instructor',
+        'action': 'PARTICIPANT_DETAILS_UPDATED',
+        'entityType': 'participant',
+        'entityId': participantId,
+        'before': {
+          'phone': oldPhone,
+          'comment': oldComment,
+        },
+        'after': {
+          'phone': newPhone,
+          'comment': newComment,
+        },
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+      });
+    }
+    await batch.commit();
   }
 
   @override
@@ -1341,6 +1577,7 @@ class FirebaseCampRepository implements CampDataRepository {
             'campId': camp.id,
             'campName': camp.name,
             'active': true,
+            'autoApprove': camp.allowDirectInstructorJoin,
             'expiresAt': Timestamp.fromDate(parsed.inviteExpiresAt.toUtc()),
             'createdByUid': adminUser.uid,
             'createdAt': nowIso,
@@ -1425,6 +1662,7 @@ class FirebaseCampRepository implements CampDataRepository {
         'campId': finalCamp.id,
         'campName': finalCamp.name,
         'active': finalCamp.status == CampStatus.active,
+        'autoApprove': finalCamp.allowDirectInstructorJoin,
         'expiresAt': Timestamp.fromDate(inviteExpiresAt.toUtc()),
         'createdByUid': creator.uid,
         'createdAt': nowIso,
@@ -1503,6 +1741,7 @@ class FirebaseCampRepository implements CampDataRepository {
           'campId': campToSave.id,
           'campName': campToSave.name,
           'active': campToSave.status == CampStatus.active,
+          'autoApprove': campToSave.allowDirectInstructorJoin,
           'expiresAt': Timestamp.fromDate(effectiveExpiry),
           'updatedByUid': adminUser.uid,
           'updatedAt': nowIso,
@@ -1569,12 +1808,19 @@ class FirebaseCampRepository implements CampDataRepository {
     final snap = await _db.collection('users').get();
     final users = snap.docs
         .map((d) => _parseUserDoc(d.id, d.data()))
-        // Hide unverified accounts that never entered a valid camp invite code (handled in Web Admin only)
-        .where((u) => u.active || u.hasPendingCampRequest)
+        // Hide unverified accounts that never entered a valid camp invite code (handled in Web Admin only),
+        // while keeping active, pending-with-code, and blocked accounts (for Admin's Blocked tab).
+        .where((u) => u.active || u.hasPendingCampRequest || u.blocked)
         .toList();
     users.sort((a, b) {
-      // Pending accounts first, then Admins, then Camp Managers, then Instructors alphabetically
-      if (a.active != b.active) return a.active ? 1 : -1;
+      int groupRank(AppUser u) {
+        if (u.hasPendingCampRequest) return 0;
+        if (u.active && !u.blocked) return 1;
+        return 2; // blocked
+      }
+
+      final gr = groupRank(a).compareTo(groupRank(b));
+      if (gr != 0) return gr;
       int roleRank(UserRole r) => switch (r) {
             UserRole.admin => 0,
             UserRole.campManager => 1,

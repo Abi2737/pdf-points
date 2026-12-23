@@ -1,10 +1,16 @@
+import 'dart:ui';
+
 import '../../core/constants/poiana_constants.dart';
 import '../../core/l10n/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../models/camp_models.dart';
 import '../models/lift_models.dart';
 
 /// Pure business logic for the mobile instructor app (zero Firebase or Flutter UI deps).
 class CampLogic {
+  static AppLocalizations _l10n(AppLang lang) =>
+      lookupAppLocalizations(Locale(lang == AppLang.en ? 'en' : 'ro'));
+
   /// Computes live estimated remaining points for each physical card.
   static List<CardBalanceInfo> computeCardBalances({
     required List<SkiCard> cards,
@@ -122,7 +128,7 @@ class CampLogic {
     required List<LiftEvent> liftEvents,
     required AppLang lang,
   }) {
-    final isRo = lang == AppLang.ro;
+    final l10n = _l10n(lang);
     final dayEvents = liftEvents.where((e) => !e.deleted && e.day == day).toList();
     bool isRecordedByMe(LiftEvent e) =>
         e.recordedByUid == instructor.id ||
@@ -145,17 +151,17 @@ class CampLogic {
       final ronLifts = myDayEvents
           .where((e) => e.personId == s.id && e.pricingMode == LiftPricingMode.directRon)
           .toList();
-      final ronSuffix = _formatRonSuffix(ronLifts, isRo);
+      final ronSuffix = _formatRonSuffix(ronLifts, l10n);
       final splitNote = allPts != myPts
-          ? ' (${isRo ? 'total zi' : 'day total'}: $allPts ${isRo ? 'pct' : 'pts'})'
+          ? ' (${l10n.reportDayTotal}: $allPts ${l10n.ptsUnit})'
           : '';
-      buf.writeln('${s.fullName}: $myPts ${isRo ? 'pct' : 'pts'}$ronSuffix$splitNote');
+      buf.writeln('${s.fullName}: $myPts ${l10n.ptsUnit}$ronSuffix$splitNote');
     }
 
     final instrPts = myPtsMap[instructor.id] ?? allPtsMap[instructor.id] ?? 0;
     myCardTotalPts += instrPts;
     buf.writeln(
-      '${instructor.fullName} (Instructor): $instrPts ${isRo ? 'pct' : 'pts'}',
+      '${instructor.fullName} (Instructor): $instrPts ${l10n.ptsUnit}',
     );
 
     // Include guest lifts & students transferred away mid-day whose morning lifts were on my card
@@ -170,11 +176,7 @@ class CampLogic {
     if (otherEventsByPerson.isNotEmpty) {
       final peopleById = {for (final p in allParticipants) p.id: p};
       buf.writeln('');
-      buf.writeln(
-        isRo
-            ? 'Alți participanți / mutați (pe cartela mea):'
-            : 'Guests / transferred students (on my card):',
-      );
+      buf.writeln(l10n.reportGuestsHeader);
       for (final entry in otherEventsByPerson.entries) {
         final person = peopleById[entry.key];
         final pts = entry.value
@@ -184,21 +186,24 @@ class CampLogic {
         final ronLifts = entry.value
             .where((e) => e.pricingMode == LiftPricingMode.directRon)
             .toList();
-        final ronSuffix = _formatRonSuffix(ronLifts, isRo);
+        final ronSuffix = _formatRonSuffix(ronLifts, l10n);
         final grp =
             person?.currentGroupName != null ? ' (${person!.currentGroupName})' : '';
         buf.writeln(
-          '• ${person?.fullName ?? entry.key}$grp: $pts ${isRo ? 'pct' : 'pts'}$ronSuffix',
+          '• ${person?.fullName ?? entry.key}$grp: $pts ${l10n.ptsUnit}$ronSuffix',
         );
       }
     }
 
     buf.writeln('');
-    buf.writeln('Total: $myCardTotalPts ${isRo ? 'pct' : 'pts'}');
+    buf.writeln('Total: $myCardTotalPts ${l10n.ptsUnit}');
     return buf.toString().trimRight();
   }
 
-  static String _formatRonSuffix(List<LiftEvent> ronLifts, bool isRo) {
+  static String _formatRonSuffix(
+    List<LiftEvent> ronLifts,
+    AppLocalizations l10n,
+  ) {
     if (ronLifts.isEmpty) return '';
     final billed = ronLifts
         .where((e) => !e.paidDirectlyByParticipant)
@@ -212,7 +217,7 @@ class CampLogic {
     }
     if (direct > 0) {
       parts.add(
-        '${direct.toStringAsFixed(0)} RON ${isRo ? 'plătit direct' : 'paid directly'}',
+        '${direct.toStringAsFixed(0)} RON ${l10n.reportPaidDirectly}',
       );
     }
     return parts.isEmpty ? '' : ' (${parts.join(', ')})';
@@ -320,10 +325,17 @@ class CampLogic {
   /// Formats a date in v1 style (`Tue 22-12-2026` / RO `Mar 22-12-2026`) without
   /// requiring async `intl` locale initialization.
   static String formatCampDate(DateTime dt, AppLang lang) {
-    const roDays = ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'];
-    const enDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final weekdayLabel =
-        (lang == AppLang.ro ? roDays : enDays)[dt.weekday - 1];
+    final l10n = _l10n(lang);
+    final days = [
+      l10n.weekdayMon,
+      l10n.weekdayTue,
+      l10n.weekdayWed,
+      l10n.weekdayThu,
+      l10n.weekdayFri,
+      l10n.weekdaySat,
+      l10n.weekdaySun,
+    ];
+    final weekdayLabel = days[dt.weekday - 1];
     final dd = dt.day.toString().padLeft(2, '0');
     final mm = dt.month.toString().padLeft(2, '0');
     final yyyy = dt.year.toString().padLeft(4, '0');

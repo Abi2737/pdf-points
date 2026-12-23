@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../core/validation/form_validators.dart';
 import '../../domain/models/camp_models.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../camps/camp_creation_sheets.dart';
 import '../camps/pending_requests_widgets.dart';
 
@@ -22,11 +23,11 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _uploadingAvatar = false;
-  bool _adminBusy = false;
   bool _biometricBusy = false;
 
   Future<void> _openEditProfileSheet(AppUser user) async {
     final s = ref.read(stringsProvider);
+    final l10n = s.l10n;
     final repo = ref.read(authRepositoryProvider);
     if (repo == null) return;
 
@@ -65,9 +66,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        s.isRo
-                            ? 'Editează datele de profil'
-                            : 'Edit Profile Details',
+                        l10n.editProfileTitle,
                         style: Theme.of(sheetCtx)
                             .textTheme
                             .titleMedium
@@ -75,9 +74,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        s.isRo
-                            ? 'Numărul de telefon poate fi folosit și pentru autentificarea în aplicație.'
-                            : 'Your phone number can also be used to sign in to the app.',
+                        l10n.editProfilePhoneNote,
                         style: Theme.of(sheetCtx).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 14),
@@ -102,6 +99,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   FormValidators.validatePersonName(
                                 v,
                                 isRo: s.isRo,
+                                l10n: l10n,
                                 isFirstName: true,
                               ),
                             ),
@@ -125,6 +123,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   FormValidators.validatePersonName(
                                 v,
                                 isRo: s.isRo,
+                                l10n: l10n,
                                 isFirstName: false,
                               ),
                             ),
@@ -142,9 +141,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         textInputAction: TextInputAction.done,
                         onChanged: (_) => setSheetState(() {}),
                         decoration: InputDecoration(
-                          labelText: s.isRo
-                              ? 'Telefon (obligatoriu)'
-                              : 'Phone (required)',
+                          labelText: l10n.phoneRequired,
                           hintText: '07xx xxx xxx',
                           prefixIcon: const Icon(Icons.phone_outlined),
                           errorMaxLines: 2,
@@ -152,6 +149,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         validator: (v) => FormValidators.validatePhone(
                           v,
                           isRo: s.isRo,
+                          l10n: l10n,
                           required: true,
                         ),
                       ),
@@ -203,11 +201,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                           16,
                                           AppTheme.floatingDockClearance + 12,
                                         ),
-                                        content: Text(
-                                          s.isRo
-                                              ? 'Datele de profil au fost actualizate ✓'
-                                              : 'Profile updated ✓',
-                                        ),
+                                        content: Text(l10n.profileUpdatedSnack),
                                       ),
                                     );
                                   }
@@ -215,9 +209,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   setSheetState(() {
                                     errorMsg = e.message ==
                                             'PHONE_ALREADY_IN_USE'
-                                        ? (s.isRo
-                                            ? 'Acest număr de telefon este deja folosit de un alt cont.'
-                                            : 'This phone number is already linked to another account.')
+                                        ? l10n.authErrPhoneInUse
                                         : e.message;
                                     saving = false;
                                   });
@@ -256,16 +248,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _toggleBiometrics(AppUser user, bool enable) async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     final ctrl = ref.read(biometricControllerProvider.notifier);
     setState(() => _biometricBusy = true);
     try {
       if (enable) {
         final ok = await ctrl.enableForUser(
           user,
-          reason: s.isRo
-              ? 'Confirmă amprenta sau Face ID pentru a activa autentificarea rapidă'
-              : 'Verify Fingerprint or Face ID to enable quick biometric unlock',
+          reason: l10n.biometricEnableReason,
         );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -279,12 +269,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               content: Text(
                 ok
-                    ? (s.isRo
-                        ? 'Autentificarea cu Amprentă / Face ID a fost activată ✓'
-                        : 'Fingerprint / Face ID enabled ✓')
-                    : (s.isRo
-                        ? 'Activarea a fost anulată sau senzorul biometric nu a răspuns.'
-                        : 'Activation cancelled or biometric sensor unavailable.'),
+                    ? l10n.biometricEnabledSnack
+                    : l10n.biometricEnableFailedSnack,
               ),
             ),
           );
@@ -301,11 +287,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 16,
                 AppTheme.floatingDockClearance + 12,
               ),
-              content: Text(
-                s.isRo
-                    ? 'Autentificarea cu Amprentă / Face ID a fost dezactivată.'
-                    : 'Fingerprint / Face ID disabled.',
-              ),
+              content: Text(l10n.biometricDisabledSnack),
             ),
           );
         }
@@ -315,424 +297,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  String _roleBadgeLabel(UserRole role, bool isRo) {
+  String _roleBadgeLabel(UserRole role, AppLocalizations l10n) {
     switch (role) {
       case UserRole.admin:
-        return 'ADMIN';
+        return l10n.roleAdminBadge;
       case UserRole.campManager:
-        return isRo ? 'RESPONSABIL' : 'MANAGER';
+        return l10n.roleManagerBadge;
       case UserRole.instructor:
-        return 'INSTRUCTOR';
+        return l10n.roleInstructorBadge;
     }
-  }
-
-  Future<void> _openManageUsersSheet(AppUser actor) async {
-    final s = ref.read(stringsProvider);
-    setState(() => _adminBusy = true);
-    List<AppUser> users;
-    try {
-      final fetched = await ref.read(campRepositoryProvider).listAllUsers();
-      final camps = ref.read(enrolledCampsProvider).valueOrNull ?? const <Camp>[];
-      final managedCampIds = camps
-          .where((c) => c.managerIds.contains(actor.uid))
-          .map((c) => c.id)
-          .toSet();
-      users = fetched.where((u) {
-        if (u.active) return true;
-        if (!u.hasPendingCampRequest) return false;
-        if (actor.isAdmin) return true;
-        return managedCampIds.contains(u.requestedCampId);
-      }).toList();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(behavior: SnackBarBehavior.floating, content: Text('$e')),
-        );
-      }
-      return;
-    } finally {
-      if (mounted) setState(() => _adminBusy = false);
-    }
-
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (sheetCtx, setSheetState) {
-            return SafeArea(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(sheetCtx).size.height * 0.80,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.isRo
-                                ? 'Instructori & Aprobări conturi (${users.length})'
-                                : 'Instructors & Account Approvals (${users.length})',
-                            style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          if (!actor.isAdmin) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              s.isRo
-                                  ? 'Ca Responsabil de tabără poți aproba sau șterge cererile pentru taberele tale.'
-                                  : 'As Camp Manager you can approve or delete requests for your camps.',
-                              style: Theme.of(sheetCtx).textTheme.bodySmall,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Flexible(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: users.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (_, idx) {
-                          final u = users[idx];
-                          final isSelf = u.uid == actor.uid;
-                          final subtitleText = !u.active &&
-                                  (u.requestedCampName?.isNotEmpty ?? false)
-                              ? '${u.email} · ${u.requestedCampName}'
-                              : u.email;
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: u.active
-                                  ? AppTheme.sprucePrimary
-                                  : AppTheme.amber,
-                              foregroundColor: Colors.white,
-                              child: Text(
-                                u.firstName.isNotEmpty
-                                    ? u.firstName[0].toUpperCase()
-                                    : '?',
-                                style: const TextStyle(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                            title: Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    u.fullName,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: (u.active
-                                            ? AppTheme.sprucePrimary
-                                            : AppTheme.amber)
-                                        .withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    u.active
-                                        ? _roleBadgeLabel(u.role, s.isRo)
-                                        : (s.isRo ? 'ÎN AȘTEPTARE' : 'PENDING'),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: u.active
-                                          ? AppTheme.sprucePrimary
-                                          : AppTheme.amber,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            subtitle: Text(
-                              subtitleText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: isSelf
-                                ? null
-                                : !u.active
-                                    ? Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          IconButton(
-                                            tooltip: ref.read(l10nProvider).pendingRejectBtn,
-                                            icon: const Icon(
-                                              Icons.close_rounded,
-                                              color: AppTheme.amber,
-                                              size: 20,
-                                            ),
-                                            onPressed: () async {
-                                              final l10n = ref.read(l10nProvider);
-                                              final campLabel =
-                                                  u.requestedCampName ??
-                                                      u.requestedJoinCode ??
-                                                      '';
-                                              final ok =
-                                                  await confirmRejectPendingUserDialog(
-                                                sheetCtx,
-                                                pendingUser: u,
-                                                campName: campLabel,
-                                                l10n: l10n,
-                                              );
-                                              if (!ok) return;
-                                              await ref
-                                                  .read(campRepositoryProvider)
-                                                  .rejectPendingUser(
-                                                    uid: u.uid,
-                                                    campName: campLabel,
-                                                  );
-                                              setSheetState(() {
-                                                users.removeAt(idx);
-                                              });
-                                            },
-                                          ),
-                                          if (actor.isAdmin)
-                                            IconButton(
-                                              tooltip: ref
-                                                  .read(l10nProvider)
-                                                  .blockPendingConfirm,
-                                              icon: const Icon(
-                                                Icons.block_rounded,
-                                                color: AppTheme.crimson,
-                                                size: 19,
-                                              ),
-                                              onPressed: () async {
-                                                final l10n =
-                                                    ref.read(l10nProvider);
-                                                final ok =
-                                                    await confirmBlockPendingUserDialog(
-                                                  sheetCtx,
-                                                  pendingUser: u,
-                                                  l10n: l10n,
-                                                );
-                                                if (!ok) return;
-                                                await ref
-                                                    .read(campRepositoryProvider)
-                                                    .blockPendingUser(
-                                                      uid: u.uid,
-                                                      phone: u.phone,
-                                                    );
-                                                setSheetState(() {
-                                                  users.removeAt(idx);
-                                                });
-                                              },
-                                            ),
-                                          FilledButton(
-                                            style: FilledButton.styleFrom(
-                                              minimumSize: const Size(0, 36),
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                              ),
-                                            ),
-                                            onPressed: () async {
-                                              await ref
-                                                  .read(campRepositoryProvider)
-                                                  .approvePendingUser(
-                                                    pendingUser: u,
-                                                    actor: actor,
-                                                  );
-                                              setSheetState(() {
-                                                users[idx] = u.copyWith(
-                                                  active: true,
-                                                  blocked: false,
-                                                  requestedCampId: null,
-                                                  requestedCampName: null,
-                                                  requestedJoinCode: null,
-                                                  requestedAt: null,
-                                                  rejectedCampName: null,
-                                                  rejectedAt: null,
-                                                );
-                                              });
-                                            },
-                                            child: Text(s.isRo ? 'Aprobă' : 'Approve'),
-                                          ),
-                                        ],
-                                      )
-                                    : actor.isAdmin
-                                        ? PopupMenuButton<String>(
-                                            icon: const Icon(Icons.more_vert_rounded),
-                                            onSelected: (action) async {
-                                              final repo =
-                                                  ref.read(campRepositoryProvider);
-                                              if (action == 'role_admin' ||
-                                                  action == 'role_manager' ||
-                                                  action == 'role_instructor') {
-                                                final nextRole = switch (action) {
-                                                  'role_admin' => UserRole.admin,
-                                                  'role_manager' =>
-                                                    UserRole.campManager,
-                                                  _ => UserRole.instructor,
-                                                };
-                                                await repo.setUserRole(
-                                                  uid: u.uid,
-                                                  role: nextRole,
-                                                );
-                                                setSheetState(() {
-                                                  users[idx] =
-                                                      u.copyWith(role: nextRole);
-                                                });
-                                                return;
-                                              }
-                                              if (action == 'deactivate') {
-                                                final ok = await showDialog<bool>(
-                                                  context: sheetCtx,
-                                                  builder: (cCtx) => AlertDialog(
-                                                    title: Text(
-                                                      s.isRo
-                                                          ? 'Dezactivezi contul?'
-                                                          : 'Deactivate account?',
-                                                    ),
-                                                    content: Text(
-                                                      s.isRo
-                                                          ? '${u.fullName} nu va mai putea accesa taberele până la reactivare.'
-                                                          : '${u.fullName} will lose access to camps until reactivated.',
-                                                    ),
-                                                    actions: [
-                                                      TextButton(
-                                                        onPressed: () =>
-                                                            Navigator.of(cCtx)
-                                                                .pop(false),
-                                                        child: Text(s.cancel),
-                                                      ),
-                                                      FilledButton(
-                                                        style: FilledButton.styleFrom(
-                                                          backgroundColor:
-                                                              AppTheme.crimson,
-                                                        ),
-                                                        onPressed: () =>
-                                                            Navigator.of(cCtx)
-                                                                .pop(true),
-                                                        child: Text(
-                                                          s.isRo
-                                                              ? 'Dezactivează'
-                                                              : 'Deactivate',
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                );
-                                                if (ok != true) return;
-                                                await repo.setUserActiveStatus(
-                                                  uid: u.uid,
-                                                  active: false,
-                                                );
-                                                setSheetState(() {
-                                                  users[idx] =
-                                                      u.copyWith(active: false);
-                                                });
-                                              }
-                                            },
-                                            itemBuilder: (_) => [
-                                              PopupMenuItem(
-                                                value: 'role_instructor',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      u.role == UserRole.instructor
-                                                          ? Icons.check_rounded
-                                                          : Icons.person_outline,
-                                                      size: 18,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(s.isRo
-                                                        ? 'Rol: Instructor'
-                                                        : 'Role: Instructor'),
-                                                  ],
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'role_manager',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      u.role == UserRole.campManager
-                                                          ? Icons.check_rounded
-                                                          : Icons
-                                                              .admin_panel_settings_outlined,
-                                                      size: 18,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(s.isRo
-                                                        ? 'Rol: Responsabil de tabără'
-                                                        : 'Role: Camp Manager'),
-                                                  ],
-                                                ),
-                                              ),
-                                              PopupMenuItem(
-                                                value: 'role_admin',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      u.role == UserRole.admin
-                                                          ? Icons.check_rounded
-                                                          : Icons.security_rounded,
-                                                      size: 18,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(s.isRo
-                                                        ? 'Rol: Admin'
-                                                        : 'Role: Admin'),
-                                                  ],
-                                                ),
-                                              ),
-                                              const PopupMenuDivider(),
-                                              PopupMenuItem(
-                                                value: 'deactivate',
-                                                child: Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.block_rounded,
-                                                      size: 18,
-                                                      color: AppTheme.crimson,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(
-                                                      s.isRo
-                                                          ? 'Dezactivează contul'
-                                                          : 'Deactivate account',
-                                                      style: const TextStyle(
-                                                        color: AppTheme.crimson,
-                                                        fontWeight: FontWeight.w600,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : null,
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   Future<void> _pickProfilePhoto() async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     final repo = ref.read(authRepositoryProvider);
     if (repo == null) return;
 
@@ -752,9 +329,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text(
-              s.isRo ? 'Poza de profil a fost actualizată ✓' : 'Profile photo updated ✓',
-            ),
+            content: Text(l10n.profilePhotoUpdatedSnack),
           ),
         );
       }
@@ -775,6 +350,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
+    final l10n = s.l10n;
     final lang = ref.watch(appLangProvider);
     final themeMode = ref.watch(themeModeProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
@@ -907,7 +483,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              _roleBadgeLabel(user.role, s.isRo),
+                              _roleBadgeLabel(user.role, l10n),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
@@ -943,9 +519,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     trailing: IconButton(
                       key: const Key('edit_profile_btn'),
-                      tooltip: s.isRo
-                          ? 'Editează nume & telefon'
-                          : 'Edit name & phone',
+                      tooltip: l10n.editNameAndPhoneTooltip,
                       icon: Icon(Icons.edit_outlined, color: primary, size: 20),
                       onPressed: () => _openEditProfileSheet(user),
                     ),
@@ -1019,9 +593,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         secondary:
                             Icon(Icons.fingerprint_rounded, color: primary),
                         title: Text(
-                          s.isRo
-                              ? 'Amprentă / Face ID'
-                              : 'Fingerprint / Face ID',
+                          l10n.biometricSettingTitle,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -1029,16 +601,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         subtitle: Text(
                           biometricEnabled
-                              ? (s.isRo
-                                  ? 'Activ · Deblocare rapidă la deschidere sau blocare manuală'
-                                  : 'Active · Quick unlock on launch or manual lock')
+                              ? l10n.biometricSubActive
                               : (biometric.isSupported
-                                  ? (s.isRo
-                                      ? 'Deblochează aplicația rapid cu amprenta sau Face ID (inclusiv offline)'
-                                      : 'Unlock the app quickly with Fingerprint or Face ID (works offline)')
-                                  : (s.isRo
-                                      ? 'Indisponibil pe acest dispozitiv sau browser'
-                                      : 'Unavailable on this device or browser')),
+                                  ? l10n.biometricSubSupported
+                                  : l10n.biometricSubUnsupported),
                           style: TextStyle(fontSize: 12, color: muted),
                         ),
                         value: biometricEnabled,
@@ -1067,12 +633,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                         child: Text(
                           user.isAdmin
-                              ? (s.isRo
-                                  ? 'Administrare Firebase (v2)'
-                                  : 'Firebase Admin (v2)')
-                              : (s.isRo
-                                  ? 'Responsabil de tabără (v2)'
-                                  : 'Camp Manager (v2)'),
+                              ? l10n.adminSectionTitle
+                              : l10n.managerSectionTitle,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -1082,24 +644,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       ListTile(
                         key: const Key('admin_import_excel_btn'),
-                        enabled: !_adminBusy,
                         leading: Icon(
                           Icons.table_view_rounded,
                           color: primary,
                         ),
                         title: Text(
-                          s.isRo
-                              ? 'Importă tabere din Excel (.xlsx)'
-                              : 'Import camps from Excel (.xlsx)',
+                          l10n.importExcelTileTitle,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
                           ),
                         ),
                         subtitle: Text(
-                          s.isRo
-                              ? 'Încarcă unul sau mai multe fișiere .xlsx pe 2027 direct în Firestore'
-                              : 'Upload one or more .xlsx files for 2027 directly to Firestore',
+                          l10n.importExcelTileSubtitle,
                           style: TextStyle(fontSize: 12, color: muted),
                         ),
                         trailing: Icon(Icons.chevron_right_rounded, color: muted),
@@ -1112,19 +669,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Divider(height: 1, color: border),
                       ListTile(
                         key: const Key('admin_manage_users_btn'),
-                        enabled: !_adminBusy,
                         leading: Icon(
                           Icons.manage_accounts_rounded,
                           color: primary,
                         ),
                         title: Text(
                           user.isAdmin
-                              ? (s.isRo
-                                  ? 'Instructori, Roluri & Aprobări'
-                                  : 'Instructors, Roles & Approvals')
-                              : (s.isRo
-                                  ? 'Aprobări instructori noi'
-                                  : 'Approve New Instructors'),
+                              ? l10n.adminUsersTileTitle
+                              : l10n.managerUsersTileTitle,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -1132,22 +684,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         subtitle: Text(
                           user.isAdmin
-                              ? (s.isRo
-                                  ? 'Aprobă conturi, setează Responsabili de tabără sau dezactivează'
-                                  : 'Approve accounts, assign Camp Managers, or revoke access')
-                              : (s.isRo
-                                  ? 'Aprobă conturile noi în așteptare'
-                                  : 'Approve pending instructor accounts'),
+                              ? l10n.adminUsersTileSubtitle
+                              : l10n.managerUsersTileSubtitle,
                           style: TextStyle(fontSize: 12, color: muted),
                         ),
-                        trailing: _adminBusy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : Icon(Icons.chevron_right_rounded, color: muted),
-                        onTap: () => _openManageUsersSheet(user),
+                        trailing: Icon(Icons.chevron_right_rounded, color: muted),
+                        onTap: () => context.push('/settings/users'),
                       ),
                     ],
                   ),
@@ -1187,9 +729,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         key: const Key('lock_now_biometric_btn'),
                         leading: Icon(Icons.lock_outline_rounded, color: primary),
                         title: Text(
-                          s.isRo
-                              ? 'Blochează (Amprentă / Face ID)'
-                              : 'Lock (Fingerprint / Face ID)',
+                          l10n.lockBiometricTileTitle,
                           style: TextStyle(
                             color: primary,
                             fontWeight: FontWeight.w700,
@@ -1197,9 +737,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          s.isRo
-                              ? 'Păstrează accesul rapid de pe ecranul de Login'
-                              : 'Keeps 1-tap biometric unlock on Login screen',
+                          l10n.lockBiometricTileSubtitle,
                           style: TextStyle(fontSize: 12, color: muted),
                         ),
                         onTap: () => ref
@@ -1214,11 +752,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         color: AppTheme.crimson,
                       ),
                       title: Text(
-                        biometricEnabled
-                            ? (s.isRo
-                                ? 'Deconectare completă'
-                                : 'Full Sign Out')
-                            : s.logout,
+                        biometricEnabled ? l10n.fullSignOut : s.logout,
                         style: const TextStyle(
                           color: AppTheme.crimson,
                           fontWeight: FontWeight.w700,
