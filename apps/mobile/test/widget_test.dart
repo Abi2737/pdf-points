@@ -860,7 +860,7 @@ void main() {
         findsOneWidget,
       );
 
-      // Fill lowercase name -> auto-capitalizes first letter ("tura de test 2027" -> "Tura de test 2027") & submit
+      // Fill lowercase name -> auto-capitalizes first letter ("tura de test 2027" -> "Tura de test 2027")
       await tester.enterText(
         find.byKey(const Key('create_camp_name_input')),
         'tura de test 2027',
@@ -870,6 +870,22 @@ void main() {
         find.byKey(const Key('create_camp_name_input')),
       );
       expect(nameField.controller!.text, 'Tura de test 2027');
+
+      // Clear auto-generated invite code via trailing button, then type a custom code
+      expect(find.byKey(const Key('clear_create_camp_code_btn')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('clear_create_camp_code_btn')));
+      await tester.pumpAndSettle();
+      final createCodeField = tester.widget<TextField>(
+        find.byKey(const Key('create_camp_code_input')),
+      );
+      expect(createCodeField.controller!.text, isEmpty);
+      expect(find.byKey(const Key('clear_create_camp_code_btn')), findsNothing);
+      await tester.enterText(
+        find.byKey(const Key('create_camp_code_input')),
+        'tura2027',
+      );
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byKey(const Key('confirm_create_manual_camp_btn')));
       await tester.pumpAndSettle();
 
@@ -880,13 +896,20 @@ void main() {
       expect(find.text('Preț/pct Copii'), findsNothing);
       expect(find.textContaining('Expiră:'), findsNothing);
 
-      // Open Edit Camp sheet -> verify AlpineDropdownField (type + status) + Start/End date rows
+      // Open Edit Camp sheet -> verify AlpineDropdownField (type + status) + Start/End date rows + invite code clear button
       await tester.tap(find.byKey(const Key('edit_camp_btn')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('edit_camp_type_dropdown')), findsOneWidget);
       expect(find.byKey(const Key('edit_camp_status_dropdown')), findsOneWidget);
       expect(find.byKey(const Key('camp_start_date_row')), findsOneWidget);
       expect(find.byKey(const Key('camp_end_date_row')), findsOneWidget);
+      expect(find.byKey(const Key('clear_edit_camp_code_btn')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('clear_edit_camp_code_btn')));
+      await tester.pumpAndSettle();
+      final editCodeField = tester.widget<TextField>(
+        find.byKey(const Key('edit_camp_code_input')),
+      );
+      expect(editCodeField.controller!.text, isEmpty);
       expect(find.text('Expirare cod invitație'), findsNothing);
       expect(find.text('Preț/pct Adulți (RON)'), findsNothing);
       expect(find.text('Preț/pct Copii (RON)'), findsNothing);

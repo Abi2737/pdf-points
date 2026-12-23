@@ -562,11 +562,27 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       TextField(
                         key: const Key('edit_camp_code_input'),
                         controller: codeCtrl,
+                        onChanged: (_) => formTickNotifier.value++,
                         decoration: InputDecoration(
                           labelText: s.isRo
                               ? 'Cod invitație instructori'
                               : 'Instructor invite code',
                           prefixIcon: const Icon(Icons.key_rounded),
+                          suffixIcon: codeCtrl.text.isNotEmpty
+                              ? IconButton(
+                                  key: const Key('clear_edit_camp_code_btn'),
+                                  tooltip: s.isRo ? 'Șterge' : 'Clear',
+                                  icon: Icon(
+                                    Icons.cancel_rounded,
+                                    size: 19,
+                                    color: AppTheme.mutedText(ctx),
+                                  ),
+                                  onPressed: () {
+                                    codeCtrl.clear();
+                                    formTickNotifier.value++;
+                                  },
+                                )
+                              : null,
                         ),
                       ),
                       if (adminUser.isAdmin) ...[

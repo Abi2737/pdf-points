@@ -527,6 +527,22 @@ Future<void> showCreateCampManuallySheet(
                             ? 'Cod invitație instructori'
                             : 'Instructor invite code',
                         prefixIcon: const Icon(Icons.key_rounded),
+                        suffixIcon: codeCtrl.text.isNotEmpty
+                            ? IconButton(
+                                key: const Key('clear_create_camp_code_btn'),
+                                tooltip: s.isRo ? 'Șterge' : 'Clear',
+                                icon: Icon(
+                                  Icons.cancel_rounded,
+                                  size: 19,
+                                  color: AppTheme.mutedText(ctx),
+                                ),
+                                onPressed: () {
+                                  codeCtrl.clear();
+                                  codeTouched = true;
+                                  tickNotifier.value++;
+                                },
+                              )
+                            : null,
                       ),
                     ),
                     const SizedBox(height: 14),
