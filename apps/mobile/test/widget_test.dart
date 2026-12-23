@@ -1657,6 +1657,73 @@ void main() {
       expect(find.text('SAVE_ACTION'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'ManageUsersScreen: 3 tabs (Pending, Active, Deactivated) render equal-width edge-to-edge on standard 412px phone',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final repo = LocalDemoCampRepository();
+      const adminUser = AppUser(
+        uid: 'admin-1',
+        role: UserRole.admin,
+        firstName: 'Admin',
+        lastName: 'Pdf',
+        email: 'admin@example.com',
+        active: true,
+      );
+      await repo.setUserActiveStatus(
+        uid: kDemoInstructorUser.uid,
+        active: false,
+        actor: adminUser,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
+            campRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      final manageTile = find.byKey(const Key('admin_manage_users_btn'));
+      final settingsScrollable = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .last;
+      await tester.scrollUntilVisible(
+        manageTile,
+        200,
+        scrollable: settingsScrollable,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(manageTile);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('manage_users_tabs_equal')), findsOneWidget);
+      expect(find.byKey(const Key('manage_users_tabs_scroll')), findsNothing);
+      final wPending =
+          tester.getSize(find.byKey(const Key('users_tab_pending'))).width;
+      final wActive =
+          tester.getSize(find.byKey(const Key('users_tab_active'))).width;
+      final wDeact =
+          tester.getSize(find.byKey(const Key('users_tab_deactivated'))).width;
+      expect((wPending - wActive).abs(), lessThan(1.0));
+      expect((wActive - wDeact).abs(), lessThan(1.0));
+    },
+  );
 }
 
 
