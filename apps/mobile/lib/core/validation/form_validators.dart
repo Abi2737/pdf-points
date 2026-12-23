@@ -89,6 +89,9 @@ class CapitalizeFirstLetterInputFormatter extends TextInputFormatter {
 class FormValidators {
   FormValidators._();
 
+  /// Maximum character length for optional student notes / level annotations.
+  static const int maxStudentNoteLength = 120;
+
   static final RegExp _allowedNameChars = RegExp(
     r"^[\p{L}\s\-']+$",
     unicode: true,

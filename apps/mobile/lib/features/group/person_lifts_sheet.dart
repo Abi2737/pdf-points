@@ -5,6 +5,7 @@ import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
+import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/repositories/camp_repository.dart';
@@ -71,6 +72,8 @@ class _PersonLiftsContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = ref.watch(l10nProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
+    final usersMap =
+        ref.watch(allUsersMapProvider).valueOrNull ?? const <String, AppUser>{};
     final theme = Theme.of(context);
     final liveBundle = ref.watch(activeCampBundleProvider).valueOrNull ?? bundle;
 
@@ -78,6 +81,16 @@ class _PersonLiftsContent extends ConsumerWidget {
       (p) => p.id == person.id,
       orElse: () => person,
     );
+    final addedByName = CampLogic.resolveParticipantCreatorName(
+      person: livePerson,
+      participants: liveBundle.participants,
+      groups: liveBundle.groups,
+      currentUser: user,
+      usersByUid: usersMap,
+    );
+    final addedByLabel = addedByName != null
+        ? l10n.addedByNamedBadge(addedByName)
+        : l10n.addedByInstructorBadge;
 
     final events = liveBundle.liftEvents
         .where((e) => !e.deleted && e.day == day && e.personId == livePerson.id)
@@ -113,7 +126,8 @@ class _PersonLiftsContent extends ConsumerWidget {
                       ),
                     ),
                     child: Text(
-                      l10n.addedByInstructorBadge,
+                      addedByLabel,
+                      key: const Key('person_added_by_badge'),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

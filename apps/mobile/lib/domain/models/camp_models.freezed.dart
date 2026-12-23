@@ -1276,7 +1276,7 @@ $CampPricingConfigCopyWith<$Res> get pricing {
 /// @nodoc
 mixin _$Participant {
 
- String get id; int get sortOrder; String get firstName; String get lastName; String? get phone; String? get email; PricingCategory? get pricingCategoryOverride; String? get currentGroupId; String? get currentGroupName; bool get isInstructor; bool get addedByInstructor; String? get createdByUid; String? get linkedUserId; double get deposit; String get settlementStatus; String? get comment;
+ String get id; int get sortOrder; String get firstName; String get lastName; String? get phone; String? get email; PricingCategory? get pricingCategoryOverride; String? get currentGroupId; String? get currentGroupName; bool get isInstructor; bool get addedByInstructor; String? get createdByUid; String? get createdByName; String? get linkedUserId; double get deposit; String get settlementStatus; String? get comment;
 /// Create a copy of Participant
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1290,20 +1290,20 @@ $ParticipantCopyWith<Participant> get copyWith => _$ParticipantCopyWithImpl<Part
 @override
 bool operator ==(Object other) {
   final _this = this as Participant;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Participant&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.pricingCategoryOverride, _this.pricingCategoryOverride) || other.pricingCategoryOverride == _this.pricingCategoryOverride)&&(identical(other.currentGroupId, _this.currentGroupId) || other.currentGroupId == _this.currentGroupId)&&(identical(other.currentGroupName, _this.currentGroupName) || other.currentGroupName == _this.currentGroupName)&&(identical(other.isInstructor, _this.isInstructor) || other.isInstructor == _this.isInstructor)&&(identical(other.addedByInstructor, _this.addedByInstructor) || other.addedByInstructor == _this.addedByInstructor)&&(identical(other.createdByUid, _this.createdByUid) || other.createdByUid == _this.createdByUid)&&(identical(other.linkedUserId, _this.linkedUserId) || other.linkedUserId == _this.linkedUserId)&&(identical(other.deposit, _this.deposit) || other.deposit == _this.deposit)&&(identical(other.settlementStatus, _this.settlementStatus) || other.settlementStatus == _this.settlementStatus)&&(identical(other.comment, _this.comment) || other.comment == _this.comment));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Participant&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.pricingCategoryOverride, _this.pricingCategoryOverride) || other.pricingCategoryOverride == _this.pricingCategoryOverride)&&(identical(other.currentGroupId, _this.currentGroupId) || other.currentGroupId == _this.currentGroupId)&&(identical(other.currentGroupName, _this.currentGroupName) || other.currentGroupName == _this.currentGroupName)&&(identical(other.isInstructor, _this.isInstructor) || other.isInstructor == _this.isInstructor)&&(identical(other.addedByInstructor, _this.addedByInstructor) || other.addedByInstructor == _this.addedByInstructor)&&(identical(other.createdByUid, _this.createdByUid) || other.createdByUid == _this.createdByUid)&&(identical(other.createdByName, _this.createdByName) || other.createdByName == _this.createdByName)&&(identical(other.linkedUserId, _this.linkedUserId) || other.linkedUserId == _this.linkedUserId)&&(identical(other.deposit, _this.deposit) || other.deposit == _this.deposit)&&(identical(other.settlementStatus, _this.settlementStatus) || other.settlementStatus == _this.settlementStatus)&&(identical(other.comment, _this.comment) || other.comment == _this.comment));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Participant;
-  return Object.hash(runtimeType,_this.id,_this.sortOrder,_this.firstName,_this.lastName,_this.phone,_this.email,_this.pricingCategoryOverride,_this.currentGroupId,_this.currentGroupName,_this.isInstructor,_this.addedByInstructor,_this.createdByUid,_this.linkedUserId,_this.deposit,_this.settlementStatus,_this.comment);
+  return Object.hash(runtimeType,_this.id,_this.sortOrder,_this.firstName,_this.lastName,_this.phone,_this.email,_this.pricingCategoryOverride,_this.currentGroupId,_this.currentGroupName,_this.isInstructor,_this.addedByInstructor,_this.createdByUid,_this.createdByName,_this.linkedUserId,_this.deposit,_this.settlementStatus,_this.comment);
 }
 
 @override
 String toString() {
   final _this = this as Participant;
-  return 'Participant(id: ${_this.id}, sortOrder: ${_this.sortOrder}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, phone: ${_this.phone}, email: ${_this.email}, pricingCategoryOverride: ${_this.pricingCategoryOverride}, currentGroupId: ${_this.currentGroupId}, currentGroupName: ${_this.currentGroupName}, isInstructor: ${_this.isInstructor}, addedByInstructor: ${_this.addedByInstructor}, createdByUid: ${_this.createdByUid}, linkedUserId: ${_this.linkedUserId}, deposit: ${_this.deposit}, settlementStatus: ${_this.settlementStatus}, comment: ${_this.comment})';
+  return 'Participant(id: ${_this.id}, sortOrder: ${_this.sortOrder}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, phone: ${_this.phone}, email: ${_this.email}, pricingCategoryOverride: ${_this.pricingCategoryOverride}, currentGroupId: ${_this.currentGroupId}, currentGroupName: ${_this.currentGroupName}, isInstructor: ${_this.isInstructor}, addedByInstructor: ${_this.addedByInstructor}, createdByUid: ${_this.createdByUid}, createdByName: ${_this.createdByName}, linkedUserId: ${_this.linkedUserId}, deposit: ${_this.deposit}, settlementStatus: ${_this.settlementStatus}, comment: ${_this.comment})';
 }
 
 
@@ -1314,7 +1314,7 @@ abstract mixin class $ParticipantCopyWith<$Res>  {
   factory $ParticipantCopyWith(Participant value, $Res Function(Participant) _then) = _$ParticipantCopyWithImpl;
 @useResult
 $Res call({
- String id, int sortOrder, String firstName, String lastName, String? phone, String? email, PricingCategory? pricingCategoryOverride, String? currentGroupId, String? currentGroupName, bool isInstructor, bool addedByInstructor, String? createdByUid, String? linkedUserId, double deposit, String settlementStatus, String? comment
+ String id, int sortOrder, String firstName, String lastName, String? phone, String? email, PricingCategory? pricingCategoryOverride, String? currentGroupId, String? currentGroupName, bool isInstructor, bool addedByInstructor, String? createdByUid, String? createdByName, String? linkedUserId, double deposit, String settlementStatus, String? comment
 });
 
 
@@ -1331,7 +1331,7 @@ class _$ParticipantCopyWithImpl<$Res>
 
 /// Create a copy of Participant
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? sortOrder = null,Object? firstName = null,Object? lastName = null,Object? phone = freezed,Object? email = freezed,Object? pricingCategoryOverride = freezed,Object? currentGroupId = freezed,Object? currentGroupName = freezed,Object? isInstructor = null,Object? addedByInstructor = null,Object? createdByUid = freezed,Object? linkedUserId = freezed,Object? deposit = null,Object? settlementStatus = null,Object? comment = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? sortOrder = null,Object? firstName = null,Object? lastName = null,Object? phone = freezed,Object? email = freezed,Object? pricingCategoryOverride = freezed,Object? currentGroupId = freezed,Object? currentGroupName = freezed,Object? isInstructor = null,Object? addedByInstructor = null,Object? createdByUid = freezed,Object? createdByName = freezed,Object? linkedUserId = freezed,Object? deposit = null,Object? settlementStatus = null,Object? comment = freezed,}) {
   return _then(Participant(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
@@ -1345,6 +1345,7 @@ as String?,currentGroupName: freezed == currentGroupName ? _self.currentGroupNam
 as String?,isInstructor: null == isInstructor ? _self.isInstructor : isInstructor // ignore: cast_nullable_to_non_nullable
 as bool,addedByInstructor: null == addedByInstructor ? _self.addedByInstructor : addedByInstructor // ignore: cast_nullable_to_non_nullable
 as bool,createdByUid: freezed == createdByUid ? _self.createdByUid : createdByUid // ignore: cast_nullable_to_non_nullable
+as String?,createdByName: freezed == createdByName ? _self.createdByName : createdByName // ignore: cast_nullable_to_non_nullable
 as String?,linkedUserId: freezed == linkedUserId ? _self.linkedUserId : linkedUserId // ignore: cast_nullable_to_non_nullable
 as String?,deposit: null == deposit ? _self.deposit : deposit // ignore: cast_nullable_to_non_nullable
 as double,settlementStatus: null == settlementStatus ? _self.settlementStatus : settlementStatus // ignore: cast_nullable_to_non_nullable
@@ -1434,10 +1435,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int sortOrder,  String firstName,  String lastName,  String? phone,  String? email,  PricingCategory? pricingCategoryOverride,  String? currentGroupId,  String? currentGroupName,  bool isInstructor,  bool addedByInstructor,  String? createdByUid,  String? linkedUserId,  double deposit,  String settlementStatus,  String? comment)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int sortOrder,  String firstName,  String lastName,  String? phone,  String? email,  PricingCategory? pricingCategoryOverride,  String? currentGroupId,  String? currentGroupName,  bool isInstructor,  bool addedByInstructor,  String? createdByUid,  String? createdByName,  String? linkedUserId,  double deposit,  String settlementStatus,  String? comment)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Participant() when $default != null:
-return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.phone,_that.email,_that.pricingCategoryOverride,_that.currentGroupId,_that.currentGroupName,_that.isInstructor,_that.addedByInstructor,_that.createdByUid,_that.linkedUserId,_that.deposit,_that.settlementStatus,_that.comment);case _:
+return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.phone,_that.email,_that.pricingCategoryOverride,_that.currentGroupId,_that.currentGroupName,_that.isInstructor,_that.addedByInstructor,_that.createdByUid,_that.createdByName,_that.linkedUserId,_that.deposit,_that.settlementStatus,_that.comment);case _:
   return orElse();
 
 }
@@ -1455,10 +1456,10 @@ return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.ph
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int sortOrder,  String firstName,  String lastName,  String? phone,  String? email,  PricingCategory? pricingCategoryOverride,  String? currentGroupId,  String? currentGroupName,  bool isInstructor,  bool addedByInstructor,  String? createdByUid,  String? linkedUserId,  double deposit,  String settlementStatus,  String? comment)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int sortOrder,  String firstName,  String lastName,  String? phone,  String? email,  PricingCategory? pricingCategoryOverride,  String? currentGroupId,  String? currentGroupName,  bool isInstructor,  bool addedByInstructor,  String? createdByUid,  String? createdByName,  String? linkedUserId,  double deposit,  String settlementStatus,  String? comment)  $default,) {final _that = this;
 switch (_that) {
 case _Participant():
-return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.phone,_that.email,_that.pricingCategoryOverride,_that.currentGroupId,_that.currentGroupName,_that.isInstructor,_that.addedByInstructor,_that.createdByUid,_that.linkedUserId,_that.deposit,_that.settlementStatus,_that.comment);case _:
+return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.phone,_that.email,_that.pricingCategoryOverride,_that.currentGroupId,_that.currentGroupName,_that.isInstructor,_that.addedByInstructor,_that.createdByUid,_that.createdByName,_that.linkedUserId,_that.deposit,_that.settlementStatus,_that.comment);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1475,10 +1476,10 @@ return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.ph
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int sortOrder,  String firstName,  String lastName,  String? phone,  String? email,  PricingCategory? pricingCategoryOverride,  String? currentGroupId,  String? currentGroupName,  bool isInstructor,  bool addedByInstructor,  String? createdByUid,  String? linkedUserId,  double deposit,  String settlementStatus,  String? comment)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int sortOrder,  String firstName,  String lastName,  String? phone,  String? email,  PricingCategory? pricingCategoryOverride,  String? currentGroupId,  String? currentGroupName,  bool isInstructor,  bool addedByInstructor,  String? createdByUid,  String? createdByName,  String? linkedUserId,  double deposit,  String settlementStatus,  String? comment)?  $default,) {final _that = this;
 switch (_that) {
 case _Participant() when $default != null:
-return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.phone,_that.email,_that.pricingCategoryOverride,_that.currentGroupId,_that.currentGroupName,_that.isInstructor,_that.addedByInstructor,_that.createdByUid,_that.linkedUserId,_that.deposit,_that.settlementStatus,_that.comment);case _:
+return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.phone,_that.email,_that.pricingCategoryOverride,_that.currentGroupId,_that.currentGroupName,_that.isInstructor,_that.addedByInstructor,_that.createdByUid,_that.createdByName,_that.linkedUserId,_that.deposit,_that.settlementStatus,_that.comment);case _:
   return null;
 
 }
@@ -1490,7 +1491,7 @@ return $default(_that.id,_that.sortOrder,_that.firstName,_that.lastName,_that.ph
 @JsonSerializable()
 
 class _Participant extends Participant {
-  const _Participant({required this.id, this.sortOrder = 0, required this.firstName, required this.lastName, this.phone, this.email, this.pricingCategoryOverride, this.currentGroupId, this.currentGroupName, this.isInstructor = false, this.addedByInstructor = false, this.createdByUid, this.linkedUserId, this.deposit = 0, this.settlementStatus = 'unsettled', this.comment}): super._();
+  const _Participant({required this.id, this.sortOrder = 0, required this.firstName, required this.lastName, this.phone, this.email, this.pricingCategoryOverride, this.currentGroupId, this.currentGroupName, this.isInstructor = false, this.addedByInstructor = false, this.createdByUid, this.createdByName, this.linkedUserId, this.deposit = 0, this.settlementStatus = 'unsettled', this.comment}): super._();
   factory _Participant.fromJson(Map<String, dynamic> json) => _$ParticipantFromJson(json);
 
 @override final  String id;
@@ -1505,6 +1506,7 @@ class _Participant extends Participant {
 @override@JsonKey() final  bool isInstructor;
 @override@JsonKey() final  bool addedByInstructor;
 @override final  String? createdByUid;
+@override final  String? createdByName;
 @override final  String? linkedUserId;
 @override@JsonKey() final  double deposit;
 @override@JsonKey() final  String settlementStatus;
@@ -1523,18 +1525,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Participant&&(identical(other.id, id) || other.id == id)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.pricingCategoryOverride, pricingCategoryOverride) || other.pricingCategoryOverride == pricingCategoryOverride)&&(identical(other.currentGroupId, currentGroupId) || other.currentGroupId == currentGroupId)&&(identical(other.currentGroupName, currentGroupName) || other.currentGroupName == currentGroupName)&&(identical(other.isInstructor, isInstructor) || other.isInstructor == isInstructor)&&(identical(other.addedByInstructor, addedByInstructor) || other.addedByInstructor == addedByInstructor)&&(identical(other.createdByUid, createdByUid) || other.createdByUid == createdByUid)&&(identical(other.linkedUserId, linkedUserId) || other.linkedUserId == linkedUserId)&&(identical(other.deposit, deposit) || other.deposit == deposit)&&(identical(other.settlementStatus, settlementStatus) || other.settlementStatus == settlementStatus)&&(identical(other.comment, comment) || other.comment == comment));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Participant&&(identical(other.id, id) || other.id == id)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.pricingCategoryOverride, pricingCategoryOverride) || other.pricingCategoryOverride == pricingCategoryOverride)&&(identical(other.currentGroupId, currentGroupId) || other.currentGroupId == currentGroupId)&&(identical(other.currentGroupName, currentGroupName) || other.currentGroupName == currentGroupName)&&(identical(other.isInstructor, isInstructor) || other.isInstructor == isInstructor)&&(identical(other.addedByInstructor, addedByInstructor) || other.addedByInstructor == addedByInstructor)&&(identical(other.createdByUid, createdByUid) || other.createdByUid == createdByUid)&&(identical(other.createdByName, createdByName) || other.createdByName == createdByName)&&(identical(other.linkedUserId, linkedUserId) || other.linkedUserId == linkedUserId)&&(identical(other.deposit, deposit) || other.deposit == deposit)&&(identical(other.settlementStatus, settlementStatus) || other.settlementStatus == settlementStatus)&&(identical(other.comment, comment) || other.comment == comment));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,sortOrder,firstName,lastName,phone,email,pricingCategoryOverride,currentGroupId,currentGroupName,isInstructor,addedByInstructor,createdByUid,linkedUserId,deposit,settlementStatus,comment);
+    return Object.hash(runtimeType,id,sortOrder,firstName,lastName,phone,email,pricingCategoryOverride,currentGroupId,currentGroupName,isInstructor,addedByInstructor,createdByUid,createdByName,linkedUserId,deposit,settlementStatus,comment);
 }
 
 @override
 String toString() {
-    return 'Participant(id: $id, sortOrder: $sortOrder, firstName: $firstName, lastName: $lastName, phone: $phone, email: $email, pricingCategoryOverride: $pricingCategoryOverride, currentGroupId: $currentGroupId, currentGroupName: $currentGroupName, isInstructor: $isInstructor, addedByInstructor: $addedByInstructor, createdByUid: $createdByUid, linkedUserId: $linkedUserId, deposit: $deposit, settlementStatus: $settlementStatus, comment: $comment)';
+    return 'Participant(id: $id, sortOrder: $sortOrder, firstName: $firstName, lastName: $lastName, phone: $phone, email: $email, pricingCategoryOverride: $pricingCategoryOverride, currentGroupId: $currentGroupId, currentGroupName: $currentGroupName, isInstructor: $isInstructor, addedByInstructor: $addedByInstructor, createdByUid: $createdByUid, createdByName: $createdByName, linkedUserId: $linkedUserId, deposit: $deposit, settlementStatus: $settlementStatus, comment: $comment)';
 }
 
 
@@ -1545,7 +1547,7 @@ abstract mixin class _$ParticipantCopyWith<$Res> implements $ParticipantCopyWith
   factory _$ParticipantCopyWith(_Participant value, $Res Function(_Participant) _then) = __$ParticipantCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int sortOrder, String firstName, String lastName, String? phone, String? email, PricingCategory? pricingCategoryOverride, String? currentGroupId, String? currentGroupName, bool isInstructor, bool addedByInstructor, String? createdByUid, String? linkedUserId, double deposit, String settlementStatus, String? comment
+ String id, int sortOrder, String firstName, String lastName, String? phone, String? email, PricingCategory? pricingCategoryOverride, String? currentGroupId, String? currentGroupName, bool isInstructor, bool addedByInstructor, String? createdByUid, String? createdByName, String? linkedUserId, double deposit, String settlementStatus, String? comment
 });
 
 
@@ -1562,7 +1564,7 @@ class __$ParticipantCopyWithImpl<$Res>
 
 /// Create a copy of Participant
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? sortOrder = null,Object? firstName = null,Object? lastName = null,Object? phone = freezed,Object? email = freezed,Object? pricingCategoryOverride = freezed,Object? currentGroupId = freezed,Object? currentGroupName = freezed,Object? isInstructor = null,Object? addedByInstructor = null,Object? createdByUid = freezed,Object? linkedUserId = freezed,Object? deposit = null,Object? settlementStatus = null,Object? comment = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? sortOrder = null,Object? firstName = null,Object? lastName = null,Object? phone = freezed,Object? email = freezed,Object? pricingCategoryOverride = freezed,Object? currentGroupId = freezed,Object? currentGroupName = freezed,Object? isInstructor = null,Object? addedByInstructor = null,Object? createdByUid = freezed,Object? createdByName = freezed,Object? linkedUserId = freezed,Object? deposit = null,Object? settlementStatus = null,Object? comment = freezed,}) {
   return _then(_Participant(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
@@ -1576,6 +1578,7 @@ as String?,currentGroupName: freezed == currentGroupName ? _self.currentGroupNam
 as String?,isInstructor: null == isInstructor ? _self.isInstructor : isInstructor // ignore: cast_nullable_to_non_nullable
 as bool,addedByInstructor: null == addedByInstructor ? _self.addedByInstructor : addedByInstructor // ignore: cast_nullable_to_non_nullable
 as bool,createdByUid: freezed == createdByUid ? _self.createdByUid : createdByUid // ignore: cast_nullable_to_non_nullable
+as String?,createdByName: freezed == createdByName ? _self.createdByName : createdByName // ignore: cast_nullable_to_non_nullable
 as String?,linkedUserId: freezed == linkedUserId ? _self.linkedUserId : linkedUserId // ignore: cast_nullable_to_non_nullable
 as String?,deposit: null == deposit ? _self.deposit : deposit // ignore: cast_nullable_to_non_nullable
 as double,settlementStatus: null == settlementStatus ? _self.settlementStatus : settlementStatus // ignore: cast_nullable_to_non_nullable

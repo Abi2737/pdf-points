@@ -186,6 +186,7 @@ abstract class Participant with _$Participant {
     @Default(false) bool isInstructor,
     @Default(false) bool addedByInstructor,
     String? createdByUid,
+    String? createdByName,
     String? linkedUserId,
     @Default(0) double deposit,
     @Default('unsettled') String settlementStatus,

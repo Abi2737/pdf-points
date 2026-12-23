@@ -191,14 +191,10 @@ WoltModalSheetPage buildAddMissingStudentPage({
                   onSkipChanged: (v) => skipPhoneNotifier.value = v,
                 ),
                 const SizedBox(height: 6),
-                TextFormField(
-                  key: const Key('new_student_comment'),
+                StudentNoteFormField(
+                  fieldKey: const Key('new_student_comment'),
                   controller: commentCtrl,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    labelText: l10n.commentLabel,
-                    prefixIcon: const Icon(Icons.notes_rounded),
-                  ),
+                  l10n: l10n,
                 ),
               ],
             ),

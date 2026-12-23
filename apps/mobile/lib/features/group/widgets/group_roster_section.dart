@@ -88,7 +88,7 @@ class GroupStudentsRosterSection extends StatelessWidget {
                   foregroundColor: primary,
                 ),
                 onPressed: onAddStudent,
-                icon: const Icon(Icons.person_add_outlined, size: 17),
+                icon: const Icon(Icons.person_add_alt_1_outlined, size: 17),
                 label: Text(
                   l10n.addStudentShortBtn,
                   style: const TextStyle(
@@ -110,28 +110,20 @@ class GroupStudentsRosterSection extends StatelessWidget {
               children: List.generate(groupStudents.length, (idx) {
                 final st = groupStudents[idx];
                 final cat = st.effectiveCategory(camp.pricingCategory);
-                final subParts = <String>[
-                  if (st.phone != null && st.phone!.trim().isNotEmpty)
-                    st.phone!.trim(),
-                  if (st.addedByInstructor) l10n.addedByInstructorBadge,
-                  if (st.comment != null && st.comment!.trim().isNotEmpty)
-                    st.comment!.trim(),
-                ];
+                final phone = st.phone?.trim();
+                final hasPhone = phone != null && phone.isNotEmpty;
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (idx > 0) Divider(height: 1, color: border),
                     PersonTileRow(
                       person: st,
-                      subtitle:
-                          subParts.isNotEmpty ? subParts.join(' · ') : null,
+                      subtitle: hasPhone ? phone : null,
                       categoryBadge: cat == PricingCategory.child ? 'C' : 'A',
                       pointsToday: dayPts[st.id] ?? 0,
                       ronToday: _ronTotal(st.id),
                       ptsUnit: l10n.ptsUnit,
-                      onCall: st.phone != null && st.phone!.trim().isNotEmpty
-                          ? () => onCallPhone(st.phone!)
-                          : null,
+                      onCall: hasPhone ? () => onCallPhone(phone) : null,
                       onTap: () => PersonLiftsSheet.show(
                         context: context,
                         bundle: bundle,

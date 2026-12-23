@@ -241,6 +241,7 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
       currentGroupName: groupName,
       addedByInstructor: true,
       createdByUid: actorUid,
+      createdByName: actorName.trim().isNotEmpty ? actorName.trim() : null,
     );
     _store.bundles[campId] = b.copyWith(
       participants: [...b.participants, participant],

@@ -654,10 +654,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeProfilePhoto => 'Change profile photo';
 
   @override
-  String get addMissingStudent => '+ Add new student (missing from list)';
+  String get addMissingStudent => 'Add new student (missing from list)';
 
   @override
   String get addedByInstructorBadge => 'Added by instructor';
+
+  @override
+  String addedByNamedBadge(String name) {
+    return 'Added by $name';
+  }
 
   @override
   String get editStudentDetails => 'Edit phone / notes';
@@ -978,11 +983,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addStudentShortBtn => '+ Student';
+  String get addStudentShortBtn => 'Student';
 
   @override
   String get noStudentsInGroupHint =>
-      'No students in your group yet. Tap \"+ Student\" to add.';
+      'No students in your group yet. Tap \"Student\" to add.';
 
   @override
   String guestsTransferredTodayHeader(int count) {

@@ -325,6 +325,46 @@ class CampLogic {
     final ref = (now ?? DateTime.now()).toUtc();
     return DateTime.utc(ref.year, ref.month, ref.day + 14, 23, 59, 59);
   }
+
+  /// Resolves the instructor/user display name who added [person] on the slope,
+  /// checking persisted `createdByName` first and falling back to camp/user lookups.
+  static String? resolveParticipantCreatorName({
+    required Participant person,
+    required List<Participant> participants,
+    required List<SkiGroup> groups,
+    AppUser? currentUser,
+    Map<String, AppUser> usersByUid = const {},
+  }) {
+    final stored = person.createdByName?.trim();
+    if (stored != null && stored.isNotEmpty) return stored;
+
+    final uid = person.createdByUid?.trim();
+    if (uid == null || uid.isEmpty) return null;
+
+    final fromUsers = usersByUid[uid]?.fullName.trim();
+    if (fromUsers != null && fromUsers.isNotEmpty) return fromUsers;
+
+    if (currentUser != null && currentUser.uid == uid) {
+      final selfName = currentUser.fullName.trim();
+      if (selfName.isNotEmpty) return selfName;
+    }
+
+    for (final p in participants) {
+      if (p.linkedUserId == uid || p.id == uid) {
+        final name = p.fullName.trim();
+        if (name.isNotEmpty) return name;
+      }
+    }
+
+    for (final g in groups) {
+      if (g.instructorUid == uid) {
+        final name = g.instructorName.trim();
+        if (name.isNotEmpty) return name;
+      }
+    }
+
+    return null;
+  }
 }
 
 enum CampTimeState { live, upcoming, past }

@@ -106,7 +106,7 @@ class AddStudentSheet {
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
                         key: const Key('open_add_missing_student_btn'),
-                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                        icon: const Icon(Icons.person_add_alt_1_outlined),
                         label: Text(l10n.addMissingStudent),
                         onPressed: () {
                           final q = search.trim();

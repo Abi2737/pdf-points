@@ -208,9 +208,33 @@ void main() {
       await tester.tap(find.byKey(const Key('open_camp_in_group_btn')));
       await tester.pumpAndSettle();
 
-      // Open Add Student -> New Camp Student (Page 1)
+      // Verify consistent Add Student button icon (no duplicate "+" in text)
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('open_add_student_btn')),
+          matching: find.byIcon(Icons.person_add_alt_1_outlined),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('open_add_student_btn')),
+          matching: find.text('Elev'),
+        ),
+        findsOneWidget,
+      );
+
+      // Open Add Student -> verify matching icon and no leading "+" on Page 0 button
       await tester.tap(find.byKey(const Key('open_add_student_btn')));
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('open_add_missing_student_btn')),
+          matching: find.byIcon(Icons.person_add_alt_1_outlined),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('+ Adaugă elev'), findsNothing);
       await tester.tap(find.byKey(const Key('open_add_missing_student_btn')));
       await tester.pumpAndSettle();
 

@@ -658,10 +658,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String get changeProfilePhoto => 'Schimbă poza de profil';
 
   @override
-  String get addMissingStudent => '+ Adaugă elev nou (lipsește din listă)';
+  String get addMissingStudent => 'Adaugă elev nou (lipsește din listă)';
 
   @override
   String get addedByInstructorBadge => 'Adăugat de instructor';
+
+  @override
+  String addedByNamedBadge(String name) {
+    return 'Adăugat de $name';
+  }
 
   @override
   String get editStudentDetails => 'Editează telefon / notițe';
@@ -983,11 +988,11 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
-  String get addStudentShortBtn => '+ Elev';
+  String get addStudentShortBtn => 'Elev';
 
   @override
   String get noStudentsInGroupHint =>
-      'Nu ai încă elevi în grupă. Apasă „+ Elev” pentru a adăuga.';
+      'Nu ai încă elevi în grupă. Apasă „Elev” pentru a adăuga.';
 
   @override
   String guestsTransferredTodayHeader(int count) {

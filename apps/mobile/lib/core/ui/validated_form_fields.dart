@@ -222,3 +222,38 @@ class PhoneWithSkipSection extends StatelessWidget {
     );
   }
 }
+
+/// Reusable student notes / level field with a consistent character limit
+/// ([FormValidators.maxStudentNoteLength]) shared across Add Student and Edit
+/// Student Details modals.
+class StudentNoteFormField extends StatelessWidget {
+  final TextEditingController controller;
+  final AppLocalizations l10n;
+  final Key? fieldKey;
+  final int maxLines;
+  final TextInputAction textInputAction;
+
+  const StudentNoteFormField({
+    super.key,
+    required this.controller,
+    required this.l10n,
+    this.fieldKey,
+    this.maxLines = 1,
+    this.textInputAction = TextInputAction.done,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      key: fieldKey,
+      controller: controller,
+      maxLines: maxLines,
+      maxLength: FormValidators.maxStudentNoteLength,
+      textInputAction: textInputAction,
+      decoration: InputDecoration(
+        labelText: l10n.commentLabel,
+        prefixIcon: const Icon(Icons.notes_rounded),
+      ),
+    );
+  }
+}

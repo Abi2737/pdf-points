@@ -1241,7 +1241,7 @@ abstract class AppLocalizations {
   /// No description provided for @addMissingStudent.
   ///
   /// In en, this message translates to:
-  /// **'+ Add new student (missing from list)'**
+  /// **'Add new student (missing from list)'**
   String get addMissingStudent;
 
   /// No description provided for @addedByInstructorBadge.
@@ -1249,6 +1249,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added by instructor'**
   String get addedByInstructorBadge;
+
+  /// No description provided for @addedByNamedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name}'**
+  String addedByNamedBadge(String name);
 
   /// No description provided for @editStudentDetails.
   ///
@@ -1797,13 +1803,13 @@ abstract class AppLocalizations {
   /// No description provided for @addStudentShortBtn.
   ///
   /// In en, this message translates to:
-  /// **'+ Student'**
+  /// **'Student'**
   String get addStudentShortBtn;
 
   /// No description provided for @noStudentsInGroupHint.
   ///
   /// In en, this message translates to:
-  /// **'No students in your group yet. Tap \"+ Student\" to add.'**
+  /// **'No students in your group yet. Tap \"Student\" to add.'**
   String get noStudentsInGroupHint;
 
   /// No description provided for @guestsTransferredTodayHeader.

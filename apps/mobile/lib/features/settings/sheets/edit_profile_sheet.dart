@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/app_modal.dart';
 import '../../../core/ui/validated_form_fields.dart';
 import '../../../core/validation/form_validators.dart';
 import '../../../domain/models/camp_models.dart';
@@ -30,17 +31,23 @@ Future<bool> showEditProfileSheet(
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetCtx) {
-      return StatefulBuilder(
-        builder: (sheetCtx, setSheetState) {
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                18,
-                4,
-                18,
-                MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
-              ),
-              child: Form(
+      return ModalDisposeScope(
+        onDispose: () {
+          firstCtrl.dispose();
+          lastCtrl.dispose();
+          phoneCtrl.dispose();
+        },
+        child: StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  4,
+                  18,
+                  MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
+                ),
+                child: Form(
                 key: formKey,
                 autovalidateMode: AutovalidateMode.disabled,
                 child: Column(
@@ -154,12 +161,10 @@ Future<bool> showEditProfileSheet(
             ),
           );
         },
+        ),
       );
     },
   );
 
-  firstCtrl.dispose();
-  lastCtrl.dispose();
-  phoneCtrl.dispose();
   return updated == true;
 }

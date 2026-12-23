@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
+import 'package:pdf_points/core/validation/form_validators.dart';
 
 import '../../helpers/test_app_helpers.dart';
 
@@ -168,8 +169,46 @@ void main() {
       await tester.tap(find.byKey(const Key('save_missing_student_btn')));
       await tester.pumpAndSettle();
 
+      // Tile stays clean (no "Adăugat de..." clutter on the list tile)
       expect(find.text('Dan Ionescu'), findsOneWidget);
-      expect(find.textContaining('Adăugat de instructor'), findsOneWidget);
+      expect(find.textContaining('Adăugat de'), findsNothing);
+
+      // Tapping student opens PersonLiftsSheet showing "Adăugat de <Instructor>"
+      await tester.tap(find.text('Dan Ionescu'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('person_added_by_badge')), findsOneWidget);
+      expect(find.textContaining('Adăugat de '), findsOneWidget);
+      expect(find.text('Adăugat de instructor'), findsNothing);
+
+      // Wait for previous removal SnackBar to dismiss so it doesn't obscure modal buttons
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Opening Edit Student Details enforces note char limit and disposes safely on save
+      await tester.ensureVisible(find.byKey(const Key('edit_student_details_btn')));
+      await tester.tap(find.byKey(const Key('edit_student_details_btn')));
+      await tester.pumpAndSettle();
+      final commentField = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const Key('edit_student_comment_input')),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(commentField.maxLength, FormValidators.maxStudentNoteLength);
+
+      await tester.enterText(
+        find.byKey(const Key('edit_student_phone_input')),
+        '0751566680',
+      );
+      await tester.enterText(
+        find.byKey(const Key('edit_student_comment_input')),
+        'Nivel intermediar',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_edit_student_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nivel intermediar'), findsOneWidget);
     },
   );
 }

@@ -273,8 +273,14 @@
   "groupPhotoLabel": "Group photo (optional)",
   "changeGroupPhoto": "Group photo",
   "changeProfilePhoto": "Change profile photo",
-  "addMissingStudent": "+ Add new student (missing from list)",
+  "addMissingStudent": "Add new student (missing from list)",
   "addedByInstructorBadge": "Added by instructor",
+  "addedByNamedBadge": "Added by {name}",
+  "@addedByNamedBadge": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "editStudentDetails": "Edit phone / notes",
   "commentLabel": "Notes / level (optional)",
   "save": "Save",
@@ -432,8 +438,8 @@
   "@groupStudentsHeader": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "addStudentShortBtn": "+ Student",
-  "noStudentsInGroupHint": "No students in your group yet. Tap \"+ Student\" to add.",
+  "addStudentShortBtn": "Student",
+  "noStudentsInGroupHint": "No students in your group yet. Tap \"Student\" to add.",
   "guestsTransferredTodayHeader": "Guests / transferred lifts today ({count})",
   "@guestsTransferredTodayHeader": {
     "placeholders": { "count": { "type": "int" } }

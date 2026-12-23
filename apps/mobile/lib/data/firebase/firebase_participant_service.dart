@@ -55,6 +55,7 @@ class FirebaseParticipantService {
       currentGroupName: groupName,
       addedByInstructor: true,
       createdByUid: actorUid,
+      createdByName: actorName.trim().isNotEmpty ? actorName.trim() : null,
     );
     final batch = _db.batch();
     batch.set(campRef.collection('participants').doc(pid), participant.toJson());
