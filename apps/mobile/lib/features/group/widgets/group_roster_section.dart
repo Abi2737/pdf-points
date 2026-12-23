@@ -8,6 +8,7 @@ import '../../../domain/models/lift_models.dart';
 import '../../../domain/repositories/camp_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../camps/account_status_badge.dart';
+import '../controllers/group_screen_helpers.dart';
 import '../person_lifts_sheet.dart';
 import 'group_empty_state.dart';
 import 'person_tile_row.dart';
@@ -119,6 +120,7 @@ class GroupStudentsRosterSection extends StatelessWidget {
                     PersonTileRow(
                       person: st,
                       subtitle: hasPhone ? phone : null,
+                      dayLifts: liftEventsForPersonSorted(dayEvents, st.id),
                       categoryBadge: cat == PricingCategory.child ? 'C' : 'A',
                       pointsToday: dayPts[st.id] ?? 0,
                       ronToday: _ronTotal(st.id),
@@ -204,6 +206,7 @@ class GroupGuestsRosterSection extends ConsumerWidget {
                     person: g,
                     subtitle:
                         '${l10n.guestBadge}${g.currentGroupName != null ? ' · ${g.currentGroupName}' : ''}',
+                    dayLifts: liftEventsForPersonSorted(dayEvents, g.id),
                     categoryBadge: cat == PricingCategory.child ? 'C' : 'A',
                     pointsToday: dayPts[g.id] ?? 0,
                     ronToday: _ronTotal(g.id),

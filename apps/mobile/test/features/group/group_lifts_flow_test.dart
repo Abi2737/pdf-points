@@ -94,11 +94,13 @@ void main() {
       await tester.tap(find.byKey(const Key('save_lift_btn')));
       await tester.pumpAndSettle();
 
-      // Andrei: 6 + 5 = 11 pct; Sofia appears in Guest section with 5 pct
+      // Andrei: 6 + 5 = 11 pct; lift icons appear in participant tiles; Sofia appears in Guest section
       expect(find.text('11 pct'), findsAtLeastNWidgets(1));
+      expect(find.byKey(const Key('person_lift_icons_p-a1')), findsOneWidget);
       await tester.drag(find.byType(ListView).last, const Offset(0, -250));
       await tester.pumpAndSettle();
       expect(find.text('Sofia Marinescu'), findsOneWidget);
+      expect(find.byKey(const Key('person_lift_icons_p-a4')), findsOneWidget);
       await tester.drag(find.byType(ListView).last, const Offset(0, 250));
       await tester.pumpAndSettle();
 
@@ -209,6 +211,80 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Nivel intermediar'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Saving a lift shows Undo AppSnackBar that reverts the batch and updates tile lift icons',
+    (tester) async {
+      configureTestViewport(tester);
+
+      await pumpPdfPointsApp(
+        tester,
+        overrides: [
+          firebaseReadyProvider.overrideWithValue(false),
+          isDemoModeProvider.overrideWith((ref) => true),
+          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          mapTileProviderProvider.overrideWithValue(TransparentTileProvider()),
+          forceSimulatedGpsProvider.overrideWithValue(true),
+        ],
+      );
+
+      // Open Adult Ski camp -> GroupScreen
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_camp_in_group_btn')));
+      await tester.pumpAndSettle();
+
+      // Existing demo day has 1 lift icon for Andrei (p-a1, 6 pct)
+      final andreiIconsBefore = find.descendant(
+        of: find.byKey(const Key('person_lift_icons_p-a1')),
+        matching: find.byType(Image),
+      );
+      expect(andreiIconsBefore, findsOneWidget);
+      expect(find.text('18 pct'), findsOneWidget); // group day total (3 * 6)
+
+      // Save a new lift (Ruia J, 4 pts) for all 3 people (instructor + 2 students)
+      await tester.tap(find.byKey(const Key('open_add_lift_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lift_cat_tab_chairlift')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lift_option_ruia-j')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add_lift_next_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save_lift_btn')));
+      await tester.pumpAndSettle();
+
+      // Points increased (18 + 12 = 30 pct), Andrei now shows 2 lift icons, and SnackBar has Undo button
+      expect(find.text('30 pct'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('person_lift_icons_p-a1')),
+          matching: find.byType(Image),
+        ),
+        findsNWidgets(2),
+      );
+      expect(find.text('Urcare salvată pentru 3 persoane'), findsOneWidget);
+      expect(find.text('Anulează'), findsOneWidget);
+
+      // Tap Undo -> reverts all 3 newly added lift events and shows confirmation
+      await tester.tap(find.text('Anulează'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('18 pct'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('person_lift_icons_p-a1')),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Urcarea a fost anulată.'), findsOneWidget);
+
+      // Let the confirmation AppSnackBar dismiss cleanly before test teardown
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
     },
   );
 }

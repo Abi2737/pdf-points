@@ -463,6 +463,48 @@ void main() {
       expect(softDeleted.deleted, isTrue);
       expect(softDeleted.updatedAt, isNotNull);
 
+      // Batch softDeleteLiftEvents (Undo) marks multiple events deleted atomically
+      const evBatch1 = LiftEvent(
+        id: 'ev-batch-1',
+        day: '2027-01-15',
+        timestamp: '2027-01-15T10:30:00Z',
+        personId: 'p-a1',
+        recordedByUid: 'instr-alex',
+        liftId: 'ruia-j',
+        liftName: 'Ruia (J)',
+        liftType: LiftType.chairlift,
+        locationName: kPoianaBrasovLocation,
+        points: 4,
+        createdAt: '2027-01-15T10:30:00Z',
+      );
+      const evBatch2 = LiftEvent(
+        id: 'ev-batch-2',
+        day: '2027-01-15',
+        timestamp: '2027-01-15T10:30:00Z',
+        personId: 'p-a2',
+        recordedByUid: 'instr-alex',
+        liftId: 'ruia-j',
+        liftName: 'Ruia (J)',
+        liftType: LiftType.chairlift,
+        locationName: kPoianaBrasovLocation,
+        points: 4,
+        createdAt: '2027-01-15T10:30:00Z',
+      );
+      await groupLiftRepo.addLiftEvents(
+        campId: 'camp-adulti-2027',
+        events: [evBatch1, evBatch2],
+        actorName: 'Alex Munteanu',
+      );
+      await groupLiftRepo.softDeleteLiftEvents(
+        campId: 'camp-adulti-2027',
+        eventIds: ['ev-batch-1', 'ev-batch-2'],
+        actorUid: 'instr-alex',
+        actorName: 'Alex Munteanu',
+      );
+      events = await groupLiftRepo.watchLiftEvents('camp-adulti-2027').first;
+      expect(events.firstWhere((e) => e.id == 'ev-batch-1').deleted, isTrue);
+      expect(events.firstWhere((e) => e.id == 'ev-batch-2').deleted, isTrue);
+
       // Update lift default points -> updates global map AND every camp bundle
       final todayIso = DateTime.now().toUtc().toIso8601String().substring(0, 10);
       await groupLiftRepo.updateLiftDefaultPoints(

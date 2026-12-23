@@ -358,6 +358,20 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
       );
 
   @override
+  Future<void> softDeleteLiftEvents({
+    required String campId,
+    required List<String> eventIds,
+    required String actorUid,
+    required String actorName,
+  }) =>
+      _lifts.softDeleteLiftEvents(
+        campId: campId,
+        eventIds: eventIds,
+        actorUid: actorUid,
+        actorName: actorName,
+      );
+
+  @override
   Future<void> updateLiftDefaultPoints({
     required String campId,
     required String liftId,

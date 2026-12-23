@@ -426,10 +426,12 @@
     "placeholders": { "badge": { "type": "String" } }
   },
   "todayTotalLabel": "Today",
-  "liftSavedForCountSnack": "Lift saved for {count} people ✓",
+  "liftSavedForCountSnack": "{count, plural, =1{Lift saved for 1 person} other{Lift saved for {count} people}}",
   "@liftSavedForCountSnack": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "undoBtn": "Undo",
+  "liftUndoneSnack": "Lift undone.",
   "addLiftFabLabel": "Add Lift",
   "reportBtnShort": "Report",
   "studentsInGroupCount": "{count} students in group",

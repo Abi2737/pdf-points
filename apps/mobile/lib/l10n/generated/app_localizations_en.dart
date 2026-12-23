@@ -970,8 +970,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String liftSavedForCountSnack(int count) {
-    return 'Lift saved for $count people ✓';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lift saved for $count people',
+      one: 'Lift saved for 1 person',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get undoBtn => 'Undo';
+
+  @override
+  String get liftUndoneSnack => 'Lift undone.';
 
   @override
   String get addLiftFabLabel => 'Add Lift';

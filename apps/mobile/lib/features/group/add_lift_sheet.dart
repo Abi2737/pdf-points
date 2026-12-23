@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
@@ -27,7 +28,7 @@ import 'widgets/add_lift_step3_guest_search.dart';
 class AddLiftModal {
   static const _uuid = Uuid();
 
-  static Future<int?> show({
+  static Future<List<LiftEvent>?> show({
     required BuildContext context,
     required WidgetRef ref,
     required CampBundle bundle,
@@ -36,6 +37,7 @@ class AddLiftModal {
     required List<Participant> groupStudents,
     required List<CardBalanceInfo> instructorCardBalances,
   }) async {
+    AppSnackBar.instance.clear();
     final saved = await LiftPreferencesService.load(bundle.camp.id);
     if (!context.mounted) return null;
 
@@ -49,7 +51,7 @@ class AddLiftModal {
     );
     final pageIndexNotifier = ValueNotifier<int>(0);
 
-    return WoltModalSheet.show<int>(
+    return WoltModalSheet.show<List<LiftEvent>>(
       context: context,
       useRootNavigator: true,
       pageIndexNotifier: pageIndexNotifier,
@@ -218,7 +220,7 @@ class AddLiftModal {
           );
 
       if (modalContext.mounted) {
-        Navigator.of(modalContext).pop(events.length);
+        Navigator.of(modalContext).pop(events);
       }
     } finally {
       state.setSaving(false);

@@ -140,6 +140,37 @@ class FirebaseLiftService {
     await batch.commit();
   }
 
+  Future<void> softDeleteLiftEvents({
+    required String campId,
+    required List<String> eventIds,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    if (eventIds.isEmpty) return;
+    final campRef = _db.collection('camps').doc(campId);
+    final now = DateTime.now().toUtc().toIso8601String();
+    final batch = _db.batch();
+    for (final eventId in eventIds) {
+      batch.update(campRef.collection('liftEvents').doc(eventId), {
+        'deleted': true,
+        'updatedAt': now,
+        'updatedByUid': actorUid,
+      });
+    }
+    addAudit(
+      batch,
+      campRef,
+      actorUid: actorUid,
+      actorName: actorName,
+      action: 'LIFTS_UNDONE',
+      entityType: 'liftEvent',
+      entityId: eventIds.first,
+      after: {'count': eventIds.length, 'eventIds': eventIds},
+      timestamp: now,
+    );
+    await batch.commit();
+  }
+
   Future<void> updateLiftDefaultPoints({
     required String campId,
     required String liftId,

@@ -24,6 +24,7 @@ class PersonLiftsSheet {
     required String day,
     bool canRemoveFromGroup = false,
   }) async {
+    AppSnackBar.instance.clear();
     final container = ProviderScope.containerOf(context);
     final l10n = container.read(l10nProvider);
     final pageIndexNotifier = ValueNotifier<int>(0);

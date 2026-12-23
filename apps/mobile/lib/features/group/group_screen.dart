@@ -142,7 +142,7 @@ class GroupScreen extends ConsumerWidget {
               onPressed: camp.isLocked
                   ? null
                   : () async {
-                      final added = await AddLiftModal.show(
+                      final addedEvents = await AddLiftModal.show(
                         context: context,
                         ref: ref,
                         bundle: bundle,
@@ -151,10 +151,33 @@ class GroupScreen extends ConsumerWidget {
                         groupStudents: groupStudents,
                         instructorCardBalances: myCardBalances,
                       );
-                      if (added != null && added > 0 && context.mounted) {
+                      if (addedEvents != null &&
+                          addedEvents.isNotEmpty &&
+                          context.mounted) {
+                        final repo = ref.read(groupLiftRepositoryProvider);
+                        final eventIds =
+                            addedEvents.map((e) => e.id).toList(growable: false);
+                        final undoneMsg = l10n.liftUndoneSnack;
+                        var undoTriggered = false;
                         AppSnackBar.instance.showSuccess(
-                          l10n.liftSavedForCountSnack(added),
-                          duration: const Duration(seconds: 2),
+                          l10n.liftSavedForCountSnack(addedEvents.length),
+                          duration: const Duration(seconds: 6),
+                          actionLabel: l10n.undoBtn,
+                          onAction: () async {
+                            if (undoTriggered) return;
+                            undoTriggered = true;
+                            try {
+                              await repo.softDeleteLiftEvents(
+                                campId: camp.id,
+                                eventIds: eventIds,
+                                actorUid: user.uid,
+                                actorName: user.fullName,
+                              );
+                              AppSnackBar.instance.showInfo(undoneMsg);
+                            } catch (err) {
+                              AppSnackBar.instance.showError('$err');
+                            }
+                          },
                         );
                       }
                     },
@@ -274,6 +297,10 @@ class GroupScreen extends ConsumerWidget {
                     person: instructor,
                     photoUrl: user.photoUrl,
                     subtitle: l10n.instructorRole,
+                    dayLifts: liftEventsForPersonSorted(
+                      dayEvents,
+                      instructor.id,
+                    ),
                     categoryBadge: 'IN',
                     pointsToday: dayPts[instructor.id] ?? 0,
                     ronToday: ronTotalForPerson(dayEvents, instructor.id),

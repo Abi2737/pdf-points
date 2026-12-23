@@ -974,8 +974,20 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String liftSavedForCountSnack(int count) {
-    return 'Urcare salvată pentru $count persoane ✓';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Urcare salvată pentru $count persoane',
+      one: 'Urcare salvată pentru 1 persoană',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get undoBtn => 'Anulează';
+
+  @override
+  String get liftUndoneSnack => 'Urcarea a fost anulată.';
 
   @override
   String get addLiftFabLabel => 'Urcare';

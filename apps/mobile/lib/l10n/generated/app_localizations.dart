@@ -1785,8 +1785,20 @@ abstract class AppLocalizations {
   /// No description provided for @liftSavedForCountSnack.
   ///
   /// In en, this message translates to:
-  /// **'Lift saved for {count} people ✓'**
+  /// **'{count, plural, =1{Lift saved for 1 person} other{Lift saved for {count} people}}'**
   String liftSavedForCountSnack(int count);
+
+  /// No description provided for @undoBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoBtn;
+
+  /// No description provided for @liftUndoneSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift undone.'**
+  String get liftUndoneSnack;
 
   /// No description provided for @addLiftFabLabel.
   ///

@@ -94,6 +94,14 @@ abstract class GroupLiftRepository {
     required String actorName,
   });
 
+  /// Soft-deletes a batch of lift events atomically (used for Undo after saving a lift).
+  Future<void> softDeleteLiftEvents({
+    required String campId,
+    required List<String> eventIds,
+    required String actorUid,
+    required String actorName,
+  });
+
   /// Updates a lift's point value globally in `lift-points` and marks it verified for today.
   Future<void> updateLiftDefaultPoints({
     required String campId,

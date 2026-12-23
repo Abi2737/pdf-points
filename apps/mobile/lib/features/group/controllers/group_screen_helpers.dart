@@ -77,6 +77,15 @@ double ronTotalForPerson(List<LiftEvent> dayEvents, String personId) {
       .fold<double>(0, (sum, e) => sum + e.directCostRon);
 }
 
+List<LiftEvent> liftEventsForPersonSorted(
+  List<LiftEvent> dayEvents,
+  String personId,
+) {
+  final list = dayEvents.where((e) => e.personId == personId).toList()
+    ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+  return list;
+}
+
 Future<void> callParticipantPhone(String phone) async {
   final dialable = FormValidators.canonicalizePhone(phone);
   final uri = Uri(scheme: 'tel', path: dialable.isNotEmpty ? dialable : phone.trim());

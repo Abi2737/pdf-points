@@ -314,13 +314,33 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
     required String eventId,
     required String actorUid,
     required String actorName,
+  }) =>
+      softDeleteLiftEvents(
+        campId: campId,
+        eventIds: [eventId],
+        actorUid: actorUid,
+        actorName: actorName,
+      );
+
+  @override
+  Future<void> softDeleteLiftEvents({
+    required String campId,
+    required List<String> eventIds,
+    required String actorUid,
+    required String actorName,
   }) async {
+    if (eventIds.isEmpty) return;
     await _store.ensureLoaded();
     final b = _store.bundles[campId];
     if (b == null) return;
+    final idSet = eventIds.toSet();
     final now = DateTime.now().toIso8601String();
     final next = b.liftEvents
-        .map((e) => e.id == eventId ? e.copyWith(deleted: true, updatedAt: now) : e)
+        .map(
+          (e) => idSet.contains(e.id)
+              ? e.copyWith(deleted: true, updatedAt: now)
+              : e,
+        )
         .toList();
     _store.bundles[campId] = b.copyWith(liftEvents: next);
     await _store.persist();

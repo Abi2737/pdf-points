@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_avatar_image.dart';
 import '../../../domain/models/camp_models.dart';
+import '../../../domain/models/lift_models.dart';
+import 'person_lift_icons_wrap.dart';
 
 class PersonTileRow extends StatelessWidget {
   final Participant person;
   final String? photoUrl;
   final String? subtitle;
+  final List<LiftEvent> dayLifts;
   final String categoryBadge;
   final int pointsToday;
   final double ronToday;
@@ -22,6 +25,7 @@ class PersonTileRow extends StatelessWidget {
     required this.person,
     this.photoUrl,
     this.subtitle,
+    this.dayLifts = const [],
     required this.categoryBadge,
     required this.pointsToday,
     required this.ronToday,
@@ -108,6 +112,17 @@ class PersonTileRow extends StatelessWidget {
                           color: muted,
                         ),
                       ),
+                    if (dayLifts.isNotEmpty) ...[
+                      SizedBox(
+                        height: (subtitle != null && subtitle!.isNotEmpty)
+                            ? 4
+                            : 3,
+                      ),
+                      PersonLiftIconsWrap(
+                        personId: person.id,
+                        events: dayLifts,
+                      ),
+                    ],
                   ],
                 ),
               ),
