@@ -1,4 +1,4 @@
-import 'package:floating_app_snackbar/floating_app_snackbar.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -224,8 +224,8 @@ class _PendingActivationScreenState
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+            child: ResponsiveContentContainer(
+              maxWidth: ScreenBreakpoints.authFormMaxWidth,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

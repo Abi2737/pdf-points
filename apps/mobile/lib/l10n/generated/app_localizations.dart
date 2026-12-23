@@ -1244,6 +1244,12 @@ abstract class AppLocalizations {
   /// **'Add new student (missing from list)'**
   String get addMissingStudent;
 
+  /// No description provided for @addMissingStudentCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new student'**
+  String get addMissingStudentCompact;
+
   /// No description provided for @addedByInstructorBadge.
   ///
   /// In en, this message translates to:
@@ -1333,6 +1339,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark Mode'**
   String get darkMode;
+
+  /// No description provided for @settingsPreferencesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'PREFERENCES'**
+  String get settingsPreferencesHeader;
+
+  /// No description provided for @settingsAccountHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCOUNT'**
+  String get settingsAccountHeader;
 
   /// No description provided for @darkModeSub.
   ///

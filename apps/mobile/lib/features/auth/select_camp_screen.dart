@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_skeletons.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../camps/camp_creation_sheets.dart';
@@ -71,8 +73,12 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
           SafeArea(
             bottom: false,
             child: campsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('$err')),
+              loading: () => const CampsListSkeleton(),
+              error: (err, _) => CenteredInfoMessage(
+                icon: Icons.error_outline_rounded,
+                iconColor: AppTheme.crimson,
+                message: '$err',
+              ),
               data: (allCamps) {
                 final pastCount = allCamps
                     .where((c) =>
@@ -96,8 +102,10 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                   );
                 }
 
-                return Column(
-                  children: [
+                return ResponsiveContentContainer(
+                  maxWidth: ScreenBreakpoints.feedMaxWidth,
+                  child: Column(
+                    children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                       child: Row(
@@ -219,6 +227,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                             ),
                     ),
                   ],
+                ),
                 );
               },
             ),

@@ -1,10 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
-import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../domain/models/camp_models.dart';
+import 'app_theme_extensions.dart';
 
 /// Alpine Glass Crisp design system (Light & Dark Mode).
 class AppTheme {
@@ -242,21 +241,7 @@ class AppTheme {
           side: const BorderSide(color: Color(0x22194D49)),
         ),
       ),
-      extensions: const [
-        WoltModalSheetThemeData(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-        ),
-        AppSnackBarTheme(
-          surfaceColor: Colors.white,
-          textColor: inkDark,
-          successColor: emerald,
-          errorColor: crimson,
-          warningColor: amber,
-          infoColor: sprucePrimary,
-          borderRadius: radiusCard,
-        ),
-      ],
+      extensions: buildLightThemeExtensions(),
     );
   }
 
@@ -380,21 +365,7 @@ class AppTheme {
           side: const BorderSide(color: Color(0x26FFFFFF)),
         ),
       ),
-      extensions: const [
-        WoltModalSheetThemeData(
-          backgroundColor: darkSurface,
-          surfaceTintColor: Colors.transparent,
-        ),
-        AppSnackBarTheme(
-          surfaceColor: darkSurfaceAlt,
-          textColor: Color(0xFFEDF5F4),
-          successColor: emerald,
-          errorColor: Color(0xFFF87171),
-          warningColor: Color(0xFFFBBF24),
-          infoColor: darkPrimary,
-          borderRadius: radiusCard,
-        ),
-      ],
+      extensions: buildDarkThemeExtensions(),
     );
   }
 }

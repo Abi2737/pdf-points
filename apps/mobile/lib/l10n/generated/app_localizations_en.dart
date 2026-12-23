@@ -657,6 +657,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addMissingStudent => 'Add new student (missing from list)';
 
   @override
+  String get addMissingStudentCompact => 'Add new student';
+
+  @override
   String get addedByInstructorBadge => 'Added by instructor';
 
   @override
@@ -702,6 +705,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get darkMode => 'Dark Mode';
+
+  @override
+  String get settingsPreferencesHeader => 'PREFERENCES';
+
+  @override
+  String get settingsAccountHeader => 'ACCOUNT';
 
   @override
   String get darkModeSub =>

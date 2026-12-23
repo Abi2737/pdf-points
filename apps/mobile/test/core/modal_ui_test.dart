@@ -1,4 +1,4 @@
-import 'package:floating_app_snackbar/floating_app_snackbar.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
@@ -313,6 +313,8 @@ void main() {
       tester.view.padding = const FakeViewPadding(bottom: 34);
       tester.view.viewPadding = const FakeViewPadding(bottom: 34);
 
+      expect(AppTheme.light().extension<CoreUiTheme>(), isNotNull);
+      expect(AppTheme.dark().extension<CoreUiTheme>(), isNotNull);
       expect(AppTheme.light().extension<AppSnackBarTheme>(), isNotNull);
       expect(AppTheme.dark().extension<AppSnackBarTheme>(), isNotNull);
 

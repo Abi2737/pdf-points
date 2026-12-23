@@ -274,6 +274,7 @@
   "changeGroupPhoto": "Group photo",
   "changeProfilePhoto": "Change profile photo",
   "addMissingStudent": "Add new student (missing from list)",
+  "addMissingStudentCompact": "Add new student",
   "addedByInstructorBadge": "Added by instructor",
   "addedByNamedBadge": "Added by {name}",
   "@addedByNamedBadge": {
@@ -296,6 +297,8 @@
 
   "language": "Language",
   "darkMode": "Dark Mode",
+  "settingsPreferencesHeader": "PREFERENCES",
+  "settingsAccountHeader": "ACCOUNT",
   "darkModeSub": "High-contrast light mode is recommended on bright snow",
   "switchCamp": "Switch Camp",
   "changeCamp": "Switch Camp",

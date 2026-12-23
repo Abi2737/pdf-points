@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -20,7 +21,6 @@ class CampsEmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = AppTheme.mutedText(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,48 +37,18 @@ class CampsEmptyView extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                24,
-                12,
-                24,
-                AppTheme.floatingDockClearance + 24,
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(22),
-                decoration: AppTheme.cardDecoration(context),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.terrain_outlined, size: 56, color: muted),
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.noCampsYet,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    if (canCreate) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.emptyCampsAdminHint,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: muted,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: onJoinWithCode,
-                      icon: const Icon(Icons.qr_code_2_rounded),
-                      label: Text(l10n.joinWithCode),
-                    ),
-                  ],
-                ),
-              ),
+          child: CenteredInfoMessage(
+            icon: Icons.terrain_outlined,
+            message: l10n.noCampsYet,
+            subtitle: canCreate ? l10n.emptyCampsAdminHint : null,
+            buttonText: l10n.joinWithCode,
+            buttonIcon: Icons.qr_code_2_rounded,
+            onButtonPressed: onJoinWithCode,
+            padding: EdgeInsets.fromLTRB(
+              24,
+              12,
+              24,
+              AppTheme.dockClearance(context, extra: 20),
             ),
           ),
         ),
@@ -101,41 +71,17 @@ class CampsPastOnlyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = AppTheme.mutedText(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          24,
-          12,
-          24,
-          AppTheme.floatingDockClearance + 24,
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: AppTheme.cardDecoration(context),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.history_rounded, size: 48, color: muted),
-              const SizedBox(height: 10),
-              Text(
-                l10n.noActiveOrUpcomingCamps,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: onShowPastCamps,
-                icon: const Icon(Icons.visibility_outlined),
-                label: Text(l10n.showPastCampsBtn(pastCount)),
-              ),
-            ],
-          ),
-        ),
+    return CenteredInfoMessage(
+      icon: Icons.history_rounded,
+      message: l10n.noActiveOrUpcomingCamps,
+      buttonText: l10n.showPastCampsBtn(pastCount),
+      buttonIcon: Icons.visibility_outlined,
+      onButtonPressed: onShowPastCamps,
+      padding: EdgeInsets.fromLTRB(
+        24,
+        12,
+        24,
+        AppTheme.dockClearance(context, extra: 20),
       ),
     );
   }

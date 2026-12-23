@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_skeletons.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import 'pending_requests_widgets.dart';
@@ -47,17 +49,24 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
     return bundleAsync.when(
       loading: () => const Scaffold(
-        body: SafeArea(child: Center(child: CircularProgressIndicator())),
+        body: SafeArea(bottom: false, child: CampDetailSkeleton()),
       ),
       error: (err, _) => Scaffold(
-        body: SafeArea(child: Center(child: Text('$err'))),
+        body: SafeArea(
+          child: CenteredInfoMessage(
+            icon: Icons.error_outline_rounded,
+            iconColor: AppTheme.crimson,
+            message: '$err',
+          ),
+        ),
       ),
       data: (bundle) {
         if (bundle == null) {
           return Scaffold(
             body: SafeArea(
-              child: Center(
-                child: Text(l10n.campNotFound),
+              child: CenteredInfoMessage(
+                icon: Icons.terrain_outlined,
+                message: l10n.campNotFound,
               ),
             ),
           );
@@ -80,10 +89,12 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
             : const <AppUser>[];
 
         return Scaffold(
-          body: ListView(
-            padding: EdgeInsets.only(
-              bottom: AppTheme.dockClearance(context, extra: 28),
-            ),
+          body: ResponsiveContentContainer(
+            maxWidth: ScreenBreakpoints.feedMaxWidth,
+            child: ListView(
+              padding: EdgeInsets.only(
+                bottom: AppTheme.dockClearance(context, extra: 28),
+              ),
             children: [
               CampDetailHeader(
                 camp: camp,
@@ -182,6 +193,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                 ),
               ),
             ],
+          ),
           ),
         );
       },

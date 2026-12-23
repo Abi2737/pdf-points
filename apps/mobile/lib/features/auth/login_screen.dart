@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/biometric_controller.dart';
@@ -162,8 +163,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 62, 20, 18),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
+                child: ResponsiveContentContainer(
+                  maxWidth: ScreenBreakpoints.authFormMaxWidth,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

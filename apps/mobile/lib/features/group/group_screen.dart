@@ -1,9 +1,10 @@
-import 'package:floating_app_snackbar/floating_app_snackbar.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_skeletons.dart';
 import '../../domain/logic/camp_logic.dart';
 import 'add_lift_sheet.dart';
 import 'controllers/group_screen_helpers.dart';
@@ -38,15 +39,26 @@ class GroupScreen extends ConsumerWidget {
 
     return bundleAsync.when(
       loading: () => const Scaffold(
-        body: SafeArea(child: Center(child: CircularProgressIndicator())),
+        body: SafeArea(bottom: false, child: GroupScreenSkeleton()),
       ),
       error: (err, _) => Scaffold(
-        body: SafeArea(child: Center(child: Text('$err'))),
+        body: SafeArea(
+          child: CenteredInfoMessage(
+            icon: Icons.error_outline_rounded,
+            iconColor: AppTheme.crimson,
+            message: '$err',
+          ),
+        ),
       ),
       data: (bundle) {
         if (bundle == null || user == null) {
           return Scaffold(
-            body: SafeArea(child: Center(child: Text(l10n.noCampsYet))),
+            body: SafeArea(
+              child: CenteredInfoMessage(
+                icon: Icons.terrain_outlined,
+                message: l10n.noCampsYet,
+              ),
+            ),
           );
         }
 
@@ -152,13 +164,15 @@ class GroupScreen extends ConsumerWidget {
           ),
           body: SafeArea(
             bottom: false,
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                14,
-                10,
-                14,
-                AppTheme.dockClearance(context, extra: 76),
-              ),
+            child: ResponsiveContentContainer(
+              maxWidth: ScreenBreakpoints.feedMaxWidth,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  10,
+                  14,
+                  AppTheme.dockClearance(context, extra: 76),
+                ),
               children: [
                 GroupHeaderBar(
                   campName: camp.name,
@@ -315,6 +329,7 @@ class GroupScreen extends ConsumerWidget {
                   ),
                 ],
               ],
+            ),
             ),
           ),
         );

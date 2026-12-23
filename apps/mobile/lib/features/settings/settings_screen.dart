@@ -1,4 +1,4 @@
-import 'package:floating_app_snackbar/floating_app_snackbar.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -108,13 +108,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            14,
-            10,
-            14,
-            AppTheme.floatingDockClearance + 24,
-          ),
+        child: ResponsiveContentContainer(
+          maxWidth: ScreenBreakpoints.feedMaxWidth,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              14,
+              10,
+              14,
+              AppTheme.dockClearance(context, extra: 20),
+            ),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
@@ -187,6 +189,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onSignOut: () => signOutAll(ref),
             ),
           ],
+        ),
         ),
       ),
     );

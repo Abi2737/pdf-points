@@ -661,6 +661,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get addMissingStudent => 'Adaugă elev nou (lipsește din listă)';
 
   @override
+  String get addMissingStudentCompact => 'Adaugă elev nou';
+
+  @override
   String get addedByInstructorBadge => 'Adăugat de instructor';
 
   @override
@@ -706,6 +709,12 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get darkMode => 'Mod Întunecat';
+
+  @override
+  String get settingsPreferencesHeader => 'PREFERINȚE';
+
+  @override
+  String get settingsAccountHeader => 'CONT';
 
   @override
   String get darkModeSub =>

@@ -1,4 +1,4 @@
-import 'package:floating_app_snackbar/floating_app_snackbar.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_skeletons.dart';
 import '../../domain/models/camp_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../camps/pending_requests_widgets.dart';
@@ -262,9 +263,11 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: ResponsiveContentContainer(
+          maxWidth: ScreenBreakpoints.feedMaxWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             ManageUsersHeader(
               actor: actor,
               l10n: l10n,
@@ -287,29 +290,15 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const UsersListSkeleton()
                   : _loadError != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _loadError!,
-                                  textAlign: TextAlign.center,
-                                  style:
-                                      const TextStyle(color: AppTheme.crimson),
-                                ),
-                                const SizedBox(height: 12),
-                                OutlinedButton.icon(
-                                  onPressed: _loadUsers,
-                                  icon: const Icon(Icons.refresh_rounded),
-                                  label: Text(l10n.retry),
-                                ),
-                              ],
-                            ),
-                          ),
+                      ? CenteredInfoMessage(
+                          icon: Icons.error_outline_rounded,
+                          iconColor: AppTheme.crimson,
+                          message: _loadError!,
+                          buttonText: l10n.retry,
+                          buttonIcon: Icons.refresh_rounded,
+                          onButtonPressed: _loadUsers,
                         )
                       : RefreshIndicator(
                           onRefresh: _loadUsers,
@@ -337,6 +326,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
                         ),
             ),
           ],
+        ),
         ),
       ),
     );

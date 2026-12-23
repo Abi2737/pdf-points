@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/language_toggle.dart';
@@ -30,74 +31,67 @@ class SettingsPreferencesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = AppTheme.accentPrimary(context);
-    final muted = AppTheme.mutedText(context);
-    final border = AppTheme.subtleBorder(context);
+    final iconTheme = IconThemeData(color: primary);
+    final canToggleBio =
+        !biometricBusy && (biometricEnabled || biometricSupported);
 
-    return Container(
-      decoration: AppTheme.cardDecoration(context),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
-            ListTile(
-              leading: Icon(Icons.language_rounded, color: primary),
-              title: Text(
-                l10n.language,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsSectionHeader(title: l10n.settingsPreferencesHeader),
+        SettingsSectionGroup(
+          borderRadius: AppTheme.radiusCard,
+          items: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Row(
+                children: [
+                  SettingsRowIcon(
+                    icon: Icons.language_rounded,
+                    iconThemeData: iconTheme,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l10n.language,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const LanguageToggle(compact: false),
+                ],
               ),
-              trailing: const LanguageToggle(compact: false),
             ),
-            Divider(height: 1, color: border),
-            SwitchListTile(
-              secondary: Icon(Icons.dark_mode_outlined, color: primary),
-              title: Text(
-                l10n.darkMode,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-              subtitle: Text(
-                l10n.darkModeSub,
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
+            SettingsToggleRow(
+              title: l10n.darkMode,
+              icon: Icons.dark_mode_outlined,
+              iconThemeData: iconTheme,
               value: themeMode == ThemeMode.dark,
               onChanged: onDarkModeChanged,
             ),
-            if (user != null) ...[
-              Divider(height: 1, color: border),
-              SwitchListTile(
-                key: const Key('biometric_settings_switch'),
-                secondary: Icon(Icons.fingerprint_rounded, color: primary),
-                title: Text(
-                  l10n.biometricSettingTitle,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
+            if (user != null)
+              Opacity(
+                opacity: canToggleBio ? 1.0 : 0.48,
+                child: AbsorbPointer(
+                  absorbing: !canToggleBio,
+                  child: SettingsToggleRow(
+                    key: const Key('biometric_settings_switch'),
+                    title: l10n.biometricSettingTitle,
+                    icon: Icons.fingerprint_rounded,
+                    iconThemeData: iconTheme,
+                    value: biometricEnabled,
+                    onChanged: onToggleBiometrics,
                   ),
                 ),
-                subtitle: Text(
-                  biometricEnabled
-                      ? l10n.biometricSubActive
-                      : (biometricSupported
-                          ? l10n.biometricSubSupported
-                          : l10n.biometricSubUnsupported),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                value: biometricEnabled,
-                onChanged: (biometricBusy ||
-                        (!biometricEnabled && !biometricSupported))
-                    ? null
-                    : onToggleBiometrics,
               ),
-            ],
           ],
         ),
-      ),
+      ],
     );
   }
 }

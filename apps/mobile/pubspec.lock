@@ -409,20 +409,20 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
-  floating_app_snackbar:
-    dependency: "direct main"
-    description:
-      path: "."
-      ref: main
-      resolved-ref: "280c68ee16755bed7b27e610f0e30fadc341d607"
-      url: "https://github.com/Abi2737/floating_app_snackbar.git"
-    source: git
-    version: "0.1.0"
   flutter:
     dependency: "direct main"
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_core_ui:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: "v0.2.0"
+      resolved-ref: f584785445d93a149d43eab75ea7afb8e5f5fe3d
+      url: "https://github.com/Abi2737/flutter_core_ui.git"
+    source: git
+    version: "0.2.0"
   flutter_lints:
     dependency: "direct dev"
     description:

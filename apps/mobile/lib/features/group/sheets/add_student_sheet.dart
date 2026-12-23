@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
@@ -107,7 +108,10 @@ class AddStudentSheet {
                       OutlinedButton.icon(
                         key: const Key('open_add_missing_student_btn'),
                         icon: const Icon(Icons.person_add_alt_1_outlined),
-                        label: Text(l10n.addMissingStudent),
+                        label: AdaptiveLabel(
+                          label: l10n.addMissingStudent,
+                          compactLabel: l10n.addMissingStudentCompact,
+                        ),
                         onPressed: () {
                           final q = search.trim();
                           if (q.isNotEmpty) {
