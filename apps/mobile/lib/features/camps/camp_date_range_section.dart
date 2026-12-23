@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 /// Shared Alpine Glass Crisp icon for each [CampType].
 IconData campTypeIcon(CampType type) {
@@ -65,7 +66,9 @@ class CampDateRangeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRo = lang == AppLang.ro;
+    final l10n = lookupAppLocalizations(
+      Locale(lang == AppLang.en ? 'en' : 'ro'),
+    );
     final primary = AppTheme.accentPrimary(context);
     final muted = AppTheme.mutedText(context);
     final border = AppTheme.subtleBorder(context);
@@ -73,13 +76,11 @@ class CampDateRangeSection extends StatelessWidget {
     final fillColor = isDark ? AppTheme.darkSurfaceAlt : AppTheme.snowCanvas;
 
     final skiDays = CampLogic.buildSkiDaysFromRange(startDate, endDate);
-    final skiSummary = skiDays.length == 1
-        ? (isRo
-            ? '1 zi de schi (${_shortDayMonth(skiDays.first)})'
-            : '1 ski day (${_shortDayMonth(skiDays.first)})')
-        : (isRo
-            ? '${skiDays.length} zile de schi (${_shortDayMonth(skiDays.first)} → ${_shortDayMonth(skiDays.last)})'
-            : '${skiDays.length} ski days (${_shortDayMonth(skiDays.first)} → ${_shortDayMonth(skiDays.last)})');
+    final skiSummary = l10n.campSkiDaysSummary(
+      skiDays.length,
+      _shortDayMonth(skiDays.first),
+      _shortDayMonth(skiDays.last),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,7 +102,7 @@ class CampDateRangeSection extends StatelessWidget {
               _DatePickerRow(
                 key: const Key('camp_start_date_row'),
                 icon: Icons.calendar_today_rounded,
-                label: isRo ? 'Data de început' : 'Start date',
+                label: l10n.campStartDate,
                 valueText: CampLogic.formatCampDate(startDate, lang),
                 primary: primary,
                 muted: muted,
@@ -125,7 +126,7 @@ class CampDateRangeSection extends StatelessWidget {
               _DatePickerRow(
                 key: const Key('camp_end_date_row'),
                 icon: Icons.event_available_rounded,
-                label: isRo ? 'Data de final' : 'End date',
+                label: l10n.campEndDate,
                 valueText: CampLogic.formatCampDate(endDate, lang),
                 primary: primary,
                 muted: muted,

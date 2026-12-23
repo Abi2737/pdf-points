@@ -12,7 +12,9 @@ service cloud.firestore {
     }
 
     function isActiveUser() {
-      return isSignedIn() && userDoc().get('active', false) == true;
+      return isSignedIn() &&
+        userDoc().get('active', false) == true &&
+        userDoc().get('blocked', false) != true;
     }
 
     function isAdmin() {
@@ -65,37 +67,44 @@ service cloud.firestore {
     }
 
     // Users collection:
-    // - Self-registered accounts start with role='instructor' and active=false (pending)
-    // - Pending users can update their profile (name/phone) and submit a valid non-expired camp invite code
-    //   (`requestedCampId` / `requestedJoinCode`), but CANNOT self-activate (`active` stays false)
-    // - Admin OR any manager of `requestedCampId` (`canManageCamp`) can approve (`active: false -> true`)
-    //   OR delete the pending request document
-    // - Only Admin can change user roles or deactivate active accounts globally
+    // - Self-registered accounts start with role='instructor', active=false, blocked=false (pending)
+    // - Non-blocked pending users can update their profile (name/phone) and submit a valid non-expired camp invite code
+    //   (`requestedCampId` / `requestedJoinCode`), but CANNOT self-activate (`active` stays false) or unblock themselves
+    // - Admin OR any manager of `requestedCampId` (`canManageCamp`) can:
+    //     1. Approve (`active: false -> true`, clearing requested/rejected fields), OR
+    //     2. Reject (`active` stays false, preserving user's name/phone, clearing requestedCamp* and recording rejectedCampName/At)
+    // - Only Admin can block/unblock accounts (`blocked: true/false`), change user roles, or delete user documents
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
       allow create: if isSignedIn() &&
         request.auth.uid == uid &&
         request.resource.data.role == 'instructor' &&
-        request.resource.data.active == false;
+        request.resource.data.active == false &&
+        request.resource.data.get('blocked', false) == false;
       allow update: if isAdmin() || (
-        // Camp Manager / Co-Manager of requestedCampId can approve pending request (active: false -> true)
+        // Camp Manager / Co-Manager of requestedCampId can APPROVE or REJECT a pending non-blocked request
         resource.data.get('active', false) == false &&
+        resource.data.get('blocked', false) != true &&
         resource.data.get('requestedCampId', '') is string &&
         resource.data.get('requestedCampId', '').size() > 0 &&
         canManageCamp(resource.data.requestedCampId) &&
-        request.resource.data.get('active', false) == true &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
+        request.resource.data.get('blocked', false) == false &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'active',
           'requestedCampId',
           'requestedCampName',
           'requestedJoinCode',
           'requestedAt',
+          'rejectedCampName',
+          'rejectedAt',
         ])
       ) || (
-        // Self-update: role and active status must NEVER change; setting requestedCampId requires a valid invite code
+        // Self-update: blocked users cannot modify anything; role, active, and blocked must NEVER change
         isSignedIn() &&
         request.auth.uid == uid &&
+        resource.data.get('blocked', false) != true &&
+        request.resource.data.get('blocked', false) != true &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
         request.resource.data.get('active', false) == resource.data.get('active', false) &&
         (
@@ -104,6 +113,8 @@ service cloud.firestore {
             'requestedCampName',
             'requestedJoinCode',
             'requestedAt',
+            'rejectedCampName',
+            'rejectedAt',
           ]) ||
           (
             validInvite(request.resource.data.get('requestedJoinCode', '')) &&
@@ -112,12 +123,7 @@ service cloud.firestore {
           )
         )
       );
-      allow delete: if isAdmin() || (
-        resource.data.get('active', false) == false &&
-        resource.data.get('requestedCampId', '') is string &&
-        resource.data.get('requestedCampId', '').size() > 0 &&
-        canManageCamp(resource.data.requestedCampId)
-      );
+      allow delete: if isAdmin();
     }
 
     // Hashed phone -> email lookup for Phone + Password login (cost 0 on Spark).

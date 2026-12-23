@@ -48,11 +48,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loc == '/login' ? null : '/login';
       }
 
-      final isPending = !isDemo &&
+      final isPendingOrBlocked = !isDemo &&
           user != null &&
-          !user.active &&
-          user.role != UserRole.admin;
-      if (isPending) {
+          (user.blocked || (!user.active && user.role != UserRole.admin));
+      if (isPendingOrBlocked) {
         return loc == '/pending' ? null : '/pending';
       }
 
@@ -138,7 +137,7 @@ class _GroupTabRoot extends ConsumerWidget {
       return const GroupScreen();
     }
 
-    final s = ref.watch(stringsProvider);
+    final l10n = ref.watch(l10nProvider);
     final camps = ref.watch(enrolledCampsProvider).valueOrNull ?? const [];
     final nonPast = camps
         .where((c) => CampLogic.classifyCampTime(c) != CampTimeState.past)
@@ -157,7 +156,7 @@ class _GroupTabRoot extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(
-                s.tabGroup,
+                l10n.tabGroup,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
@@ -196,9 +195,7 @@ class _GroupTabRoot extends ConsumerWidget {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            s.isRo
-                                ? 'Nicio tabără activă selectată'
-                                : 'No active camp selected',
+                            l10n.noActiveCampTitle,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
@@ -206,9 +203,7 @@ class _GroupTabRoot extends ConsumerWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            s.isRo
-                                ? 'Când o tabără este în desfășurare, aplicația se va deschide automat aici. Între timp poți alege o tabără din lista Tabere.'
-                                : 'When a camp is live, the app opens right here automatically. Meanwhile, pick any camp from the Camps tab.',
+                            l10n.noActiveCampSubtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -221,11 +216,7 @@ class _GroupTabRoot extends ConsumerWidget {
                               child: FilledButton.icon(
                                 onPressed: () => selectActiveCamp(ref, nextCamp),
                                 icon: const Icon(Icons.play_arrow_rounded),
-                                label: Text(
-                                  s.isRo
-                                      ? 'Deschide: ${nextCamp.name}'
-                                      : 'Open: ${nextCamp.name}',
-                                ),
+                                label: Text(l10n.openCampNamed(nextCamp.name)),
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -235,9 +226,7 @@ class _GroupTabRoot extends ConsumerWidget {
                             child: OutlinedButton.icon(
                               onPressed: () => context.go('/camps'),
                               icon: const Icon(Icons.terrain_rounded),
-                              label: Text(
-                                s.isRo ? 'Vezi toate taberele' : 'Browse Camps',
-                              ),
+                              label: Text(l10n.browseCamps),
                             ),
                           ),
                         ],
@@ -303,7 +292,6 @@ class _InstructorShellScaffoldState
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(stringsProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final campsAsync = ref.watch(enrolledCampsProvider);
     final activeCampId = ref.watch(activeCampIdProvider);
@@ -362,9 +350,10 @@ class _InstructorShellScaffoldState
       return iconWidget;
     }
 
+    final l10n = ref.watch(l10nProvider);
     final items = [
       _DockNavItem(
-        label: s.tabGroup,
+        label: l10n.tabGroup,
         iconBuilder: (active, color) => Icon(
           active ? Icons.groups_rounded : Icons.groups_outlined,
           size: 21,
@@ -372,7 +361,7 @@ class _InstructorShellScaffoldState
         ),
       ),
       _DockNavItem(
-        label: s.isRo ? 'Tabere' : 'Camps',
+        label: l10n.tabCamps,
         iconBuilder: (active, color) => Icon(
           active ? Icons.terrain_rounded : Icons.terrain_outlined,
           size: 21,
@@ -380,14 +369,14 @@ class _InstructorShellScaffoldState
         ),
       ),
       _DockNavItem(
-        label: s.isRo ? 'Hartă' : 'Map',
+        label: l10n.tabMap,
         iconBuilder: (active, color) => mapIcon(
           active ? Icons.map_rounded : Icons.map_outlined,
           color,
         ),
       ),
       _DockNavItem(
-        label: s.tabSettings,
+        label: l10n.tabSettings,
         iconBuilder: (active, color) => settingsIcon(
           active ? Icons.settings_rounded : Icons.settings_outlined,
           color,

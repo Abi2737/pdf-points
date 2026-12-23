@@ -20,7 +20,7 @@ void main() {
       expect(apply('ștefan cel mare').text, 'Ștefan Cel Mare');
     });
 
-    test('validates person names strictly (rejects digits like Test1 and lowercase)', () {
+    test('validates person names (rejects digits like Test1 and <2 chars, allows lowercase freely)', () {
       expect(
         FormValidators.validatePersonName('Andrei', isRo: true, isFirstName: true),
         isNull,
@@ -34,16 +34,20 @@ void main() {
         isNull,
       );
       expect(
-        FormValidators.validatePersonName('Test1', isRo: true, isFirstName: true),
-        isNotNull,
+        FormValidators.validatePersonName('andrei', isRo: true, isFirstName: true),
+        isNull,
       );
       expect(
-        FormValidators.validatePersonName('andrei', isRo: true, isFirstName: true),
+        FormValidators.validatePersonName('Test1', isRo: true, isFirstName: true),
         isNotNull,
       );
       expect(
         FormValidators.validatePersonName('A', isRo: true, isFirstName: true),
         isNotNull,
+      );
+      expect(
+        FormValidators.normalizeName('  ana   maria  '),
+        'ana maria',
       );
     });
   });

@@ -1,0 +1,308 @@
+{
+  "@@locale": "en",
+  "appTitle": "PdF Points",
+  "subtitleLogin": "Offline-first instructor app for ski & snowboard camps",
+
+  "instructorsOnlyNotice": "Exclusively for PdF instructors — camp participants check points in the Participant Portal.",
+  "email": "Email",
+  "emailOrPhone": "Email or Phone",
+  "emailOrPhoneHint": "name@example.com or 07xx xxx xxx",
+  "emailHint": "name@example.com",
+  "password": "Password",
+  "firstName": "First Name",
+  "lastName": "Last Name",
+  "phoneRequired": "Phone (required)",
+  "phoneOptional": "Phone (optional)",
+  "phoneHint": "+40 722 123 456",
+  "signIn": "Sign In",
+  "continueWithGoogle": "Continue with Google",
+  "orDivider": "or",
+  "register": "Create Instructor Account",
+  "switchToRegister": "No account? Register",
+  "switchToLogin": "Already have an account? Sign in",
+  "signOut": "Sign out",
+  "enterDemoMode": "Try Demo Mode (Offline, no login)",
+  "demoBanner": "Offline Demo Mode",
+
+  "authDeletedBanner": "Your previous verification request was removed. You can sign in again or contact your camp manager.",
+  "authBiometricTitle": "Quick Unlock",
+  "authWelcomeBack": "Welcome back, {name}!",
+  "@authWelcomeBack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "authBiometricSubtitle": "Use Fingerprint / Face ID to continue as {name}",
+  "@authBiometricSubtitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "authBiometricReason": "Authenticate to unlock PdF Points",
+  "authBiometricButton": "Unlock with Fingerprint / Face ID",
+  "authBiometricSwitchAccount": "Switch account / Full sign out",
+  "authErrBiometricFailed": "Biometric verification was cancelled or failed. Please try again.",
+  "authErrFirebaseUnavailable": "Firebase is currently unavailable. Please check your connection and retry.",
+  "authErrPhoneNotFound": "No account found for this phone number. Check the number or sign in with email.",
+  "authErrPhoneInUse": "This phone number is already linked to another account.",
+  "authErrGoogleOnly": "This account uses Google Sign-In (no password set). Tap \"Continue with Google\" below.",
+  "authErrUnauthorizedDomain": "Current domain is not authorized in Firebase Auth. Add \"abi2737.github.io\" in Firebase Console → Authentication → Settings → Authorized domains.",
+  "authErrGoogleNotEnabled": "Google Sign-In is not enabled yet in Firebase Console (Authentication → Sign-in method → Google).",
+  "authErrEmailInUse": "An account with this email already exists. Sign in with its password or use another email.",
+  "authErrInvalidEmail": "The email address is not valid.",
+  "authErrWeakPassword": "Password is too weak. Use at least 6 characters.",
+  "authErrTooManyRequests": "Too many attempts. Please wait a moment and try again.",
+  "authErrNetwork": "No internet connection. Check your network and try again.",
+  "authErrPermissionDenied": "Firestore permission denied. Make sure the latest rules are published in Firebase Console.",
+  "authErrInvalidCredentials": "Incorrect email/phone or password.",
+
+  "valEnterFirstName": "Enter first name",
+  "valEnterLastName": "Enter last name",
+  "valMin2Letters": "At least 2 letters",
+  "valLettersOnly": "Letters only, no digits",
+  "valPhoneRequired": "Phone number is required",
+  "valPhoneInvalid": "Invalid phone format (e.g. +40 722 123 456)",
+  "valPhoneInvalidRo40": "Invalid +40 number (9 digits after +40)",
+  "valPhoneInvalidRo10": "RO mobile number must have 10 digits",
+  "valPhoneTooShort": "Too short (min. 8 digits)",
+  "valPhoneTooLong": "Too long (max. 15 digits)",
+  "valEmailRequired": "Enter your email address",
+  "valEmailInvalid": "Invalid email (e.g. name@domain.com)",
+  "valLoginIdRequired": "Enter your email or phone number",
+  "valPasswordRequired": "Enter your password",
+  "valPasswordMin6": "At least 6 characters",
+
+  "pendingVerificationSubtitle": "Instructor Verification",
+  "pendingBadgeWaiting": "AWAITING APPROVAL",
+  "pendingBadgeUnverified": "UNVERIFIED ACCOUNT",
+  "pendingStepAccount": "Account",
+  "pendingStepCampCode": "Camp code",
+  "pendingStepApproval": "Approval",
+  "pendingGreeting": "Hi, {name}!",
+  "@pendingGreeting": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pendingGreetingFallback": "Hi!",
+  "pendingHeroWaitingSubtitle": "Your request is live. As soon as the camp manager approves it, the app unlocks automatically.",
+  "pendingHeroCodeSubtitle": "To keep camp data private, enter your camp code so the camp manager can approve your account.",
+  "pendingStep2Title": "Step 2 · Camp Code",
+  "pendingChangeCodeTitle": "Change camp code",
+  "pendingStep2Subtitle": "Get the code from the camp WhatsApp group.",
+  "pendingCampCodeLabel": "Camp invite code (e.g. adulti-3-2027)",
+  "pendingSubmitRequest": "Submit Verification Request",
+  "pendingBackToWaiting": "Back to waiting status",
+  "pendingWaitingTitle": "Request submitted",
+  "pendingWaitingSubtitle": "Waiting for camp manager approval",
+  "pendingRequestedCampLabel": "Requested camp",
+  "pendingAutoUnlockNote": "No need to refresh — once the camp manager or admin approves your account, you will enter the camp automatically.",
+  "pendingWaitingBody": "Your request for {campName} is visible to the camp manager and admins. Keep this page open or return later — access unlocks automatically.",
+  "@pendingWaitingBody": {
+    "placeholders": { "campName": { "type": "String" } }
+  },
+  "pendingChangeCampCode": "Change camp code",
+  "pendingDetailsTitle": "Your Details (required for approval)",
+  "pendingDetailsSubtitle": "Camp managers see your name and phone when reviewing your request.",
+  "pendingSaveDetails": "Save details",
+  "pendingSavedShort": "Saved ✓",
+  "pendingDetailsSaved": "Profile details saved ✓",
+  "pendingRequestSent": "Verification request sent for {campName} ✓",
+  "@pendingRequestSent": {
+    "placeholders": { "campName": { "type": "String" } }
+  },
+  "pendingRejectedTitle": "Request rejected for {campName}",
+  "@pendingRejectedTitle": {
+    "placeholders": { "campName": { "type": "String" } }
+  },
+  "pendingRejectedBody": "Your personal details are still saved below. You can enter another camp code or contact the camp organizer.",
+  "pendingBlockedTitle": "Access Restricted",
+  "pendingBlockedHeadline": "Instructors-Only App",
+  "pendingBlockedBody": "This account has been blocked by an administrator because PdF Points is reserved exclusively for PdF instructors. If you are a camp participant, please use the Participant Portal. If you think this is a mistake, contact your camp administrator.",
+  "pendingErrIncompleteProfile": "Please complete your First Name, Last Name, and Phone below first.",
+  "pendingErrEmptyCode": "Please enter the camp code received from the organizer.",
+  "pendingErrExpiredCode": "This camp code has expired. Ask the camp manager for an active code.",
+  "pendingErrPhoneInUse": "This phone number is already linked to another account.",
+  "pendingErrInvalidCode": "Invalid camp code. Please double-check the code received from the organizer.",
+  "pendingErrAccountBlocked": "This account has been blocked by an administrator.",
+  "pendingErrSubmitFailed": "Could not submit request. Please check the code or your internet connection.",
+  "pendingErrSaveProfileFailed": "Could not save details. Please try again.",
+  "openCampNamed": "Open: {name}",
+  "@openCampNamed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "browseCamps": "Browse Camps",
+
+  "pendingRequestsTitle": "Activation Requests · {count}",
+  "@pendingRequestsTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "pendingRequestsSubtitle": "Instructors who entered a camp code and are waiting for approval.",
+  "pendingBadge": "PENDING",
+  "pendingApproveEnroll": "Approve & Enroll",
+  "pendingRejectBtn": "Reject",
+  "pendingBlockBtn": "Block",
+  "pendingApprovedSnack": "{name} approved and enrolled in camp ✓",
+  "@pendingApprovedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pendingRejectedSnack": "Request for {name} was rejected.",
+  "@pendingRejectedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pendingBlockedSnack": "Account {name} has been blocked.",
+  "@pendingBlockedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "rejectPendingDialogTitle": "Reject activation request?",
+  "rejectPendingDialogBody": "The request from {name} ({email}) for {campName} will be rejected. Their account and personal details will be preserved so they can enter another camp code if needed.",
+  "@rejectPendingDialogBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "email": { "type": "String" },
+      "campName": { "type": "String" }
+    }
+  },
+  "rejectPendingConfirm": "Reject request",
+  "blockPendingDialogTitle": "Block this account?",
+  "blockPendingDialogBody": "Are you sure you want to block {name} ({email})? They will no longer be able to submit camp requests (recommended if a participant created an account by mistake). An admin can unblock or permanently delete it later in Web Admin.",
+  "@blockPendingDialogBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "email": { "type": "String" }
+    }
+  },
+  "blockPendingConfirm": "Block account",
+  "timeJustNow": "just now",
+  "timeMinutesAgo": "{minutes}m ago",
+  "@timeMinutesAgo": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "timeHoursAgo": "{hours}h ago",
+  "@timeHoursAgo": {
+    "placeholders": { "hours": { "type": "int" } }
+  },
+  "timeDaysAgo": "{days}d ago",
+  "@timeDaysAgo": {
+    "placeholders": { "days": { "type": "int" } }
+  },
+
+  "selectCamp": "Select Camp",
+  "allCamps": "All Camps",
+  "myCamps": "My Camps",
+  "joinWithCode": "Join with Camp Code",
+  "campCodeHint": "Camp code (e.g. pdfiarna)",
+  "join": "Join",
+  "invalidCampCode": "Invalid camp code.",
+  "noCampsYet": "No camps enrolled yet.",
+
+  "tabGroup": "My Group",
+  "tabCamps": "Camps",
+  "tabMap": "Map",
+  "tabMapGpx": "Map & GPX",
+  "tabGpx": "GPX Tracks",
+  "tabSettings": "Settings",
+  "noActiveCampTitle": "No active camp selected",
+  "noActiveCampSubtitle": "Open a camp from the Camps tab to start logging lifts for your group.",
+  "openCampsTab": "Open Camps",
+
+  "online": "Online · Synced",
+  "offline": "Offline · Saved locally",
+  "campLocked": "Camp is locked by admin — editing is disabled.",
+
+  "myCards": "My Cards (est. balance)",
+  "lowBalance": "Low",
+  "addLift": "Add Lift",
+  "whatsappReport": "WhatsApp Report",
+  "addStudentToGroup": "Add Student to Group",
+  "searchParticipant": "Search participant...",
+  "selectLift": "Select Lift",
+  "selectParticipants": "Select Participants",
+  "next": "Next",
+  "back": "Back",
+  "liftCatCableCar": "Cable car",
+  "liftCatGondola": "Gondola",
+  "liftCatChairlift": "Chairlift",
+  "liftCatSkilift": "Ski lift",
+  "addGuestTitle": "+ Guest from another group (one-off)",
+  "cardOverride": "Card used (optional override)",
+  "cardAuto": "Automatic (my A / C card)",
+  "pointsPoiana": "Poiana Points",
+  "otherResortRon": "Other Resort (RON)",
+  "locationLabel": "Location (e.g. Sinaia, Bâlea)",
+  "liftNameLabel": "Lift / Cable car name",
+  "costRonLabel": "Cost (RON)",
+  "paidDirectlyLabel": "Paid directly by participant (0 RON camp settlement)",
+  "saveLift": "Save Lift",
+  "duplicateWarningTitle": "Possible duplicate (< 3 min) for:",
+  "saveAnyway": "Save anyway",
+  "cancel": "Cancel",
+  "clear": "Clear",
+  "delete": "Delete",
+  "copy": "Copy",
+  "share": "Share",
+  "copied": "Copied to clipboard ✓",
+  "noLiftsForDay": "No lifts recorded on this day.",
+  "guestBadge": "Guest",
+  "paidDirectBadge": "Paid direct",
+  "ptsUnit": "pts",
+  "instructorRole": "Instructor (Adult A Card)",
+  "moveFromGroupTitle": "Participant in another group",
+  "moveFromGroupBody": "{name} is already in group {oldGroup}. Move them to your group? The previous instructor will receive an in-app notice.",
+  "@moveFromGroupBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "oldGroup": { "type": "String" }
+    }
+  },
+  "move": "Move",
+  "removeFromGroup": "Remove from my group",
+  "removeFromGroupTitle": "Remove student from group?",
+  "removeFromGroupBody": "Are you sure you want to remove {name} from group {groupName}? Recorded points stay saved and the student becomes Unassigned so another instructor can add them.",
+  "@removeFromGroupBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "groupName": { "type": "String" }
+    }
+  },
+  "acknowledgeNotice": "Got it",
+  "transferNoticeText": "{studentName} was moved to group {toGroup} (by {movedBy}).",
+  "@transferNoticeText": {
+    "placeholders": {
+      "studentName": { "type": "String" },
+      "toGroup": { "type": "String" },
+      "movedBy": { "type": "String" }
+    }
+  },
+  "createMyGroup": "Create My Group",
+  "groupNameLabel": "Group name (e.g. Alex Beginners)",
+  "groupPhotoLabel": "Group photo (optional)",
+  "changeGroupPhoto": "Group photo",
+  "changeProfilePhoto": "Change profile photo",
+  "addMissingStudent": "+ Add new student (missing from list)",
+  "addedByInstructorBadge": "Added by instructor",
+  "editStudentDetails": "Edit phone / notes",
+  "commentLabel": "Notes / level (optional)",
+  "save": "Save",
+
+  "sendAlert": "Send 1-Tap Alert",
+  "alertLost": "Lost participant",
+  "alertLowPoints": "Out of card points",
+  "alertMeetup": "Meet at my location",
+  "alertEmergency": "Emergency / Injury",
+  "alertSent": "Alert sent to all instructors ✓",
+  "activeAlerts": "Active Alerts",
+  "resolve": "Resolve",
+
+  "language": "Language",
+  "darkMode": "Dark Mode",
+  "darkModeSub": "High-contrast light mode is recommended on bright snow",
+  "switchCamp": "Switch Camp",
+  "changeCamp": "Switch Camp",
+  "resetDemoData": "Reset Demo Data",
+
+  "campStartDate": "Start date",
+  "campEndDate": "End date",
+  "campSkiDaysSummary": "{count, plural, =1{1 ski day ({first})} other{{count} ski days ({first} → {last})}}",
+  "@campSkiDaysSummary": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "first": { "type": "String" },
+      "last": { "type": "String" }
+    }
+  }
+}

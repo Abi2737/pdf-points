@@ -12,6 +12,7 @@ import '../../domain/models/camp_models.dart';
 import '../../domain/repositories/camp_repository.dart';
 import '../auth/biometric_controller.dart';
 import '../l10n/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 const _kLangPrefKey = 'pdf_points_lang';
 const _kThemePrefKey = 'pdf_points_theme';
@@ -50,6 +51,12 @@ class AppLangNotifier extends StateNotifier<AppLang> {
 final appLangProvider = StateNotifierProvider<AppLangNotifier, AppLang>(
   (ref) => AppLangNotifier(),
 );
+
+/// Official Flutter gen-l10n localizations synced reactively with [appLangProvider].
+final l10nProvider = Provider<AppLocalizations>((ref) {
+  final lang = ref.watch(appLangProvider);
+  return lookupAppLocalizations(Locale(lang == AppLang.en ? 'en' : 'ro'));
+});
 
 final stringsProvider = Provider<AppStrings>(
   (ref) => AppStrings(ref.watch(appLangProvider)),

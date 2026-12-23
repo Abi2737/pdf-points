@@ -94,8 +94,8 @@ class LocalDemoAuthRepository implements AuthRepository {
     required String password,
   }) async {
     _user = kDemoInstructorUser.copyWith(
-      firstName: FormValidators.capitalizeName(firstName),
-      lastName: FormValidators.capitalizeName(lastName),
+      firstName: FormValidators.normalizeName(firstName),
+      lastName: FormValidators.normalizeName(lastName),
       phone: FormValidators.normalizePhone(phone),
       email: email.trim(),
     );
@@ -123,8 +123,8 @@ class LocalDemoAuthRepository implements AuthRepository {
   }) async {
     final current = _user ?? kDemoInstructorUser;
     _user = current.copyWith(
-      firstName: FormValidators.capitalizeName(firstName),
-      lastName: FormValidators.capitalizeName(lastName),
+      firstName: FormValidators.normalizeName(firstName),
+      lastName: FormValidators.normalizeName(lastName),
       phone: phone?.trim().isEmpty ?? true
           ? null
           : FormValidators.normalizePhone(phone!),
@@ -224,13 +224,15 @@ class LocalDemoCampRepository implements CampDataRepository {
       if (b.camp.joinCode.toLowerCase() == code) {
         final now = DateTime.now().toUtc().toIso8601String();
         final updated = user.copyWith(
-          firstName: firstName?.trim().isNotEmpty == true ? firstName!.trim() : user.firstName,
-          lastName: lastName?.trim().isNotEmpty == true ? lastName!.trim() : user.lastName,
+          firstName: firstName?.trim().isNotEmpty == true ? FormValidators.normalizeName(firstName!) : user.firstName,
+          lastName: lastName?.trim().isNotEmpty == true ? FormValidators.normalizeName(lastName!) : user.lastName,
           phone: phone?.trim().isEmpty ?? true ? user.phone : phone!.trim(),
           requestedCampId: b.camp.id,
           requestedCampName: b.camp.name,
           requestedJoinCode: code,
           requestedAt: now,
+          rejectedCampName: null,
+          rejectedAt: null,
         );
         _pendingUsers.removeWhere((u) => u.uid == user.uid);
         _pendingUsers.add(updated);
@@ -245,11 +247,11 @@ class LocalDemoCampRepository implements CampDataRepository {
   Stream<List<AppUser>> watchPendingCampRequests() async* {
     await _ensureLoaded();
     yield List<AppUser>.unmodifiable(
-      _pendingUsers.where((u) => !u.active && u.hasPendingCampRequest),
+      _pendingUsers.where((u) => u.hasPendingCampRequest),
     );
     await for (final _ in _ctrl.stream) {
       yield List<AppUser>.unmodifiable(
-        _pendingUsers.where((u) => !u.active && u.hasPendingCampRequest),
+        _pendingUsers.where((u) => u.hasPendingCampRequest),
       );
     }
   }
@@ -292,9 +294,43 @@ class LocalDemoCampRepository implements CampDataRepository {
   }
 
   @override
-  Future<void> deletePendingUser({required String uid}) async {
+  Future<void> rejectPendingUser({
+    required String uid,
+    required String campName,
+  }) async {
     await _ensureLoaded();
-    _pendingUsers.removeWhere((u) => u.uid == uid);
+    final idx = _pendingUsers.indexWhere((u) => u.uid == uid);
+    if (idx != -1) {
+      final now = DateTime.now().toUtc().toIso8601String();
+      _pendingUsers[idx] = _pendingUsers[idx].copyWith(
+        requestedCampId: null,
+        requestedCampName: null,
+        requestedJoinCode: null,
+        requestedAt: null,
+        rejectedCampName: campName,
+        rejectedAt: now,
+      );
+    }
+    _ctrl.add(null);
+  }
+
+  @override
+  Future<void> blockPendingUser({
+    required String uid,
+    String? phone,
+  }) async {
+    await _ensureLoaded();
+    final idx = _pendingUsers.indexWhere((u) => u.uid == uid);
+    if (idx != -1) {
+      _pendingUsers[idx] = _pendingUsers[idx].copyWith(
+        active: false,
+        blocked: true,
+        requestedCampId: null,
+        requestedCampName: null,
+        requestedJoinCode: null,
+        requestedAt: null,
+      );
+    }
     _ctrl.add(null);
   }
 

@@ -40,3 +40,25 @@ class _ModalDisposeScopeState extends State<ModalDisposeScope> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Re-runs validation ONLY on `FormField`s inside [formKey] that currently
+/// display an error (`hasError == true`), so switching app language
+/// instantaneously translates active error messages without marking untouched
+/// fields as invalid.
+void revalidateErroredFormFields(GlobalKey<FormState> formKey) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final ctx = formKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    void visit(Element el) {
+      if (el is StatefulElement && el.state is FormFieldState) {
+        final state = el.state as FormFieldState;
+        if (state.hasError) {
+          state.validate();
+        }
+      }
+      el.visitChildren(visit);
+    }
+    ctx.visitChildElements(visit);
+  });
+}
+
+

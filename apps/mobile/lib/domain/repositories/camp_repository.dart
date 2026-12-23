@@ -108,8 +108,19 @@ abstract class CampDataRepository {
     required AppUser actor,
   });
 
-  /// Permanently deletes a pending user request document from Firestore (triggers auto-logout on requester's device).
-  Future<void> deletePendingUser({required String uid});
+  /// Rejects a pending camp verification request while preserving the user's
+  /// account and personal details (first name, last name, phone).
+  Future<void> rejectPendingUser({
+    required String uid,
+    required String campName,
+  });
+
+  /// Admin-only: blocks a non-instructor/participant account (`blocked: true`),
+  /// clears pending camp request fields, and releases its phone lookup entry.
+  Future<void> blockPendingUser({
+    required String uid,
+    String? phone,
+  });
 
   Stream<CampBundle?> watchCampBundle(String campId);
 

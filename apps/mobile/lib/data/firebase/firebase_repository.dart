@@ -289,8 +289,8 @@ class FirebaseAuthRepository implements AuthRepository {
       final user = AppUser(
         uid: cred.user!.uid,
         role: UserRole.instructor,
-        firstName: FormValidators.capitalizeName(firstName),
-        lastName: FormValidators.capitalizeName(lastName),
+        firstName: FormValidators.normalizeName(firstName),
+        lastName: FormValidators.normalizeName(lastName),
         email: email.trim(),
         phone: normalizedPhone.isNotEmpty ? normalizedPhone : null,
         active: false,
@@ -341,8 +341,8 @@ class FirebaseAuthRepository implements AuthRepository {
     final fbUser = _auth.currentUser;
     final uid = fbUser?.uid;
     if (uid == null) return;
-    final fn = FormValidators.capitalizeName(firstName);
-    final ln = FormValidators.capitalizeName(lastName);
+    final fn = FormValidators.normalizeName(firstName);
+    final ln = FormValidators.normalizeName(lastName);
     final ph = phone == null ? '' : FormValidators.normalizePhone(phone);
 
     // Check & sync phoneLookup before updating users/{uid} so duplicates are rejected atomically
@@ -424,6 +424,8 @@ AppUser _parseUserDoc(
   final reqCampName = (data['requestedCampName'] as String?)?.trim();
   final reqJoinCode = (data['requestedJoinCode'] as String?)?.trim();
   final reqAt = (data['requestedAt'] as String?)?.trim();
+  final rejCampName = (data['rejectedCampName'] as String?)?.trim();
+  final rejAt = (data['rejectedAt'] as String?)?.trim();
 
   return AppUser(
     uid: uid,
@@ -435,6 +437,7 @@ AppUser _parseUserDoc(
     photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : null,
     preferredLanguage: (data['preferredLanguage'] as String?) ?? 'ro',
     active: data['active'] is bool ? data['active'] as bool : true,
+    blocked: data['blocked'] is bool ? data['blocked'] as bool : false,
     requestedCampId:
         (reqCampId != null && reqCampId.isNotEmpty) ? reqCampId : null,
     requestedCampName:
@@ -442,26 +445,22 @@ AppUser _parseUserDoc(
     requestedJoinCode:
         (reqJoinCode != null && reqJoinCode.isNotEmpty) ? reqJoinCode : null,
     requestedAt: (reqAt != null && reqAt.isNotEmpty) ? reqAt : null,
+    rejectedCampName:
+        (rejCampName != null && rejCampName.isNotEmpty) ? rejCampName : null,
+    rejectedAt: (rejAt != null && rejAt.isNotEmpty) ? rejAt : null,
   );
 }
 
 (String, String) _splitDisplayName(String? displayName, String? email) {
-  final cleaned = (displayName ?? '').trim();
+  final cleaned = FormValidators.normalizeName(displayName ?? '');
   if (cleaned.isNotEmpty) {
     final parts = cleaned.split(RegExp(r'\s+'));
     if (parts.length == 1) {
-      return (FormValidators.capitalizeName(parts.first), '');
+      return (parts.first, '');
     }
-    return (
-      FormValidators.capitalizeName(parts.first),
-      FormValidators.capitalizeName(parts.sublist(1).join(' ')),
-    );
+    return (parts.first, parts.sublist(1).join(' '));
   }
-  final fallback = (email ?? '').split('@').first.trim();
-  return (
-    fallback.isNotEmpty ? FormValidators.capitalizeName(fallback) : 'Instructor',
-    '',
-  );
+  return ('', '');
 }
 
 extension _UserDocStream on Stream<User?> {
@@ -700,6 +699,9 @@ class FirebaseCampRepository implements CampDataRepository {
     String? lastName,
     String? phone,
   }) async {
+    if (user.blocked) {
+      throw const FormatException('ACCOUNT_BLOCKED');
+    }
     final valid = await _validateInviteCode(joinCode);
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final updateData = <String, dynamic>{
@@ -707,12 +709,14 @@ class FirebaseCampRepository implements CampDataRepository {
       'requestedCampName': valid.campName,
       'requestedJoinCode': valid.code,
       'requestedAt': nowIso,
+      'rejectedCampName': FieldValue.delete(),
+      'rejectedAt': FieldValue.delete(),
     };
     if (firstName != null && firstName.trim().isNotEmpty) {
-      updateData['firstName'] = FormValidators.capitalizeName(firstName);
+      updateData['firstName'] = FormValidators.normalizeName(firstName);
     }
     if (lastName != null && lastName.trim().isNotEmpty) {
-      updateData['lastName'] = FormValidators.capitalizeName(lastName);
+      updateData['lastName'] = FormValidators.normalizeName(lastName);
     }
     if (phone != null) {
       final ph = FormValidators.normalizePhone(phone);
@@ -775,10 +779,13 @@ class FirebaseCampRepository implements CampDataRepository {
     final userRef = _db.collection('users').doc(pendingUser.uid);
     batch.update(userRef, {
       'active': true,
+      'blocked': false,
       'requestedCampId': FieldValue.delete(),
       'requestedCampName': FieldValue.delete(),
       'requestedJoinCode': FieldValue.delete(),
       'requestedAt': FieldValue.delete(),
+      'rejectedCampName': FieldValue.delete(),
+      'rejectedAt': FieldValue.delete(),
     });
 
     final campId = pendingUser.requestedCampId?.trim();
@@ -808,8 +815,44 @@ class FirebaseCampRepository implements CampDataRepository {
   }
 
   @override
-  Future<void> deletePendingUser({required String uid}) async {
-    await _db.collection('users').doc(uid).delete();
+  Future<void> rejectPendingUser({
+    required String uid,
+    required String campName,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await _db.collection('users').doc(uid).update({
+      'active': false,
+      'blocked': false,
+      'requestedCampId': FieldValue.delete(),
+      'requestedCampName': FieldValue.delete(),
+      'requestedJoinCode': FieldValue.delete(),
+      'requestedAt': FieldValue.delete(),
+      'rejectedCampName': campName,
+      'rejectedAt': nowIso,
+    });
+  }
+
+  @override
+  Future<void> blockPendingUser({
+    required String uid,
+    String? phone,
+  }) async {
+    await _db.collection('users').doc(uid).update({
+      'active': false,
+      'blocked': true,
+      'requestedCampId': FieldValue.delete(),
+      'requestedCampName': FieldValue.delete(),
+      'requestedJoinCode': FieldValue.delete(),
+      'requestedAt': FieldValue.delete(),
+      'rejectedCampName': FieldValue.delete(),
+      'rejectedAt': FieldValue.delete(),
+    });
+    final phoneHash = FormValidators.hashCanonicalPhone(phone ?? '');
+    if (phoneHash.isNotEmpty) {
+      unawaited(
+        _db.collection('phoneLookup').doc(phoneHash).delete().catchError((_) {}),
+      );
+    }
   }
 
   @override

@@ -16,10 +16,13 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   photoUrl: json['photoUrl'] as String?,
   preferredLanguage: json['preferredLanguage'] as String? ?? 'ro',
   active: json['active'] as bool? ?? true,
+  blocked: json['blocked'] as bool? ?? false,
   requestedCampId: json['requestedCampId'] as String?,
   requestedCampName: json['requestedCampName'] as String?,
   requestedJoinCode: json['requestedJoinCode'] as String?,
   requestedAt: json['requestedAt'] as String?,
+  rejectedCampName: json['rejectedCampName'] as String?,
+  rejectedAt: json['rejectedAt'] as String?,
 );
 
 Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
@@ -32,10 +35,13 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'photoUrl': instance.photoUrl,
   'preferredLanguage': instance.preferredLanguage,
   'active': instance.active,
+  'blocked': instance.blocked,
   'requestedCampId': instance.requestedCampId,
   'requestedCampName': instance.requestedCampName,
   'requestedJoinCode': instance.requestedJoinCode,
   'requestedAt': instance.requestedAt,
+  'rejectedCampName': instance.rejectedCampName,
+  'rejectedAt': instance.rejectedAt,
 };
 
 const _$UserRoleEnumMap = {

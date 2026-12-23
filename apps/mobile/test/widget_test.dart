@@ -259,14 +259,25 @@ void main() {
       expect(find.byKey(const Key('camp_pending_requests_section')), findsOneWidget);
       expect(find.text('Vlad Dumitru'), findsOneWidget);
 
-      // 4. Delete always requires confirmation modal
+      // 4. Reject and Admin Block both require confirmation modals
       await tester.ensureVisible(
-        find.byKey(const Key('delete_pending_u-pending-valid')),
+        find.byKey(const Key('reject_pending_u-pending-valid')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('delete_pending_u-pending-valid')));
+      await tester.tap(find.byKey(const Key('reject_pending_u-pending-valid')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('confirm_delete_pending_btn')), findsOneWidget);
+      expect(find.byKey(const Key('confirm_reject_pending_btn')), findsOneWidget);
+      await tester.tap(find.text('Anulează'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vlad Dumitru'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('block_pending_u-pending-valid')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('block_pending_u-pending-valid')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('confirm_block_pending_btn')), findsOneWidget);
       await tester.tap(find.text('Anulează'));
       await tester.pumpAndSettle();
       expect(find.text('Vlad Dumitru'), findsOneWidget);
@@ -687,7 +698,7 @@ void main() {
       expect(find.byKey(const Key('register_last_name_input')), findsOneWidget);
       expect(find.byKey(const Key('register_phone_input')), findsOneWidget);
 
-      // Typing "d" auto-capitalizes to "D" and validates ONLY First Name (untouched fields stay clean!)
+      // Typing "d" stays "d" (no forced uppercase formatter, keyboard uses TextCapitalization.words) and validates ONLY First Name
       await tester.enterText(
         find.byKey(const Key('register_first_name_input')),
         'd',
@@ -696,20 +707,30 @@ void main() {
       final firstField = tester.widget<TextFormField>(
         find.byKey(const Key('register_first_name_input')),
       );
-      expect(firstField.controller!.text, 'D');
+      expect(firstField.controller!.text, 'd');
       expect(find.text('Minim 2 litere'), findsOneWidget);
       expect(find.text('Introdu numele'), findsNothing);
       expect(find.text('Numărul de telefon este obligatoriu'), findsNothing);
       expect(find.text('Introdu adresa de email'), findsNothing);
       expect(find.text('Introdu parola'), findsNothing);
 
-      // Typing lowercase "andrei" auto-capitalizes live to "Andrei", clears error, with NO green check icon
+      // Switching RO -> EN re-translates the active field error live without triggering errors on untouched fields!
+      await tester.tap(find.text('EN'));
+      await tester.pumpAndSettle();
+      expect(find.text('At least 2 letters'), findsOneWidget);
+      expect(find.text('Minim 2 litere'), findsNothing);
+      expect(find.text('Enter last name'), findsNothing);
+      await tester.tap(find.text('RO'));
+      await tester.pumpAndSettle();
+      expect(find.text('Minim 2 litere'), findsOneWidget);
+
+      // Typing lowercase "andrei" is accepted cleanly (no capitalization error, no green check icon)
       await tester.enterText(
         find.byKey(const Key('register_first_name_input')),
         'andrei',
       );
       await tester.pumpAndSettle();
-      expect(firstField.controller!.text, 'Andrei');
+      expect(firstField.controller!.text, 'andrei');
       expect(find.text('Minim 2 litere'), findsNothing);
       expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
 
@@ -919,5 +940,114 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets(
+    'PendingActivationScreen: rejected banner preserves personal details & RO<->EN switch re-translates error banner and field errors live',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const rejectedPendingUser = AppUser(
+        uid: 'u-rejected',
+        role: UserRole.instructor,
+        firstName: 'A',
+        lastName: 'B',
+        email: 'a@a.com',
+        phone: null,
+        active: false,
+        rejectedCampName: 'Tabăra Test',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith(
+              (ref) => Stream.value(rejectedPendingUser),
+            ),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Rejected banner is shown with camp name and personal details preserved in controllers
+      expect(find.byKey(const Key('pending_rejected_banner')), findsOneWidget);
+      expect(find.textContaining('Tabăra Test'), findsOneWidget);
+      expect(
+        tester.widget<TextFormField>(find.byKey(const Key('pending_first_name_input'))).controller!.text,
+        'A',
+      );
+
+      // Submit camp code while profile is incomplete -> error banner + field errors appear in RO (NO "cu literă mare"!)
+      await tester.enterText(find.byKey(const Key('camp_invite_code_input')), 'testcamp');
+      await tester.tap(find.byKey(const Key('submit_camp_code_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('pending_error_banner')), findsOneWidget);
+      expect(
+        find.text('Completează mai întâi Prenumele, Numele și Telefonul în secțiunea de mai jos.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('literă mare'), findsNothing);
+      expect(find.text('Minim 2 litere'), findsNWidgets(2));
+      expect(find.text('Numărul de telefon este obligatoriu'), findsOneWidget);
+
+      // Switch language RO -> EN live -> BOTH error banner AND field validation errors translate immediately (NO "capitalized"!)
+      await tester.tap(find.text('EN'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Please complete your First Name, Last Name, and Phone below first.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('capitalized'), findsNothing);
+      expect(find.text('At least 2 letters'), findsNWidgets(2));
+      expect(find.text('Phone number is required'), findsOneWidget);
+      expect(find.text('Minim 2 litere'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'PendingActivationScreen: blocked account displays Instructors-Only view without camp code or profile form',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const blockedUser = AppUser(
+        uid: 'u-blocked',
+        role: UserRole.instructor,
+        firstName: 'Ion',
+        lastName: 'Participant',
+        email: 'participant@example.com',
+        active: false,
+        blocked: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(blockedUser)),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('pending_blocked_card')), findsOneWidget);
+      expect(find.text('Aplicație exclusiv pentru instructori'), findsOneWidget);
+      expect(find.byKey(const Key('camp_invite_code_input')), findsNothing);
+      expect(find.byKey(const Key('pending_first_name_input')), findsNothing);
+      expect(find.byKey(const Key('pending_logout_btn')), findsOneWidget);
+    },
+  );
 }
+
 

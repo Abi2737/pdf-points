@@ -1,11 +1,13 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
-/// Automatically capitalizes the first letter of each word (and hyphenated segment)
-/// as the user types — essential on Flutter Web PWA where browser keyboards often
-/// ignore `TextCapitalization.words`.
+import '../../l10n/generated/app_localizations.dart';
+
+/// Automatically capitalizes the first letter of each word (and hyphenated segment).
+/// Retained for opt-in fields where title-case formatting is explicitly desired.
 class CapitalizeWordsInputFormatter extends TextInputFormatter {
   const CapitalizeWordsInputFormatter();
 
@@ -77,7 +79,6 @@ class CapitalizeFirstLetterInputFormatter extends TextInputFormatter {
           composing: newValue.composing,
         );
       }
-      // First non-space character is not a letter (e.g. digit) -> leave as-is
       return newValue;
     }
     return newValue;
@@ -85,6 +86,7 @@ class CapitalizeFirstLetterInputFormatter extends TextInputFormatter {
 }
 
 /// Pure, reusable form validators and normalizers for instructor accounts & profiles.
+/// All localized validation messages come directly from Flutter `gen-l10n` (`.arb`).
 class FormValidators {
   FormValidators._();
 
@@ -92,13 +94,19 @@ class FormValidators {
     r"^[\p{L}\s\-']+$",
     unicode: true,
   );
-  static final RegExp _startsWithUpper = RegExp(r'^\p{Lu}', unicode: true);
   static final RegExp _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
   static final RegExp _allowedPhoneChars = RegExp(r'^\+?[\d\s\-().]+$');
 
+  static AppLocalizations _l10n(bool isRo) =>
+      lookupAppLocalizations(Locale(isRo ? 'ro' : 'en'));
+
+  /// Trims and collapses repeated whitespace without altering letter casing.
+  static String normalizeName(String raw) =>
+      raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+
   /// Trims and ensures each word / hyphenated part starts with an uppercase letter.
   static String capitalizeName(String raw) {
-    final trimmed = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final trimmed = normalizeName(raw);
     if (trimmed.isEmpty) return '';
     final buffer = StringBuffer();
     var capitalizeNext = true;
@@ -120,31 +128,31 @@ class FormValidators {
     return raw.trim().replaceAll(RegExp(r'\s+'), ' ');
   }
 
-  /// Converts a phone number into a canonical E.164-like key so Romanian and
-  /// international variants (`0722 123 456`, `+40 722-123-456`, `0040722123456`)
-  /// all resolve to the exact same identifier (`+40722123456`).
+  /// Converts Romanian & international phone formats into canonical E.164 (`+407xxxxxxxx`)
+  /// so `0722 123 456`, `+40 722 123 456`, `0040722123456`, and `0722-123-456` all match!
   static String canonicalizePhone(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
-    final hasPlus = trimmed.startsWith('+');
-    var digits = trimmed.replaceAll(RegExp(r'\D'), '');
+
+    final digits = trimmed.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) return '';
 
-    if (hasPlus) {
-      return '+$digits';
-    }
-    if (digits.startsWith('00') && digits.length > 4) {
+    if (trimmed.startsWith('00')) {
       return '+${digits.substring(2)}';
     }
-    // Romanian mobile: 07xxxxxxxx -> +407xxxxxxxx
-    if (digits.startsWith('07') && digits.length == 10) {
-      return '+4$digits';
-    }
-    // Romanian mobile without leading +: 407xxxxxxxx -> +407xxxxxxxx
-    if (digits.startsWith('407') && digits.length == 11) {
+    if (trimmed.startsWith('+')) {
       return '+$digits';
     }
-    return digits;
+    if (digits.length == 10 && digits.startsWith('0')) {
+      return '+40${digits.substring(1)}';
+    }
+    if (digits.length == 9 && digits.startsWith('7')) {
+      return '+40$digits';
+    }
+    if (digits.length == 11 && digits.startsWith('40')) {
+      return '+$digits';
+    }
+    return '+$digits';
   }
 
   /// Returns a SHA-256 hex digest of [canonicalizePhone(raw)] for privacy-preserving
@@ -166,36 +174,23 @@ class FormValidators {
   /// Validates First Name / Last Name:
   /// - required, min 2 letters
   /// - letters, spaces, hyphens, apostrophes only (no digits like "Test1")
-  /// - every word / hyphenated part must start with an uppercase letter
+  /// - no mandatory capitalization requirement (keyboard defaults via TextCapitalization.words)
   static String? validatePersonName(
     String? value, {
     required bool isRo,
     required bool isFirstName,
+    AppLocalizations? l10n,
   }) {
+    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      if (isFirstName) {
-        return isRo ? 'Introdu prenumele' : 'Enter first name';
-      }
-      return isRo ? 'Introdu numele' : 'Enter last name';
+      return isFirstName ? loc.valEnterFirstName : loc.valEnterLastName;
     }
     if (trimmed.length < 2) {
-      return isRo ? 'Minim 2 litere' : 'At least 2 letters';
+      return loc.valMin2Letters;
     }
     if (!_allowedNameChars.hasMatch(trimmed)) {
-      return isRo
-          ? 'Doar litere, fără cifre'
-          : 'Letters only, no digits';
-    }
-    final segments = trimmed
-        .split(RegExp(r"[\s\-']+"))
-        .where((s) => s.isNotEmpty);
-    for (final seg in segments) {
-      if (!_startsWithUpper.hasMatch(seg)) {
-        return isRo
-            ? 'Trebuie să înceapă cu literă mare'
-            : 'Must start with a capital letter';
-      }
+      return loc.valLettersOnly;
     }
     return null;
   }
@@ -205,93 +200,92 @@ class FormValidators {
     String? value, {
     required bool isRo,
     bool required = true,
+    AppLocalizations? l10n,
   }) {
+    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
       if (!required) return null;
-      return isRo
-          ? 'Numărul de telefon este obligatoriu'
-          : 'Phone number is required';
+      return loc.valPhoneRequired;
     }
     if (!_allowedPhoneChars.hasMatch(trimmed)) {
-      return isRo
-          ? 'Format invalid (ex. 0722 123 456)'
-          : 'Invalid phone format (e.g. +40 722 123 456)';
+      return loc.valPhoneInvalid;
     }
     final openParens = '('.allMatches(trimmed).length;
     final closeParens = ')'.allMatches(trimmed).length;
     if (openParens != closeParens) {
-      return isRo
-          ? 'Format invalid (ex. 0722 123 456)'
-          : 'Invalid phone format (e.g. +40 722 123 456)';
+      return loc.valPhoneInvalid;
     }
     final digits = trimmed.replaceAll(RegExp(r'\D'), '');
     if (trimmed.startsWith('+40') || trimmed.startsWith('0040')) {
       final expectedDigits = trimmed.startsWith('0040') ? 13 : 11;
       if (digits.length != expectedDigits) {
-        return isRo
-            ? 'Format +40 invalid (9 cifre după +40)'
-            : 'Invalid +40 number (9 digits after +40)';
+        return loc.valPhoneInvalidRo40;
       }
       return null;
     }
     if (digits.startsWith('07') && !trimmed.startsWith('+')) {
       if (digits.length != 10) {
-        return isRo
-            ? 'Numărul trebuie să aibă 10 cifre (07xx xxx xxx)'
-            : 'RO mobile number must have 10 digits';
+        return loc.valPhoneInvalidRo10;
       }
       return null;
     }
     if (digits.length < 8) {
-      return isRo
-          ? 'Prea scurt (minim 8 cifre)'
-          : 'Too short (min. 8 digits)';
+      return loc.valPhoneTooShort;
     }
     if (digits.length > 15) {
-      return isRo
-          ? 'Prea lung (maxim 15 cifre)'
-          : 'Too long (max. 15 digits)';
+      return loc.valPhoneTooLong;
     }
     return null;
   }
 
   /// Validates email address with proper domain & TLD check.
-  static String? validateEmail(String? value, {required bool isRo}) {
+  static String? validateEmail(
+    String? value, {
+    required bool isRo,
+    AppLocalizations? l10n,
+  }) {
+    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      return isRo ? 'Introdu adresa de email' : 'Enter your email address';
+      return loc.valEmailRequired;
     }
     if (!_emailRegex.hasMatch(trimmed)) {
-      return isRo
-          ? 'Email invalid (ex. nume@domeniu.ro)'
-          : 'Invalid email (e.g. name@domain.com)';
+      return loc.valEmailInvalid;
     }
     return null;
   }
 
   /// Validates the unified Login field accepting either an Email address or a Phone number.
-  static String? validateLoginIdentifier(String? value, {required bool isRo}) {
+  static String? validateLoginIdentifier(
+    String? value, {
+    required bool isRo,
+    AppLocalizations? l10n,
+  }) {
+    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      return isRo
-          ? 'Introdu emailul sau numărul de telefon'
-          : 'Enter your email or phone number';
+      return loc.valLoginIdRequired;
     }
     if (looksLikePhone(trimmed)) {
-      return validatePhone(trimmed, isRo: isRo, required: true);
+      return validatePhone(trimmed, isRo: isRo, required: true, l10n: loc);
     }
-    return validateEmail(trimmed, isRo: isRo);
+    return validateEmail(trimmed, isRo: isRo, l10n: loc);
   }
 
   /// Validates minimum password length.
-  static String? validatePassword(String? value, {required bool isRo}) {
+  static String? validatePassword(
+    String? value, {
+    required bool isRo,
+    AppLocalizations? l10n,
+  }) {
+    final loc = l10n ?? _l10n(isRo);
     final text = value ?? '';
     if (text.isEmpty) {
-      return isRo ? 'Introdu parola' : 'Enter your password';
+      return loc.valPasswordRequired;
     }
     if (text.length < 6) {
-      return isRo ? 'Minim 6 caractere' : 'At least 6 characters';
+      return loc.valPasswordMin6;
     }
     return null;
   }

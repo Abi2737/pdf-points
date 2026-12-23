@@ -1,133 +1,132 @@
+import 'dart:ui';
+
+import '../../l10n/generated/app_localizations.dart';
+
 enum AppLang { ro, en }
 
+/// Thin wrapper delegating directly to Flutter's official `gen-l10n`
+/// [AppLocalizations] generated from `lib/l10n/app_en.arb` and `app_ro.arb`.
 class AppStrings {
   final AppLang lang;
-  const AppStrings(this.lang);
+  final AppLocalizations l10n;
+
+  AppStrings(this.lang)
+      : l10n = lookupAppLocalizations(Locale(lang == AppLang.en ? 'en' : 'ro'));
 
   bool get isRo => lang == AppLang.ro;
 
-  String get appTitle => 'PdF Points';
-  String get subtitleLogin => isRo
-      ? 'Aplicația offline-first a instructorilor pentru tabere ski & snowboard'
-      : 'Offline-first instructor app for ski & snowboard camps';
+  String get appTitle => l10n.appTitle;
+  String get subtitleLogin => l10n.subtitleLogin;
 
   // Auth
-  String get email => 'Email';
-  String get password => isRo ? 'Parolă' : 'Password';
-  String get firstName => isRo ? 'Prenume' : 'First Name';
-  String get lastName => isRo ? 'Nume' : 'Last Name';
-  String get signIn => isRo ? 'Autentificare' : 'Sign In';
-  String get continueWithGoogle => isRo ? 'Continuă cu Google' : 'Continue with Google';
-  String get orDivider => isRo ? 'sau' : 'or';
-  String get register => isRo ? 'Creează cont instructor' : 'Create Instructor Account';
-  String get switchToRegister => isRo ? 'Nu ai cont? Înregistrează-te' : 'No account? Register';
-  String get switchToLogin => isRo ? 'Ai deja cont? Autentifică-te' : 'Already have an account? Sign in';
-  String get enterDemoMode => isRo ? 'Intră în Mod Demo (Offline, fără cont)' : 'Try Demo Mode (Offline, no login)';
-  String get demoBanner => isRo ? 'Mod Demo Offline' : 'Offline Demo Mode';
+  String get email => l10n.email;
+  String get password => l10n.password;
+  String get firstName => l10n.firstName;
+  String get lastName => l10n.lastName;
+  String get signIn => l10n.signIn;
+  String get continueWithGoogle => l10n.continueWithGoogle;
+  String get orDivider => l10n.orDivider;
+  String get register => l10n.register;
+  String get switchToRegister => l10n.switchToRegister;
+  String get switchToLogin => l10n.switchToLogin;
+  String get enterDemoMode => l10n.enterDemoMode;
+  String get demoBanner => l10n.demoBanner;
 
   // Camp selection
-  String get selectCamp => isRo ? 'Alege Tabăra' : 'Select Camp';
-  String get joinWithCode => isRo ? 'Intră cu cod tabără' : 'Join with Camp Code';
-  String get campCodeHint => isRo ? 'Cod tabără (ex. pdfiarna)' : 'Camp code (e.g. pdfiarna)';
-  String get join => isRo ? 'Intră' : 'Join';
-  String get invalidCampCode => isRo ? 'Cod de tabără invalid.' : 'Invalid camp code.';
-  String get noCampsYet => isRo ? 'Nu ești înscris încă în nicio tabără.' : 'No camps enrolled yet.';
+  String get selectCamp => l10n.selectCamp;
+  String get joinWithCode => l10n.joinWithCode;
+  String get campCodeHint => l10n.campCodeHint;
+  String get join => l10n.join;
+  String get invalidCampCode => l10n.invalidCampCode;
+  String get noCampsYet => l10n.noCampsYet;
 
   // Navigation
-  String get tabGroup => isRo ? 'Grupa Mea' : 'My Group';
-  String get tabMap => isRo ? 'Hartă & GPX' : 'Map & GPX';
-  String get tabGpx => isRo ? 'Trasee GPX' : 'GPX Tracks';
-  String get tabSettings => isRo ? 'Setări' : 'Settings';
+  String get tabGroup => l10n.tabGroup;
+  String get tabMap => l10n.tabMapGpx;
+  String get tabGpx => l10n.tabGpx;
+  String get tabSettings => l10n.tabSettings;
 
   // Sync & Status
-  String get online => isRo ? 'Online · Sincronizat' : 'Online · Synced';
-  String get offline => isRo ? 'Offline · Salvat local' : 'Offline · Saved locally';
-  String get campLocked => isRo
-      ? 'Tabăra este blocată de admin — editarea nu mai este permisă.'
-      : 'Camp is locked by admin — editing is disabled.';
+  String get online => l10n.online;
+  String get offline => l10n.offline;
+  String get campLocked => l10n.campLocked;
 
   // Group & Lifts
-  String get myCards => isRo ? 'Cartelele mele (sold estimat)' : 'My Cards (est. balance)';
-  String get lowBalance => isRo ? 'Sold mic' : 'Low';
-  String get addLift => isRo ? 'Adaugă urcare' : 'Add Lift';
-  String get whatsappReport => isRo ? 'Raport WhatsApp' : 'WhatsApp Report';
-  String get addStudentToGroup => isRo ? 'Adaugă elev în grupă' : 'Add Student to Group';
-  String get searchParticipant => isRo ? 'Caută participant...' : 'Search participant...';
-  String get selectLift => isRo ? 'Alege instalația' : 'Select Lift';
-  String get selectParticipants => isRo ? 'Alege participanții' : 'Select Participants';
-  String get next => isRo ? 'Continuă' : 'Next';
-  String get back => isRo ? 'Înapoi' : 'Back';
-  String get liftCatCableCar => isRo ? 'Telecabină' : 'Cable car';
-  String get liftCatGondola => isRo ? 'Gondolă' : 'Gondola';
-  String get liftCatChairlift => isRo ? 'Telescaun' : 'Chairlift';
-  String get liftCatSkilift => isRo ? 'Teleschi' : 'Ski lift';
-  String get addGuestTitle => isRo ? '+ Participant din altă grupă (one-off)' : '+ Guest from another group (one-off)';
-  String get cardOverride => isRo ? 'Cartelă folosită (override opțional)' : 'Card used (optional override)';
-  String get cardAuto => isRo ? 'Automat (cartela mea A / C)' : 'Automatic (my A / C card)';
-  String get pointsPoiana => isRo ? 'Puncte Poiana' : 'Poiana Points';
-  String get otherResortRon => isRo ? 'Altă zonă (RON)' : 'Other Resort (RON)';
-  String get locationLabel => isRo ? 'Locație (ex. Sinaia, Bâlea)' : 'Location (e.g. Sinaia, Bâlea)';
-  String get liftNameLabel => isRo ? 'Mijloc urcare (ex. Telecabină)' : 'Lift / Cable car name';
-  String get costRonLabel => isRo ? 'Cost (RON)' : 'Cost (RON)';
-  String get paidDirectlyLabel => isRo
-      ? 'Plătit direct de participant (0 RON la decont)'
-      : 'Paid directly by participant (0 RON camp settlement)';
-  String get saveLift => isRo ? 'Salvează urcarea' : 'Save Lift';
-  String get duplicateWarningTitle => isRo
-      ? 'Posibilă dublură (< 3 min) pentru:'
-      : 'Possible duplicate (< 3 min) for:';
-  String get saveAnyway => isRo ? 'Salvează oricum' : 'Save anyway';
-  String get cancel => isRo ? 'Anulează' : 'Cancel';
-  String get copy => isRo ? 'Copiază' : 'Copy';
-  String get share => isRo ? 'Trimite / Share' : 'Share';
-  String get copied => isRo ? 'Copiat în clipboard ✓' : 'Copied to clipboard ✓';
-  String get noLiftsForDay => isRo ? 'Nicio urcare înregistrată în această zi.' : 'No lifts recorded on this day.';
-  String get guestBadge => isRo ? 'Altă grupă' : 'Guest';
-  String get paidDirectBadge => isRo ? 'Plătit direct' : 'Paid direct';
-  String get ptsUnit => isRo ? 'pct' : 'pts';
-  String get instructorRole => isRo ? 'Instructor (Cartelă Adult A)' : 'Instructor (Adult A Card)';
-  String get moveFromGroupTitle => isRo ? 'Participant în altă grupă' : 'Participant in another group';
-  String moveFromGroupBody(String name, String oldGroup) => isRo
-      ? '$name este deja în grupa $oldGroup. Vrei să îl muți în grupa ta? Fostul instructor va primi o notificare în aplicație.'
-      : '$name is already in group $oldGroup. Move them to your group? The previous instructor will receive an in-app notice.';
-  String get move => isRo ? 'Mută' : 'Move';
-  String get removeFromGroup => isRo ? 'Scoate din grupa mea' : 'Remove from my group';
-  String get removeFromGroupTitle => isRo ? 'Scoate elevul din grupă?' : 'Remove student from group?';
-  String removeFromGroupBody(String name, String groupName) => isRo
-      ? 'Sigur vrei să îl scoți pe $name din grupa $groupName? Punctele deja înregistrate rămân salvate, iar elevul devine „Nealocat” și poate fi preluat de alt instructor.'
-      : 'Are you sure you want to remove $name from group $groupName? Recorded points stay saved and the student becomes Unassigned so another instructor can add them.';
-  String get acknowledgeNotice => isRo ? 'Am înțeles' : 'Got it';
-  String transferNoticeText(String studentName, String toGroup, String movedBy) => isRo
-      ? '$studentName a fost mutat(ă) în grupa $toGroup (de $movedBy).'
-      : '$studentName was moved to group $toGroup (by $movedBy).';
-  String get createMyGroup => isRo ? 'Creează grupa mea' : 'Create My Group';
-  String get groupNameLabel => isRo ? 'Nume grupă (ex. Alex Începători)' : 'Group name (e.g. Alex Beginners)';
-  String get groupPhotoLabel => isRo ? 'Poză cu grupa (opțional)' : 'Group photo (optional)';
-  String get changeGroupPhoto => isRo ? 'Poză grupă' : 'Group photo';
-  String get changeProfilePhoto => isRo ? 'Schimbă poza de profil' : 'Change profile photo';
-  String get addMissingStudent => isRo ? '+ Adaugă elev nou (lipsește din listă)' : '+ Add new student (missing from list)';
-  String get addedByInstructorBadge => isRo ? 'Adăugat de instructor' : 'Added by instructor';
-  String get editStudentDetails => isRo ? 'Editează telefon / notițe' : 'Edit phone / notes';
-  String get phoneLabel => isRo ? 'Telefon (opțional)' : 'Phone (optional)';
-  String get commentLabel => isRo ? 'Notițe / nivel (opțional)' : 'Notes / level (optional)';
-  String get save => isRo ? 'Salvează' : 'Save';
+  String get myCards => l10n.myCards;
+  String get lowBalance => l10n.lowBalance;
+  String get addLift => l10n.addLift;
+  String get whatsappReport => l10n.whatsappReport;
+  String get addStudentToGroup => l10n.addStudentToGroup;
+  String get searchParticipant => l10n.searchParticipant;
+  String get selectLift => l10n.selectLift;
+  String get selectParticipants => l10n.selectParticipants;
+  String get next => l10n.next;
+  String get back => l10n.back;
+  String get liftCatCableCar => l10n.liftCatCableCar;
+  String get liftCatGondola => l10n.liftCatGondola;
+  String get liftCatChairlift => l10n.liftCatChairlift;
+  String get liftCatSkilift => l10n.liftCatSkilift;
+  String get addGuestTitle => l10n.addGuestTitle;
+  String get cardOverride => l10n.cardOverride;
+  String get cardAuto => l10n.cardAuto;
+  String get pointsPoiana => l10n.pointsPoiana;
+  String get otherResortRon => l10n.otherResortRon;
+  String get locationLabel => l10n.locationLabel;
+  String get liftNameLabel => l10n.liftNameLabel;
+  String get costRonLabel => l10n.costRonLabel;
+  String get paidDirectlyLabel => l10n.paidDirectlyLabel;
+  String get saveLift => l10n.saveLift;
+  String get duplicateWarningTitle => l10n.duplicateWarningTitle;
+  String get saveAnyway => l10n.saveAnyway;
+  String get cancel => l10n.cancel;
+  String get copy => l10n.copy;
+  String get share => l10n.share;
+  String get copied => l10n.copied;
+  String get noLiftsForDay => l10n.noLiftsForDay;
+  String get guestBadge => l10n.guestBadge;
+  String get paidDirectBadge => l10n.paidDirectBadge;
+  String get ptsUnit => l10n.ptsUnit;
+  String get instructorRole => l10n.instructorRole;
+  String get moveFromGroupTitle => l10n.moveFromGroupTitle;
+  String moveFromGroupBody(String name, String oldGroup) =>
+      l10n.moveFromGroupBody(name, oldGroup);
+  String get move => l10n.move;
+  String get removeFromGroup => l10n.removeFromGroup;
+  String get removeFromGroupTitle => l10n.removeFromGroupTitle;
+  String removeFromGroupBody(String name, String groupName) =>
+      l10n.removeFromGroupBody(name, groupName);
+  String get acknowledgeNotice => l10n.acknowledgeNotice;
+  String transferNoticeText(String studentName, String toGroup, String movedBy) =>
+      l10n.transferNoticeText(studentName, toGroup, movedBy);
+  String get createMyGroup => l10n.createMyGroup;
+  String get groupNameLabel => l10n.groupNameLabel;
+  String get groupPhotoLabel => l10n.groupPhotoLabel;
+  String get changeGroupPhoto => l10n.changeGroupPhoto;
+  String get changeProfilePhoto => l10n.changeProfilePhoto;
+  String get addMissingStudent => l10n.addMissingStudent;
+  String get addedByInstructorBadge => l10n.addedByInstructorBadge;
+  String get editStudentDetails => l10n.editStudentDetails;
+  String get phoneLabel => l10n.phoneOptional;
+  String get commentLabel => l10n.commentLabel;
+  String get save => l10n.save;
 
   // Alerts
-  String get sendAlert => isRo ? 'Trimite Alertă 1-Tap' : 'Send 1-Tap Alert';
-  String get alertLost => isRo ? 'Participant rătăcit' : 'Lost participant';
-  String get alertLowPoints => isRo ? 'Fără puncte pe cartelă' : 'Out of card points';
-  String get alertMeetup => isRo ? 'Întâlnire la locația mea' : 'Meet at my location';
-  String get alertEmergency => isRo ? 'Urgență / Accidentare' : 'Emergency / Injury';
-  String get activeAlerts => isRo ? 'Alerte active pe pârtie' : 'Active on-slope alerts';
-  String get resolve => isRo ? 'Rezolvă' : 'Resolve';
+  String get sendAlert => l10n.sendAlert;
+  String get alertLost => l10n.alertLost;
+  String get alertLowPoints => l10n.alertLowPoints;
+  String get alertMeetup => l10n.alertMeetup;
+  String get alertEmergency => l10n.alertEmergency;
+  String get alertSent => l10n.alertSent;
+  String get activeAlerts => l10n.activeAlerts;
+  String get resolve => l10n.resolve;
 
   // Settings
-  String get language => isRo ? 'Limbă / Language' : 'Language / Limbă';
-  String get darkMode => isRo ? 'Mod întunecat (Dark Mode)' : 'Dark Mode';
-  String get darkModeSub => isRo
-      ? 'Light Mode cu contrast mare e recomandat pe pârtie în soare'
-      : 'High-contrast Light Mode is recommended in bright snow';
-  String get changeCamp => isRo ? 'Schimbă tabăra' : 'Switch Camp';
-  String get resetDemo => isRo ? 'Resetează datele Demo' : 'Reset Demo Data';
-  String get logout => isRo ? 'Deconectare' : 'Log out';
+  String get language => l10n.language;
+  String get darkMode => l10n.darkMode;
+  String get darkModeSub => l10n.darkModeSub;
+  String get switchCamp => l10n.switchCamp;
+  String get changeCamp => l10n.changeCamp;
+  String get signOut => l10n.signOut;
+  String get logout => l10n.signOut;
+  String get resetDemoData => l10n.resetDemoData;
 }

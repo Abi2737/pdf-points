@@ -32,10 +32,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     final formKey = GlobalKey<FormState>();
     final firstCtrl = TextEditingController(
-      text: FormValidators.capitalizeName(user.firstName),
+      text: FormValidators.normalizeName(user.firstName),
     );
     final lastCtrl = TextEditingController(
-      text: FormValidators.capitalizeName(user.lastName),
+      text: FormValidators.normalizeName(user.lastName),
     );
     final phoneCtrl = TextEditingController(text: user.phone ?? '');
     var saving = false;
@@ -92,9 +92,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   ? AutovalidateMode.always
                                   : AutovalidateMode.onUserInteraction,
                               textCapitalization: TextCapitalization.words,
-                              inputFormatters: const [
-                                CapitalizeWordsInputFormatter(),
-                              ],
                               textInputAction: TextInputAction.next,
                               onChanged: (_) => setSheetState(() {}),
                               decoration: InputDecoration(
@@ -118,9 +115,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   ? AutovalidateMode.always
                                   : AutovalidateMode.onUserInteraction,
                               textCapitalization: TextCapitalization.words,
-                              inputFormatters: const [
-                                CapitalizeWordsInputFormatter(),
-                              ],
                               textInputAction: TextInputAction.next,
                               onChanged: (_) => setSheetState(() {}),
                               decoration: InputDecoration(
@@ -186,10 +180,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 setSheetState(() => saving = true);
                                 try {
                                   await repo.updateSelfProfile(
-                                    firstName: FormValidators.capitalizeName(
+                                    firstName: FormValidators.normalizeName(
                                       firstCtrl.text,
                                     ),
-                                    lastName: FormValidators.capitalizeName(
+                                    lastName: FormValidators.normalizeName(
                                       lastCtrl.text,
                                     ),
                                     phone: FormValidators.normalizePhone(
@@ -477,28 +471,68 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           IconButton(
-                                            tooltip: s.isRo ? 'Șterge cererea' : 'Delete request',
+                                            tooltip: ref.read(l10nProvider).pendingRejectBtn,
                                             icon: const Icon(
-                                              Icons.delete_outline_rounded,
-                                              color: AppTheme.crimson,
+                                              Icons.close_rounded,
+                                              color: AppTheme.amber,
                                               size: 20,
                                             ),
                                             onPressed: () async {
+                                              final l10n = ref.read(l10nProvider);
+                                              final campLabel =
+                                                  u.requestedCampName ??
+                                                      u.requestedJoinCode ??
+                                                      '';
                                               final ok =
-                                                  await confirmDeletePendingUserDialog(
+                                                  await confirmRejectPendingUserDialog(
                                                 sheetCtx,
                                                 pendingUser: u,
-                                                strings: s,
+                                                campName: campLabel,
+                                                l10n: l10n,
                                               );
                                               if (!ok) return;
                                               await ref
                                                   .read(campRepositoryProvider)
-                                                  .deletePendingUser(uid: u.uid);
+                                                  .rejectPendingUser(
+                                                    uid: u.uid,
+                                                    campName: campLabel,
+                                                  );
                                               setSheetState(() {
                                                 users.removeAt(idx);
                                               });
                                             },
                                           ),
+                                          if (actor.isAdmin)
+                                            IconButton(
+                                              tooltip: ref
+                                                  .read(l10nProvider)
+                                                  .blockPendingConfirm,
+                                              icon: const Icon(
+                                                Icons.block_rounded,
+                                                color: AppTheme.crimson,
+                                                size: 19,
+                                              ),
+                                              onPressed: () async {
+                                                final l10n =
+                                                    ref.read(l10nProvider);
+                                                final ok =
+                                                    await confirmBlockPendingUserDialog(
+                                                  sheetCtx,
+                                                  pendingUser: u,
+                                                  l10n: l10n,
+                                                );
+                                                if (!ok) return;
+                                                await ref
+                                                    .read(campRepositoryProvider)
+                                                    .blockPendingUser(
+                                                      uid: u.uid,
+                                                      phone: u.phone,
+                                                    );
+                                                setSheetState(() {
+                                                  users.removeAt(idx);
+                                                });
+                                              },
+                                            ),
                                           FilledButton(
                                             style: FilledButton.styleFrom(
                                               minimumSize: const Size(0, 36),
@@ -516,10 +550,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                               setSheetState(() {
                                                 users[idx] = u.copyWith(
                                                   active: true,
+                                                  blocked: false,
                                                   requestedCampId: null,
                                                   requestedCampName: null,
                                                   requestedJoinCode: null,
                                                   requestedAt: null,
+                                                  rejectedCampName: null,
+                                                  rejectedAt: null,
                                                 );
                                               });
                                             },

@@ -11,8 +11,14 @@ Acest document păstrează centralizat toate cerințele confirmate pentru **apli
     - vedea lista conturilor `active == false && requestedCampId == null` (email, nume, data creării);
     - șterge/curăța conturi abandonate sau de spam;
     - aproba excepțional un cont fără cod (și asigna opțional rolul `instructor` / `camp_manager` / `admin`).
+- [ ] **Conturi blocate (participanți / abuz): vizualizare, deblocare & ștergere definitivă**
+  - În aplicația mobilă, Adminul poate bloca (`blocked: true`) conturile create din greșeală de participanți sau abuzive (eliberând `phoneLookup` și blocând orice cerere nouă prin `firestore.rules`).
+  - În **Web Admin** (strict pentru `role == 'admin'`), adăugăm o secțiune dedicată **„Conturi blocate”** unde Adminul poate:
+    - vedea lista conturilor `blocked == true` (email, nume, telefon, data blocării);
+    - **debloca un cont** (`blocked: false`, permițând utilizatorului să retrimită cod de tabără dacă a fost blocat din greșeală);
+    - **șterge definitiv contul** (atât din **Firebase Auth**, cât și din Firestore `users/{uid}` + `phoneLookup`, prin Cloud Function cu Firebase Admin SDK).
 - [ ] **Management complet roluri & cereri de activare**
-  - Coadă unificată de cereri cu cod de tabără (`active == false && requestedCampId != null`) + schimbare roluri (`admin`, `camp_manager`, `instructor`) + dezactivare globală.
+  - Coadă unificată de cereri cu cod de tabără (`active == false && blocked == false && requestedCampId != null`) + schimbare roluri (`admin`, `camp_manager`, `instructor`) + dezactivare globală.
 
 ---
 

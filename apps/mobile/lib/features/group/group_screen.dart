@@ -689,6 +689,7 @@ class GroupScreen extends ConsumerWidget {
                         key: const Key('new_student_first_name'),
                         initialValue: firstNameNotifier.value,
                         autofocus: true,
+                        textCapitalization: TextCapitalization.words,
                         onChanged: (v) => firstNameNotifier.value = v,
                         decoration: InputDecoration(labelText: s.firstName),
                       ),
@@ -698,6 +699,7 @@ class GroupScreen extends ConsumerWidget {
                       child: TextFormField(
                         key: const Key('new_student_last_name'),
                         initialValue: lastName,
+                        textCapitalization: TextCapitalization.words,
                         onChanged: (v) => lastName = v,
                         decoration: InputDecoration(labelText: s.lastName),
                       ),

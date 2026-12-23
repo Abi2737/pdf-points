@@ -2,43 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../domain/models/camp_models.dart';
+import '../../l10n/generated/app_localizations.dart';
 
-/// Shows a mandatory confirmation modal before permanently deleting a pending account request.
-Future<bool> confirmDeletePendingUserDialog(
+/// Shows a mandatory confirmation modal before rejecting a pending camp request.
+/// Rejecting preserves the user's account and personal details so they can
+/// re-enter a different camp code if needed.
+Future<bool> confirmRejectPendingUserDialog(
   BuildContext context, {
   required AppUser pendingUser,
-  required AppStrings strings,
+  required String campName,
+  required AppLocalizations l10n,
 }) async {
-  final isRo = strings.isRo;
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(
-        isRo ? 'Ștergi cererea de activare?' : 'Delete activation request?',
-      ),
+      title: Text(l10n.rejectPendingDialogTitle),
       content: Text(
-        isRo
-            ? 'Contul în așteptare pentru ${pendingUser.fullName} (${pendingUser.email}) va fi șters. Utilizatorul va fi deconectat automat și va trebui să se reconecteze dacă dorește să trimită o nouă cerere.'
-            : 'The pending account for ${pendingUser.fullName} (${pendingUser.email}) will be deleted. They will be signed out automatically and can sign in again to submit a new request.',
+        l10n.rejectPendingDialogBody(
+          pendingUser.fullName.isEmpty
+              ? pendingUser.email
+              : pendingUser.fullName,
+          pendingUser.email,
+          campName,
+        ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(strings.cancel),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
-          key: const Key('confirm_delete_pending_btn'),
+          key: const Key('confirm_reject_pending_btn'),
           style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.crimson,
+            backgroundColor: AppTheme.amber,
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(isRo ? 'Șterge cererea' : 'Delete request'),
+          child: Text(l10n.rejectPendingConfirm),
         ),
       ],
     ),
@@ -46,28 +50,60 @@ Future<bool> confirmDeletePendingUserDialog(
   return result == true;
 }
 
-String _formatRelativeTime(String? iso, bool isRo) {
+/// Shows a mandatory confirmation modal before an Admin blocks an account
+/// (e.g. a camp participant who registered by mistake).
+Future<bool> confirmBlockPendingUserDialog(
+  BuildContext context, {
+  required AppUser pendingUser,
+  required AppLocalizations l10n,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.blockPendingDialogTitle),
+      content: Text(
+        l10n.blockPendingDialogBody(
+          pendingUser.fullName.isEmpty
+              ? pendingUser.email
+              : pendingUser.fullName,
+          pendingUser.email,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const Key('confirm_block_pending_btn'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.crimson,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(l10n.blockPendingConfirm),
+        ),
+      ],
+    ),
+  );
+  return result == true;
+}
+
+String _formatRelativeTime(String? iso, AppLocalizations l10n) {
   if (iso == null || iso.isEmpty) return '';
   final dt = DateTime.tryParse(iso)?.toLocal();
   if (dt == null) return '';
   final diff = DateTime.now().difference(dt);
-  if (diff.inMinutes < 1) {
-    return isRo ? 'chiar acum' : 'just now';
-  }
-  if (diff.inMinutes < 60) {
-    return isRo ? 'acum ${diff.inMinutes} min' : '${diff.inMinutes}m ago';
-  }
-  if (diff.inHours < 24) {
-    return isRo ? 'acum ${diff.inHours} h' : '${diff.inHours}h ago';
-  }
-  if (diff.inDays < 7) {
-    return isRo ? 'acum ${diff.inDays} zile' : '${diff.inDays}d ago';
-  }
+  if (diff.inMinutes < 1) return l10n.timeJustNow;
+  if (diff.inMinutes < 60) return l10n.timeMinutesAgo(diff.inMinutes);
+  if (diff.inHours < 24) return l10n.timeHoursAgo(diff.inHours);
+  if (diff.inDays < 7) return l10n.timeDaysAgo(diff.inDays);
   return '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}.${dt.year}';
 }
 
 /// Reusable Alpine Glass Crisp card displaying pending instructor approval requests
-/// with 1-tap Approve and confirmation-guarded Delete actions.
+/// with 1-tap Approve, confirmation-guarded Reject (keeps profile), and
+/// Admin-only confirmation-guarded Block (for non-instructor/participant accounts).
 class PendingRequestsCard extends ConsumerStatefulWidget {
   final List<AppUser> requests;
   final AppUser actor;
@@ -94,99 +130,98 @@ class PendingRequestsCard extends ConsumerStatefulWidget {
 class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
   final Set<String> _busyUids = {};
 
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          AppTheme.floatingDockClearance + 12,
+        ),
+        content: Text(message),
+      ),
+    );
+  }
+
   Future<void> _approve(AppUser pendingUser) async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     setState(() => _busyUids.add(pendingUser.uid));
     try {
       await ref.read(campRepositoryProvider).approvePendingUser(
             pendingUser: pendingUser,
             actor: widget.actor,
           );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              AppTheme.floatingDockClearance + 12,
-            ),
-            content: Text(
-              s.isRo
-                  ? '${pendingUser.fullName} a fost aprobat și înrolat în tabără ✓'
-                  : '${pendingUser.fullName} approved and enrolled in camp ✓',
-            ),
-          ),
-        );
-      }
+      _showSnack(
+        l10n.pendingApprovedSnack(
+          pendingUser.fullName.isEmpty
+              ? pendingUser.email
+              : pendingUser.fullName,
+        ),
+      );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              AppTheme.floatingDockClearance + 12,
-            ),
-            content: Text('$e'),
-          ),
-        );
-      }
+      _showSnack('$e');
     } finally {
       if (mounted) setState(() => _busyUids.remove(pendingUser.uid));
     }
   }
 
-  Future<void> _delete(AppUser pendingUser) async {
-    final s = ref.read(stringsProvider);
-    final confirmed = await confirmDeletePendingUserDialog(
+  Future<void> _reject(AppUser pendingUser, String campLabel) async {
+    final l10n = ref.read(l10nProvider);
+    final confirmed = await confirmRejectPendingUserDialog(
       context,
       pendingUser: pendingUser,
-      strings: s,
+      campName: campLabel,
+      l10n: l10n,
     );
     if (!confirmed || !mounted) return;
 
     setState(() => _busyUids.add(pendingUser.uid));
     try {
-      await ref
-          .read(campRepositoryProvider)
-          .deletePendingUser(uid: pendingUser.uid);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              AppTheme.floatingDockClearance + 12,
-            ),
-            content: Text(
-              s.isRo
-                  ? 'Cererea pentru ${pendingUser.fullName} a fost ștearsă.'
-                  : 'Request for ${pendingUser.fullName} was deleted.',
-            ),
-          ),
-        );
-      }
+      await ref.read(campRepositoryProvider).rejectPendingUser(
+            uid: pendingUser.uid,
+            campName: campLabel,
+          );
+      _showSnack(
+        l10n.pendingRejectedSnack(
+          pendingUser.fullName.isEmpty
+              ? pendingUser.email
+              : pendingUser.fullName,
+        ),
+      );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              AppTheme.floatingDockClearance + 12,
-            ),
-            content: Text('$e'),
-          ),
-        );
-      }
+      _showSnack('$e');
+    } finally {
+      if (mounted) setState(() => _busyUids.remove(pendingUser.uid));
+    }
+  }
+
+  Future<void> _block(AppUser pendingUser) async {
+    final l10n = ref.read(l10nProvider);
+    final confirmed = await confirmBlockPendingUserDialog(
+      context,
+      pendingUser: pendingUser,
+      l10n: l10n,
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _busyUids.add(pendingUser.uid));
+    try {
+      await ref.read(campRepositoryProvider).blockPendingUser(
+            uid: pendingUser.uid,
+            phone: pendingUser.phone,
+          );
+      _showSnack(
+        l10n.pendingBlockedSnack(
+          pendingUser.fullName.isEmpty
+              ? pendingUser.email
+              : pendingUser.fullName,
+        ),
+      );
+    } catch (e) {
+      _showSnack('$e');
     } finally {
       if (mounted) setState(() => _busyUids.remove(pendingUser.uid));
     }
@@ -203,20 +238,14 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
   Widget build(BuildContext context) {
     if (widget.requests.isEmpty) return const SizedBox.shrink();
 
-    final s = ref.watch(stringsProvider);
+    final l10n = ref.watch(l10nProvider);
     final primary = AppTheme.accentPrimary(context);
     final muted = AppTheme.mutedText(context);
     final border = AppTheme.subtleBorder(context);
     final count = widget.requests.length;
 
-    final title = widget.titleOverride ??
-        (s.isRo
-            ? 'Cereri de activare · $count'
-            : 'Activation Requests · $count');
-    final subtitle = widget.subtitleOverride ??
-        (s.isRo
-            ? 'Instructori care au introdus codul taberei și așteaptă confirmarea ta.'
-            : 'Instructors who entered a camp code and are waiting for approval.');
+    final title = widget.titleOverride ?? l10n.pendingRequestsTitle(count);
+    final subtitle = widget.subtitleOverride ?? l10n.pendingRequestsSubtitle;
 
     return Container(
       decoration: AppTheme.cardDecoration(
@@ -276,7 +305,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
             _buildRequestRow(
               context,
               pendingUser: widget.requests[i],
-              isRo: s.isRo,
+              l10n: l10n,
               primary: primary,
               muted: muted,
             ),
@@ -289,12 +318,12 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
   Widget _buildRequestRow(
     BuildContext context, {
     required AppUser pendingUser,
-    required bool isRo,
+    required AppLocalizations l10n,
     required Color primary,
     required Color muted,
   }) {
     final busy = _busyUids.contains(pendingUser.uid);
-    final relTime = _formatRelativeTime(pendingUser.requestedAt, isRo);
+    final relTime = _formatRelativeTime(pendingUser.requestedAt, l10n);
     final campLabel = (pendingUser.requestedCampName?.trim().isNotEmpty ?? false)
         ? pendingUser.requestedCampName!.trim()
         : (pendingUser.requestedJoinCode ?? pendingUser.requestedCampId ?? '');
@@ -363,7 +392,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            isRo ? 'ÎN AȘTEPTARE' : 'PENDING',
+                            l10n.pendingBadge,
                             style: const TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
@@ -475,20 +504,20 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  key: Key('delete_pending_${pendingUser.uid}'),
+                  key: Key('reject_pending_${pendingUser.uid}'),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 40),
-                    foregroundColor: AppTheme.crimson,
+                    foregroundColor: AppTheme.amber,
                     side: BorderSide(
-                      color: AppTheme.crimson.withValues(alpha: 0.45),
+                      color: AppTheme.amber.withValues(alpha: 0.55),
                     ),
                   ),
-                  onPressed: busy ? null : () => _delete(pendingUser),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 17),
-                  label: Text(isRo ? 'Șterge' : 'Delete'),
+                  onPressed: busy ? null : () => _reject(pendingUser, campLabel),
+                  icon: const Icon(Icons.close_rounded, size: 17),
+                  label: Text(l10n.pendingRejectBtn),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 flex: 2,
                 child: FilledButton.icon(
@@ -507,11 +536,34 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
                           ),
                         )
                       : const Icon(Icons.check_rounded, size: 18),
-                  label: Text(isRo ? 'Aprobă & Înrolează' : 'Approve & Enroll'),
+                  label: Text(l10n.pendingApproveEnroll),
                 ),
               ),
             ],
           ),
+          if (widget.actor.isAdmin) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: Key('block_pending_${pendingUser.uid}'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.crimson,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+                onPressed: busy ? null : () => _block(pendingUser),
+                icon: const Icon(Icons.block_rounded, size: 15),
+                label: Text(
+                  l10n.blockPendingConfirm,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
