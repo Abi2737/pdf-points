@@ -102,7 +102,65 @@
         }
       });
 
+      // Capture-phase browser Back interceptor for open Flutter modals/dialogs/sheets.
+      // Runs BEFORE Flutter Web / GoRouter's popstate listener so swiping Back closes
+      // the topmost modal instead of popping the background GoRouter page.
+      var modalActiveTokens = [];
+      var modalNextToken = 1;
+      var modalIgnoringBacks = 0;
+      var modalBackCallback = null;
+
+      window.addEventListener('popstate', function (event) {
+        if (modalIgnoringBacks > 0) {
+          modalIgnoringBacks--;
+          event.stopImmediatePropagation();
+          return;
+        }
+        if (modalActiveTokens.length > 0) {
+          var poppedToken = modalActiveTokens.pop();
+          event.stopImmediatePropagation();
+          if (typeof modalBackCallback === 'function') {
+            try { modalBackCallback(poppedToken); } catch (_) {}
+          }
+        }
+      }, true);
+
       window.__pdfPointsPwa = {
+        setModalBackHandler: function (cb) {
+          modalBackCallback = cb;
+        },
+        pushModalHistory: function () {
+          try {
+            var token = modalNextToken++;
+            modalActiveTokens.push(token);
+            window.history.pushState(
+              { __pdfModal: true, __pdfModalToken: token },
+              '',
+              window.location.href
+            );
+            return token;
+          } catch (_) {
+            return 0;
+          }
+        },
+        popModalHistory: function (token) {
+          var idx = modalActiveTokens.lastIndexOf(token);
+          if (idx !== -1) {
+            modalActiveTokens.splice(idx, 1);
+          }
+          // Defer 1 tick so synchronous navigations right after Navigator.pop()
+          // (e.g. Delete Camp -> context.go('/camps')) replace history.state first,
+          // preventing an accidental extra history.back().
+          setTimeout(function () {
+            try {
+              var st = window.history.state;
+              if (st && st.__pdfModal === true && st.__pdfModalToken === token) {
+                modalIgnoringBacks++;
+                window.history.back();
+              }
+            } catch (_) {}
+          }, 0);
+        },
         acquireWakeLock: function () {
           wakeLockDesired = true;
           requestWakeLock();
