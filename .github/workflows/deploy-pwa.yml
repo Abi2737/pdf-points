@@ -37,6 +37,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Verify modular architecture
+        run: dart run tool/check_architecture.dart
+
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos
+
       - name: Run tests
         run: flutter test
 
