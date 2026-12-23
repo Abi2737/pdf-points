@@ -107,7 +107,12 @@ WoltModalSheetPage buildAddLiftStep2ParticipantsPage({
             : AppTheme.emerald;
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            AppModalFooterBar.contentBottomPadding,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

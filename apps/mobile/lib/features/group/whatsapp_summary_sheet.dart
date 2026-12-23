@@ -106,7 +106,12 @@ class WhatsAppSummarySheet {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
+            padding: const EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              AppModalFooterBar.contentBottomPadding,
+            ),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),

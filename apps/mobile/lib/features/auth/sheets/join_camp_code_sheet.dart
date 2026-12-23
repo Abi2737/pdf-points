@@ -4,16 +4,19 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/validation/form_validators.dart';
 
 Future<void> showJoinCampCodeDialog(BuildContext context, WidgetRef ref) async {
   final l10n = ref.read(l10nProvider);
   final user = ref.read(currentUserProvider).valueOrNull;
   if (user == null) return;
 
+  final formKey = GlobalKey<FormState>();
   final ctrl = TextEditingController();
   String? error;
   bool busy = false;
   bool obscureCode = true;
+  bool submittedOnce = false;
 
   await showDialog<void>(
     context: context,
@@ -22,48 +25,65 @@ Future<void> showJoinCampCodeDialog(BuildContext context, WidgetRef ref) async {
         builder: (ctx, setDialogState) {
           return AlertDialog(
             title: Text(l10n.joinWithCode),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const Key('join_camp_code_input'),
-                  controller: ctrl,
-                  autofocus: true,
-                  obscureText: obscureCode,
-                  enableSuggestions: false,
-                  autocorrect: false,
-                  decoration: InputDecoration(
-                    hintText: l10n.campCodeHint,
-                    prefixIcon: const Icon(Icons.key_rounded),
-                    suffixIcon: IconButton(
-                      key: const Key('toggle_join_camp_code_visibility'),
-                      tooltip: obscureCode
-                          ? l10n.showCodeTooltip
-                          : l10n.hideCodeTooltip,
-                      icon: Icon(
-                        obscureCode
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                        size: 20,
+            content: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.disabled,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: const Key('join_camp_code_input'),
+                    controller: ctrl,
+                    autofocus: true,
+                    obscureText: obscureCode,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    autovalidateMode: submittedOnce
+                        ? AutovalidateMode.always
+                        : AutovalidateMode.onUserInteraction,
+                    onChanged: (_) {
+                      if (error != null) {
+                        setDialogState(() => error = null);
+                      }
+                    },
+                    validator: (v) => FormValidators.validateCampInviteCode(
+                      v,
+                      l10n: l10n,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: l10n.campCodeHint,
+                      prefixIcon: const Icon(Icons.key_rounded),
+                      errorMaxLines: 2,
+                      suffixIcon: IconButton(
+                        key: const Key('toggle_join_camp_code_visibility'),
+                        tooltip: obscureCode
+                            ? l10n.showCodeTooltip
+                            : l10n.hideCodeTooltip,
+                        icon: Icon(
+                          obscureCode
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          setDialogState(() => obscureCode = !obscureCode);
+                        },
                       ),
-                      onPressed: () {
-                        setDialogState(() => obscureCode = !obscureCode);
-                      },
                     ),
                   ),
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    error!,
-                    style: const TextStyle(
-                      color: AppTheme.crimson,
-                      fontSize: 13,
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      error!,
+                      style: const TextStyle(
+                        color: AppTheme.crimson,
+                        fontSize: 13,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
             actions: [
               TextButton(
@@ -71,17 +91,24 @@ Future<void> showJoinCampCodeDialog(BuildContext context, WidgetRef ref) async {
                 child: Text(l10n.cancel),
               ),
               FilledButton(
+                key: const Key('confirm_join_camp_code_btn'),
                 onPressed: busy
                     ? null
                     : () async {
                         setDialogState(() {
-                          busy = true;
+                          submittedOnce = true;
                           error = null;
                         });
+                        if (!formKey.currentState!.validate()) return;
+                        setDialogState(() => busy = true);
                         try {
                           final camp = await ref
                               .read(campRepositoryProvider)
-                              .joinCampByCode(joinCode: ctrl.text, user: user);
+                              .joinCampByCode(
+                                joinCode: FormValidators
+                                    .normalizeCampInviteCode(ctrl.text),
+                                user: user,
+                              );
                           if (camp == null) {
                             setDialogState(() {
                               error = l10n.invalidCampCode;

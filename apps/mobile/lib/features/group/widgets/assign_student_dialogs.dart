@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/validated_form_fields.dart';
+import '../../../core/validation/form_validators.dart';
 import '../../../domain/models/camp_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
@@ -11,85 +13,85 @@ Future<({bool confirmed, String? phone})?> showAssignStudentMissingPhoneDialog({
   required String phoneFieldLabel,
   required String skipPhoneLabel,
   required AppLocalizations l10n,
-}) {
-  return showDialog<({bool confirmed, String? phone})>(
+}) async {
+  final formKey = GlobalKey<FormState>();
+  final phoneCtrl = TextEditingController();
+  bool skipPhone = false;
+  bool submittedOnce = false;
+
+  final result = await showDialog<({bool confirmed, String? phone})>(
     context: context,
     builder: (dCtx) {
-      final phoneCtrl = TextEditingController();
-      bool skipPhone = false;
       return StatefulBuilder(
         builder: (dCtx, setDialogState) {
-          final canConfirm = phoneCtrl.text.trim().isNotEmpty || skipPhone;
+          final phoneErr = skipPhone
+              ? null
+              : FormValidators.validatePhone(
+                  phoneCtrl.text,
+                  required: true,
+                  l10n: l10n,
+                );
+          final canConfirm = skipPhone || phoneErr == null;
           return AlertDialog(
             title: Text('${l10n.phoneWord} · ${participant.fullName}'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (isMoving) ...[
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.amber.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      l10n.moveFromGroupBody(
-                        participant.fullName,
-                        participant.currentGroupName!,
+            content: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.disabled,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isMoving) ...[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.amber.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.amber,
+                      child: Text(
+                        l10n.moveFromGroupBody(
+                          participant.fullName,
+                          participant.currentGroupName!,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.amber,
+                        ),
                       ),
                     ),
+                  ],
+                  Text(
+                    l10n.missingPhonePromptBody,
+                    style: Theme.of(dCtx).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  PhoneWithSkipSection(
+                    phoneFieldKey: const Key('assign_student_phone_input'),
+                    skipCheckboxKey: const Key('assign_student_skip_phone_cb'),
+                    controller: phoneCtrl,
+                    skipPhone: skipPhone,
+                    phoneFieldLabel: phoneFieldLabel,
+                    skipPhoneLabel: skipPhoneLabel,
+                    l10n: l10n,
+                    autofocus: true,
+                    autovalidateMode: submittedOnce
+                        ? AutovalidateMode.always
+                        : AutovalidateMode.onUserInteraction,
+                    textInputAction: TextInputAction.done,
+                    onPhoneChanged: (_) => setDialogState(() {}),
+                    onSkipChanged: (v) {
+                      setDialogState(() => skipPhone = v);
+                      if (v) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          formKey.currentState?.validate();
+                        });
+                      }
+                    },
                   ),
                 ],
-                Text(
-                  l10n.missingPhonePromptBody,
-                  style: Theme.of(dCtx).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('assign_student_phone_input'),
-                  controller: phoneCtrl,
-                  autofocus: true,
-                  keyboardType: TextInputType.phone,
-                  onChanged: (val) {
-                    setDialogState(() {
-                      if (val.trim().isNotEmpty && skipPhone) {
-                        skipPhone = false;
-                      }
-                    });
-                  },
-                  decoration: InputDecoration(
-                    labelText: phoneFieldLabel,
-                    prefixIcon: const Icon(Icons.phone_outlined),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                CheckboxListTile(
-                  key: const Key('assign_student_skip_phone_cb'),
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: skipPhone,
-                  onChanged: (v) {
-                    setDialogState(() {
-                      skipPhone = v ?? false;
-                    });
-                  },
-                  title: Text(
-                    skipPhoneLabel,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
             actions: [
               TextButton(
@@ -101,10 +103,18 @@ Future<({bool confirmed, String? phone})?> showAssignStudentMissingPhoneDialog({
               FilledButton(
                 key: const Key('confirm_assign_student_phone_btn'),
                 onPressed: canConfirm
-                    ? () => Navigator.of(dCtx).pop((
+                    ? () {
+                        setDialogState(() => submittedOnce = true);
+                        if (!(formKey.currentState?.validate() ?? false)) {
+                          return;
+                        }
+                        Navigator.of(dCtx).pop((
                           confirmed: true,
-                          phone: skipPhone ? null : phoneCtrl.text.trim(),
-                        ))
+                          phone: skipPhone
+                              ? null
+                              : FormValidators.normalizePhone(phoneCtrl.text),
+                        ));
+                      }
                     : null,
                 child: Text(isMoving ? l10n.move : l10n.addToGroupBtn),
               ),
@@ -114,6 +124,9 @@ Future<({bool confirmed, String? phone})?> showAssignStudentMissingPhoneDialog({
       );
     },
   );
+
+  phoneCtrl.dispose();
+  return result;
 }
 
 Future<bool?> showMoveStudentGroupDialog({

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/validated_form_fields.dart';
 import '../../../core/validation/form_validators.dart';
 import 'google_g_icon.dart';
 
@@ -107,66 +108,23 @@ class LoginFormCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('register_first_name_input'),
-                      controller: firstNameCtrl,
-                      autovalidateMode: liveValidateMode,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: l10n.firstName,
-                        errorMaxLines: 2,
-                      ),
-                      validator: (v) => FormValidators.validatePersonName(
-                        v,
-                        isFirstName: true,
-                        l10n: ref.read(l10nProvider),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('register_last_name_input'),
-                      controller: lastNameCtrl,
-                      autovalidateMode: liveValidateMode,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: l10n.lastName,
-                        errorMaxLines: 2,
-                      ),
-                      validator: (v) => FormValidators.validatePersonName(
-                        v,
-                        isFirstName: false,
-                        l10n: ref.read(l10nProvider),
-                      ),
-                    ),
-                  ),
-                ],
+              PersonNameFieldsRow(
+                firstNameKey: const Key('register_first_name_input'),
+                lastNameKey: const Key('register_last_name_input'),
+                firstNameController: firstNameCtrl,
+                lastNameController: lastNameCtrl,
+                l10n: l10n,
+                readL10n: () => ref.read(l10nProvider),
+                autovalidateMode: liveValidateMode,
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('register_phone_input'),
+              PhoneFormField(
+                fieldKey: const Key('register_phone_input'),
                 controller: phoneCtrl,
+                l10n: l10n,
+                readL10n: () => ref.read(l10nProvider),
+                required: true,
                 autovalidateMode: liveValidateMode,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: l10n.phoneRequired,
-                  hintText: l10n.phoneHint,
-                  prefixIcon: const Icon(Icons.phone_outlined),
-                  errorMaxLines: 2,
-                ),
-                validator: (v) => FormValidators.validatePhone(
-                  v,
-                  required: true,
-                  l10n: ref.read(l10nProvider),
-                ),
               ),
               const SizedBox(height: 12),
             ],

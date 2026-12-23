@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/router/app_router.dart';
+import 'package:pdf_points/core/theme/app_theme.dart';
 import 'package:pdf_points/core/ui/app_modal.dart';
 import 'package:pdf_points/data/demo/demo_store.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
+import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../helpers/test_app_helpers.dart';
 
@@ -169,6 +171,113 @@ void main() {
       final dockRect2 = tester.getRect(find.byKey(const Key('floating_nav_dock')));
       final liftFabRect = tester.getRect(find.byKey(const Key('open_add_lift_btn')));
       expect(liftFabRect.bottom, lessThanOrEqualTo(dockRect2.top - 12));
+    },
+  );
+
+  testWidgets(
+    'WoltModalSheet uses transparent surfaceTint, compact single-SafeArea footer, and AddStudentSheet validates names & phone like Register',
+    (WidgetTester tester) async {
+      configureTestViewport(tester, size: const Size(412, 915));
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+
+      // Verify theme eliminates M3 surface tint clash between modal body and footer
+      final lightWolt =
+          AppTheme.light().extension<WoltModalSheetThemeData>();
+      final darkWolt =
+          AppTheme.dark().extension<WoltModalSheetThemeData>();
+      expect(lightWolt?.surfaceTintColor, Colors.transparent);
+      expect(lightWolt?.backgroundColor, Colors.white);
+      expect(darkWolt?.surfaceTintColor, Colors.transparent);
+      expect(darkWolt?.backgroundColor, AppTheme.darkSurface);
+
+      final store = LocalDemoStore();
+      await pumpPdfPointsApp(
+        tester,
+        overrides: [
+          firebaseReadyProvider.overrideWithValue(false),
+          isDemoModeProvider.overrideWith((ref) => true),
+          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          demoStoreProvider.overrideWithValue(store),
+        ],
+      );
+
+      // Navigate into GroupScreen
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_camp_in_group_btn')));
+      await tester.pumpAndSettle();
+
+      // Open Add Student -> New Camp Student (Page 1)
+      await tester.tap(find.byKey(const Key('open_add_student_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_add_missing_student_btn')));
+      await tester.pumpAndSettle();
+
+      // Unfocus keyboard simulation so footer is visible
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      // Footer must NOT have double bottom safe-area bloat and must NOT overlap Notes field
+      final footerRect = tester.getRect(find.byType(AppModalFooterBar));
+      final notesRect = tester.getRect(find.byKey(const Key('new_student_comment')));
+      expect(footerRect.height, lessThanOrEqualTo(84));
+      expect(notesRect.bottom, lessThanOrEqualTo(footerRect.top - 8));
+
+      // Enter invalid 1-letter names ("A", "A") and 9-digit RO phone ("075156668")
+      await tester.enterText(find.byKey(const Key('new_student_first_name')), 'A');
+      await tester.enterText(find.byKey(const Key('new_student_last_name')), 'A');
+      await tester.enterText(find.byKey(const Key('new_student_phone')), '075156668');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Minim 2 litere'), findsNWidgets(2));
+      expect(find.textContaining('10 cifre'), findsOneWidget);
+      final saveDisabled = tester.widget<FilledButton>(
+        find.byKey(const Key('save_missing_student_btn')),
+      );
+      expect(saveDisabled.onPressed, isNull);
+
+      // Fix inputs with valid names + valid 10-digit phone -> Save enables
+      await tester.enterText(find.byKey(const Key('new_student_first_name')), 'Andrei');
+      await tester.enterText(find.byKey(const Key('new_student_last_name')), 'Popescu');
+      await tester.enterText(find.byKey(const Key('new_student_phone')), '0751566680');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Minim 2 litere'), findsNothing);
+      expect(find.textContaining('10 cifre'), findsNothing);
+      final saveEnabled = tester.widget<FilledButton>(
+        find.byKey(const Key('save_missing_student_btn')),
+      );
+      expect(saveEnabled.onPressed, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'JoinCampCodeDialog validates invite code format client-side via FormValidators',
+    (WidgetTester tester) async {
+      configureTestViewport(tester);
+      final store = LocalDemoStore();
+      await pumpPdfPointsApp(
+        tester,
+        overrides: [
+          firebaseReadyProvider.overrideWithValue(false),
+          isDemoModeProvider.overrideWith((ref) => true),
+          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          demoStoreProvider.overrideWithValue(store),
+        ],
+      );
+
+      await tester.tap(find.byKey(const Key('fab_join_with_code')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('join_camp_code_input')), 'ab');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_join_camp_code_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('3'), findsWidgets);
     },
   );
 }

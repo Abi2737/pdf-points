@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/validated_form_fields.dart';
 import '../../../core/validation/form_validators.dart';
 import '../../../domain/models/camp_models.dart';
 import '../../../domain/repositories/auth_repository.dart';
@@ -59,75 +60,29 @@ Future<bool> showEditProfileSheet(
                       style: Theme.of(sheetCtx).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 14),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            key: const Key('edit_profile_first_name_input'),
-                            controller: firstCtrl,
-                            autovalidateMode: submittedOnce
-                                ? AutovalidateMode.always
-                                : AutovalidateMode.onUserInteraction,
-                            textCapitalization: TextCapitalization.words,
-                            textInputAction: TextInputAction.next,
-                            onChanged: (_) => setSheetState(() {}),
-                            decoration: InputDecoration(
-                              labelText: l10n.firstName,
-                              errorMaxLines: 2,
-                            ),
-                            validator: (v) => FormValidators.validatePersonName(
-                              v,
-                              l10n: l10n,
-                              isFirstName: true,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextFormField(
-                            key: const Key('edit_profile_last_name_input'),
-                            controller: lastCtrl,
-                            autovalidateMode: submittedOnce
-                                ? AutovalidateMode.always
-                                : AutovalidateMode.onUserInteraction,
-                            textCapitalization: TextCapitalization.words,
-                            textInputAction: TextInputAction.next,
-                            onChanged: (_) => setSheetState(() {}),
-                            decoration: InputDecoration(
-                              labelText: l10n.lastName,
-                              errorMaxLines: 2,
-                            ),
-                            validator: (v) => FormValidators.validatePersonName(
-                              v,
-                              l10n: l10n,
-                              isFirstName: false,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const Key('edit_profile_phone_input'),
-                      controller: phoneCtrl,
+                    PersonNameFieldsRow(
+                      firstNameKey: const Key('edit_profile_first_name_input'),
+                      lastNameKey: const Key('edit_profile_last_name_input'),
+                      firstNameController: firstCtrl,
+                      lastNameController: lastCtrl,
+                      l10n: l10n,
                       autovalidateMode: submittedOnce
                           ? AutovalidateMode.always
                           : AutovalidateMode.onUserInteraction,
-                      keyboardType: TextInputType.phone,
+                      onFirstNameChanged: (_) => setSheetState(() {}),
+                      onLastNameChanged: (_) => setSheetState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    PhoneFormField(
+                      fieldKey: const Key('edit_profile_phone_input'),
+                      controller: phoneCtrl,
+                      l10n: l10n,
+                      required: true,
+                      autovalidateMode: submittedOnce
+                          ? AutovalidateMode.always
+                          : AutovalidateMode.onUserInteraction,
                       textInputAction: TextInputAction.done,
                       onChanged: (_) => setSheetState(() {}),
-                      decoration: InputDecoration(
-                        labelText: l10n.phoneRequired,
-                        hintText: '07xx xxx xxx',
-                        prefixIcon: const Icon(Icons.phone_outlined),
-                        errorMaxLines: 2,
-                      ),
-                      validator: (v) => FormValidators.validatePhone(
-                        v,
-                        l10n: l10n,
-                        required: true,
-                      ),
                     ),
                     if (errorMsg != null) ...[
                       const SizedBox(height: 10),

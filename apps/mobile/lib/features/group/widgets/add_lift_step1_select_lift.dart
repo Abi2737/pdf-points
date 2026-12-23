@@ -95,7 +95,12 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
         final liftsInCat = state.liftsForCategory(cat);
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 104),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            10,
+            16,
+            AppModalFooterBar.contentBottomPadding,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

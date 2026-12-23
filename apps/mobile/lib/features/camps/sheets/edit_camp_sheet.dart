@@ -177,7 +177,12 @@ Future<void> showEditCampSheet(
                 l10n: l10n,
               );
               return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  12,
+                  16,
+                  AppModalFooterBar.contentBottomPadding,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,

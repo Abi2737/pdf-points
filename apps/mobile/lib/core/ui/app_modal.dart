@@ -14,7 +14,11 @@ WoltModalType appModalTypeBuilder(BuildContext context) {
       : WoltModalType.dialog();
 }
 
-/// Solid opaque full-width footer bar for [WoltModalSheetPage.stickyActionBar].
+/// Seamless full-width footer bar for [WoltModalSheetPage.stickyActionBar].
+///
+/// [WoltBottomSheetType] already wraps the modal layout in `SafeArea(top: false)`
+/// when `useSafeArea` is true (default), so [includeSafeArea] defaults to `false`
+/// to avoid double bottom safe-area padding on edge-to-edge Android/iOS devices.
 ///
 /// When [hideWhenKeyboardOpen] is true (default for form modals), the footer
 /// hides automatically while the on-screen keyboard is open — detecting both
@@ -22,13 +26,20 @@ WoltModalType appModalTypeBuilder(BuildContext context) {
 /// viewports with an active [EditableText] focus (Android Chrome PWA) — and
 /// reappears smoothly as soon as the keyboard closes.
 class AppModalFooterBar extends StatelessWidget {
+  /// Consistent bottom clearance for scrollable modal body content above this
+  /// sticky footer (`1px` border + `10px` top + `50-54px` button + `12px` bottom
+  /// ≈ `75px`, leaving ~20px breathing room).
+  static const double contentBottomPadding = 96.0;
+
   final Widget child;
   final bool hideWhenKeyboardOpen;
+  final bool includeSafeArea;
 
   const AppModalFooterBar({
     super.key,
     required this.child,
     this.hideWhenKeyboardOpen = true,
+    this.includeSafeArea = false,
   });
 
   static bool _hasEditableTextFocus() {
@@ -69,32 +80,27 @@ class AppModalFooterBar extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final bg = isDark ? AppTheme.darkSurface : Colors.white;
+        final bg = AppTheme.surfaceColor(ctx);
         final border = AppTheme.subtleBorder(ctx);
+
+        Widget content = Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: SizedBox(
+            width: double.infinity,
+            child: child,
+          ),
+        );
+
+        if (includeSafeArea) {
+          content = SafeArea(top: false, child: content);
+        }
 
         return DecoratedBox(
           decoration: BoxDecoration(
             color: bg,
             border: Border(top: BorderSide(color: border, width: 1)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
-                blurRadius: 12,
-                offset: const Offset(0, -3),
-              ),
-            ],
           ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: child,
-              ),
-            ),
-          ),
+          child: content,
         );
       },
     );

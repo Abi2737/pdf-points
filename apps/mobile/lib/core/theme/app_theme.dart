@@ -1,14 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../domain/models/camp_models.dart';
 
-/// Alpine Glass Crisp design system:
-/// - Modernized alpine spruce-green palette (`#194D49` light / `#3CC6B7` dark)
-/// - Borderless / ultra-subtle soft-elevated cards (Variant A)
-/// - Crisper radii (14px cards, 10-12px controls, 16px dock) & solid squircle FAB (Variant B)
-/// - Full Light & Dark Mode support with high outdoor legibility on snow.
+/// Alpine Glass Crisp design system (Light & Dark Mode).
 class AppTheme {
   // Light palette
   static const Color sprucePrimary = Color(0xFF194D49);
@@ -69,47 +66,23 @@ class AppTheme {
     colors: [Color(0xFF153A38), Color(0xFF1F5753)],
   );
 
-  /// Context-aware primary accent (spruce in Light, crisp mint-teal in Dark).
-  static Color accentPrimary(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? darkPrimary
-        : sprucePrimary;
-  }
+  static Color accentPrimary(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkPrimary : sprucePrimary;
 
-  /// Foreground text/icon color rendered on top of [accentPrimary].
-  static Color onAccentPrimary(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? darkOnPrimary
-        : Colors.white;
-  }
+  static Color onAccentPrimary(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkOnPrimary : Colors.white;
 
-  /// Context-aware card surface color.
-  static Color surfaceColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? darkSurface
-        : Colors.white;
-  }
+  static Color surfaceColor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkSurface : Colors.white;
 
-  /// Context-aware secondary tonal fill (chips, icon containers, inactive pills).
-  static Color surfaceAltColor(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? darkSurfaceAlt
-        : surfaceSoft;
-  }
+  static Color surfaceAltColor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? darkSurfaceAlt : surfaceSoft;
 
-  /// Context-aware subtle hairline border.
-  static Color subtleBorder(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? borderSubtleDark
-        : borderSubtleLight;
-  }
+  static Color subtleBorder(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? borderSubtleDark : borderSubtleLight;
 
-  /// Context-aware muted text color.
-  static Color mutedText(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? mutedDark
-        : mutedLight;
-  }
+  static Color mutedText(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? mutedDark : mutedLight;
 
   /// Soft ambient elevation shadow (Variant A).
   static List<BoxShadow> cardShadows(BuildContext context) {
@@ -268,6 +241,12 @@ class AppTheme {
           side: const BorderSide(color: Color(0x22194D49)),
         ),
       ),
+      extensions: const [
+        WoltModalSheetThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+        ),
+      ],
     );
   }
 
@@ -391,6 +370,12 @@ class AppTheme {
           side: const BorderSide(color: Color(0x26FFFFFF)),
         ),
       ),
+      extensions: const [
+        WoltModalSheetThemeData(
+          backgroundColor: darkSurface,
+          surfaceTintColor: Colors.transparent,
+        ),
+      ],
     );
   }
 }
