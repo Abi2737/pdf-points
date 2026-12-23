@@ -160,7 +160,10 @@ final selectedSkiDayProvider = StateProvider<String?>((ref) => null);
 final enrolledCampsProvider = StreamProvider<List<Camp>>((ref) {
   final userAsync = ref.watch(currentUserProvider);
   final user = userAsync.valueOrNull;
-  if (user == null || (!user.active && user.role != UserRole.admin)) {
+  if (user == null ||
+      user.blocked ||
+      user.deactivated ||
+      (!user.active && user.role != UserRole.admin)) {
     return Stream.value(const []);
   }
   final repo = ref.watch(campRepositoryProvider);
@@ -169,13 +172,30 @@ final enrolledCampsProvider = StreamProvider<List<Camp>>((ref) {
       .map((camps) => CampLogic.sortCampsForDisplay(camps));
 });
 
+/// Live map of `uid -> AppUser` used to display real-time account status markers
+/// (e.g., yellow warning icon for deactivated accounts, red icon for blocked accounts)
+/// across CampDetailScreen, GroupScreen, and ManageUsersScreen.
+final allUsersMapProvider = StreamProvider<Map<String, AppUser>>((ref) {
+  final user = ref.watch(currentUserProvider).valueOrNull;
+  if (user == null ||
+      user.blocked ||
+      user.deactivated ||
+      (!user.active && !user.isAdmin)) {
+    return Stream.value(const {});
+  }
+  return ref.watch(campRepositoryProvider).watchUserProfiles();
+});
+
 /// Live stream of pending instructor verification requests visible to the current user:
 /// - Admin sees ALL pending requests that submitted a valid camp invite code
 /// - Camp Managers & delegated co-managers (`camp.managerIds`) see ONLY requests for camps they manage
 /// - Regular instructors (managing 0 camps) receive an empty list without subscribing
 final visiblePendingRequestsProvider = StreamProvider<List<AppUser>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
-  if (user == null || (!user.active && !user.isAdmin)) {
+  if (user == null ||
+      user.blocked ||
+      user.deactivated ||
+      (!user.active && !user.isAdmin)) {
     return Stream.value(const []);
   }
 

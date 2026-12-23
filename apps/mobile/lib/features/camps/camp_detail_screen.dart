@@ -15,6 +15,7 @@ import '../../core/validation/form_validators.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'account_status_badge.dart';
 import 'camp_date_range_section.dart';
 import 'pending_requests_widgets.dart';
 
@@ -29,6 +30,7 @@ class CampDetailScreen extends ConsumerStatefulWidget {
 
 class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
   List<AppUser>? _allUsersCache;
+  bool _showInviteCode = false;
 
   Future<void> _callPhone(String phone) async {
     final uri = Uri(scheme: 'tel', path: phone.trim());
@@ -85,8 +87,11 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final l10n = s.l10n;
     List<AppUser> users;
     try {
-      users = (await ref.read(campRepositoryProvider).listAllUsers())
-          .where((u) => u.active)
+      final fetched = await ref.read(campRepositoryProvider).listAllUsers();
+      users = fetched
+          .where((u) =>
+              (u.active && !u.blocked && !u.deactivated) ||
+              camp.managerIds.contains(u.uid))
           .toList();
       _allUsersCache = users;
     } catch (e) {
@@ -162,9 +167,25 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                       }
                                     });
                                   },
-                            title: Text(
-                              u.fullName,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    u.fullName,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (!u.active || u.blocked) ...[
+                                  const SizedBox(width: 6),
+                                  AccountStatusWarningButton(
+                                    linkedUser: u,
+                                    currentActor: actor,
+                                  ),
+                                ],
+                              ],
                             ),
                             subtitle: Text(
                               '${u.email} · ${u.isAdmin ? l10n.roleAdminBadge : (u.isCampManager ? l10n.roleManagerBadge : l10n.roleInstructorBadge)}',
@@ -230,8 +251,11 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final l10n = s.l10n;
     List<AppUser> users;
     try {
-      users = (await ref.read(campRepositoryProvider).listAllUsers())
-          .where((u) => u.active)
+      final fetched = await ref.read(campRepositoryProvider).listAllUsers();
+      users = fetched
+          .where((u) =>
+              (u.active && !u.blocked && !u.deactivated) ||
+              camp.instructorIds.contains(u.uid))
           .toList();
       _allUsersCache = users;
     } catch (e) {
@@ -294,9 +318,25 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                       }
                                     });
                                   },
-                            title: Text(
-                              u.fullName,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    u.fullName,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                if (!u.active || u.blocked) ...[
+                                  const SizedBox(width: 6),
+                                  AccountStatusWarningButton(
+                                    linkedUser: u,
+                                    currentActor: adminUser,
+                                  ),
+                                ],
+                              ],
                             ),
                             subtitle: Text(
                               '${u.email}${u.role == UserRole.admin ? ' · ${l10n.roleAdminBadge}' : ''}',
@@ -363,6 +403,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     DateTime startDate = initialRange.startDate;
     DateTime endDate = initialRange.endDate;
     bool allowDirectInstructorJoin = camp.allowDirectInstructorJoin;
+    bool obscureCode = true;
 
     final savingNotifier = ValueNotifier<bool>(false);
     final formTickNotifier = ValueNotifier<int>(0);
@@ -559,12 +600,37 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       TextField(
                         key: const Key('edit_camp_code_input'),
                         controller: codeCtrl,
+                        obscureText: obscureCode,
+                        enableSuggestions: false,
+                        autocorrect: false,
                         onChanged: (_) => formTickNotifier.value++,
                         decoration: InputDecoration(
                           labelText: l10n.instructorInviteCodeLabel,
                           prefixIcon: const Icon(Icons.key_rounded),
-                          suffixIcon: codeCtrl.text.isNotEmpty
-                              ? IconButton(
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                key: const Key(
+                                  'toggle_edit_camp_code_visibility',
+                                ),
+                                tooltip: obscureCode
+                                    ? l10n.showCodeTooltip
+                                    : l10n.hideCodeTooltip,
+                                icon: Icon(
+                                  obscureCode
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 20,
+                                  color: AppTheme.mutedText(ctx),
+                                ),
+                                onPressed: () {
+                                  obscureCode = !obscureCode;
+                                  formTickNotifier.value++;
+                                },
+                              ),
+                              if (codeCtrl.text.isNotEmpty)
+                                IconButton(
                                   key: const Key('clear_edit_camp_code_btn'),
                                   tooltip: l10n.clear,
                                   icon: Icon(
@@ -576,8 +642,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                     codeCtrl.clear();
                                     formTickNotifier.value++;
                                   },
-                                )
-                              : null,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -703,6 +770,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final bundleAsync = ref.watch(campBundleByIdProvider(widget.campId));
     final allPendingRequests =
         ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
+    final usersMap =
+        ref.watch(allUsersMapProvider).valueOrNull ?? const <String, AppUser>{};
     final theme = Theme.of(context);
 
     final primary = AppTheme.accentPrimary(context);
@@ -1096,14 +1165,36 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    '${l10n.inviteCodeLabel}: ${camp.joinCode}',
+                                    '${l10n.inviteCodeLabel}: ${_showInviteCode ? camp.joinCode : '••••••••'}',
+                                    key: const Key('camp_detail_invite_code_text'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13.5,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                IconButton(
+                                  key: const Key(
+                                    'toggle_camp_detail_code_visibility',
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: _showInviteCode
+                                      ? l10n.hideCodeTooltip
+                                      : l10n.showCodeTooltip,
+                                  icon: Icon(
+                                    _showInviteCode
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    size: 19,
+                                    color: muted,
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _showInviteCode = !_showInviteCode,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
                                 OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     minimumSize: const Size(0, 38),
@@ -1125,7 +1216,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                           AppTheme.floatingDockClearance + 12,
                                         ),
                                         content: Text(
-                                          l10n.codeCopiedSnack(camp.joinCode),
+                                          l10n.codeCopiedHiddenSnack,
                                         ),
                                       ),
                                     );
@@ -1236,12 +1327,31 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                     ),
                                   ),
                                 ),
-                                title: Text(
-                                  grp.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14.5,
-                                  ),
+                                title: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        grp.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14.5,
+                                        ),
+                                      ),
+                                    ),
+                                    if (usersMap[grp.instructorUid] != null &&
+                                        (!usersMap[grp.instructorUid]!.active ||
+                                            usersMap[grp.instructorUid]!
+                                                .blocked)) ...[
+                                      const SizedBox(width: 6),
+                                      AccountStatusWarningButton(
+                                        linkedUser: usersMap[grp.instructorUid],
+                                        currentActor: user,
+                                        fallbackName: grp.instructorName,
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 subtitle: Text(
                                   '${grp.instructorName} · ${members.length} ${l10n.studentsCountWord}',
@@ -1443,6 +1553,13 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   final enrolled = instr.linkedUserId != null &&
                                       camp.instructorIds
                                           .contains(instr.linkedUserId);
+                                  final linkedUid =
+                                      instr.linkedUserId ?? instr.id;
+                                  final linkedUser = usersMap[linkedUid];
+                                  final hasAccountWarning =
+                                      linkedUser != null &&
+                                          (!linkedUser.active ||
+                                              linkedUser.blocked);
                                   return Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
@@ -1470,12 +1587,28 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                             ),
                                           ),
                                         ),
-                                        title: Text(
-                                          instr.fullName,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 14.5,
-                                          ),
+                                        title: Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                instr.fullName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 14.5,
+                                                ),
+                                              ),
+                                            ),
+                                            if (hasAccountWarning) ...[
+                                              const SizedBox(width: 6),
+                                              AccountStatusWarningButton(
+                                                linkedUser: linkedUser,
+                                                currentActor: user,
+                                                fallbackName: instr.fullName,
+                                              ),
+                                            ],
+                                          ],
                                         ),
                                         subtitle: Text(
                                           [

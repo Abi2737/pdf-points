@@ -49,6 +49,7 @@ class _PendingActivationScreenState
 
   String? _seededUid;
   bool _changingCode = false;
+  bool _obscureInviteCode = true;
   bool _profileSubmittedOnce = false;
   bool _busyCode = false;
   bool _busyProfile = false;
@@ -256,15 +257,19 @@ class _PendingActivationScreenState
     }
 
     final isBlocked = user?.blocked ?? false;
+    final isDeactivated = !isBlocked && (user?.deactivated ?? false);
     final hasRequestedCamp = user?.hasPendingCampRequest ?? false;
     final showCodeForm = !hasRequestedCamp || _changingCode;
     final requestedCampDisplay =
         (user?.requestedCampName?.trim().isNotEmpty ?? false)
             ? user!.requestedCampName!.trim()
-            : (user?.requestedJoinCode ?? '');
+            : '';
     final rejectedCampDisplay = user?.rejectedCampName?.trim();
     final showRejectedBanner =
-        !isBlocked && !hasRequestedCamp && (rejectedCampDisplay?.isNotEmpty ?? false);
+        !isBlocked &&
+        !isDeactivated &&
+        !hasRequestedCamp &&
+        (rejectedCampDisplay?.isNotEmpty ?? false);
     final resolvedError =
         _errorCode != null ? _resolveError(_errorCode!, l10n) : null;
 
@@ -394,6 +399,74 @@ class _PendingActivationScreenState
                           const SizedBox(height: 8),
                           Text(
                             l10n.pendingBlockedBody,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: muted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ] else if (isDeactivated) ...[
+                    // Dedicated Amber View for Admin-deactivated accounts (cannot self-reactivate via camp code)
+                    Container(
+                      key: const Key('pending_deactivated_card'),
+                      decoration: AppTheme.cardDecoration(
+                        context,
+                        borderColor: AppTheme.amber.withValues(alpha: 0.50),
+                        borderWidth: 1.25,
+                      ),
+                      padding: const EdgeInsets.all(22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: AppTheme.amber.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.warning_amber_rounded,
+                              color: AppTheme.amber,
+                              size: 32,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.amber.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              l10n.pendingDeactivatedTitle.toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.amber,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            l10n.pendingDeactivatedHeadline,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.pendingDeactivatedBody,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -643,11 +716,33 @@ class _PendingActivationScreenState
                             TextFormField(
                               key: const Key('camp_invite_code_input'),
                               controller: _codeCtrl,
+                              obscureText: _obscureInviteCode,
+                              enableSuggestions: false,
+                              autocorrect: false,
                               textInputAction: TextInputAction.done,
                               onFieldSubmitted: (_) => _submitCampCode(),
                               decoration: InputDecoration(
                                 labelText: l10n.pendingCampCodeLabel,
                                 prefixIcon: const Icon(Icons.qr_code_2_rounded),
+                                suffixIcon: IconButton(
+                                  key: const Key(
+                                    'toggle_pending_code_visibility',
+                                  ),
+                                  tooltip: _obscureInviteCode
+                                      ? l10n.showCodeTooltip
+                                      : l10n.hideCodeTooltip,
+                                  icon: Icon(
+                                    _obscureInviteCode
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    size: 20,
+                                    color: muted,
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscureInviteCode =
+                                        !_obscureInviteCode,
+                                  ),
+                                ),
                               ),
                             ),
                             if (resolvedError != null) ...[

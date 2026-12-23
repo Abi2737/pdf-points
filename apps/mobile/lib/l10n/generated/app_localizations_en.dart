@@ -1752,4 +1752,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refresh => 'Refresh';
+
+  @override
+  String manageUsersTabDeactivated(int count) {
+    return 'Deactivated ($count)';
+  }
+
+  @override
+  String get manageUsersEmptyDeactivated => 'No deactivated accounts.';
+
+  @override
+  String get deactivatedBadge => 'DEACTIVATED';
+
+  @override
+  String get reactivateAccountBtn => 'Reactivate';
+
+  @override
+  String get reactivateDialogTitle => 'Reactivate account?';
+
+  @override
+  String reactivateDialogBody(String name, String email) {
+    return '$name ($email) will regain access to the app and their enrolled camps.';
+  }
+
+  @override
+  String get reactivateConfirmBtn => 'Reactivate';
+
+  @override
+  String accountReactivatedSnack(String name) {
+    return '$name has been reactivated ✓';
+  }
+
+  @override
+  String accountDeactivatedSnack(String name) {
+    return '$name has been deactivated.';
+  }
+
+  @override
+  String get pendingDeactivatedTitle => 'Account deactivated';
+
+  @override
+  String get pendingDeactivatedHeadline =>
+      'Your account is temporarily deactivated';
+
+  @override
+  String get pendingDeactivatedBody =>
+      'Your access to PdF Points has been suspended by an administrator. Contact an administrator to reactivate your account.';
+
+  @override
+  String get accountStatusDeactivatedTitle => 'Deactivated account';
+
+  @override
+  String accountStatusDeactivatedBody(String name) {
+    return '$name currently has a deactivated account and cannot access the app.\n\nAn Admin can reactivate it from Settings → Instructors & Approvals → Deactivated tab.';
+  }
+
+  @override
+  String accountStatusDeactivatedBodyBy(String name, String by) {
+    return '$name currently has a deactivated account (deactivated by $by) and cannot access the app.\n\nAn Admin can reactivate it from Settings → Instructors & Approvals → Deactivated tab.';
+  }
+
+  @override
+  String get accountStatusBlockedTitle => 'Blocked account';
+
+  @override
+  String accountStatusBlockedBody(String name) {
+    return '$name\'s account is blocked and restricted from using the instructor app.\n\nAn Admin can unblock or delete the profile from Settings → Instructors & Approvals → Blocked tab.';
+  }
+
+  @override
+  String get accountStatusTooltipDeactivated =>
+      'Account deactivated — tap for info';
+
+  @override
+  String get accountStatusTooltipBlocked => 'Account blocked — tap for info';
+
+  @override
+  String get closeBtn => 'Close';
+
+  @override
+  String get showCodeTooltip => 'Show code';
+
+  @override
+  String get hideCodeTooltip => 'Hide code';
+
+  @override
+  String get codeCopiedHiddenSnack => 'Invite code copied to clipboard ✓';
+
+  @override
+  String get campCreatedHiddenSnack => 'Camp created ✓';
 }

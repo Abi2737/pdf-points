@@ -793,5 +793,57 @@
   },
   "pendingShortBlockBtn": "Block",
   "retry": "Retry",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+
+  "manageUsersTabDeactivated": "Deactivated ({count})",
+  "@manageUsersTabDeactivated": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "manageUsersEmptyDeactivated": "No deactivated accounts.",
+  "deactivatedBadge": "DEACTIVATED",
+  "reactivateAccountBtn": "Reactivate",
+  "reactivateDialogTitle": "Reactivate account?",
+  "reactivateDialogBody": "{name} ({email}) will regain access to the app and their enrolled camps.",
+  "@reactivateDialogBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "email": { "type": "String" }
+    }
+  },
+  "reactivateConfirmBtn": "Reactivate",
+  "accountReactivatedSnack": "{name} has been reactivated ✓",
+  "@accountReactivatedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "accountDeactivatedSnack": "{name} has been deactivated.",
+  "@accountDeactivatedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pendingDeactivatedTitle": "Account deactivated",
+  "pendingDeactivatedHeadline": "Your account is temporarily deactivated",
+  "pendingDeactivatedBody": "Your access to PdF Points has been suspended by an administrator. Contact an administrator to reactivate your account.",
+  "accountStatusDeactivatedTitle": "Deactivated account",
+  "accountStatusDeactivatedBody": "{name} currently has a deactivated account and cannot access the app.\n\nAn Admin can reactivate it from Settings → Instructors & Approvals → Deactivated tab.",
+  "@accountStatusDeactivatedBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "accountStatusDeactivatedBodyBy": "{name} currently has a deactivated account (deactivated by {by}) and cannot access the app.\n\nAn Admin can reactivate it from Settings → Instructors & Approvals → Deactivated tab.",
+  "@accountStatusDeactivatedBodyBy": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "by": { "type": "String" }
+    }
+  },
+  "accountStatusBlockedTitle": "Blocked account",
+  "accountStatusBlockedBody": "{name}'s account is blocked and restricted from using the instructor app.\n\nAn Admin can unblock or delete the profile from Settings → Instructors & Approvals → Blocked tab.",
+  "@accountStatusBlockedBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "accountStatusTooltipDeactivated": "Account deactivated — tap for info",
+  "accountStatusTooltipBlocked": "Account blocked — tap for info",
+  "closeBtn": "Close",
+  "showCodeTooltip": "Show code",
+  "hideCodeTooltip": "Hide code",
+  "codeCopiedHiddenSnack": "Invite code copied to clipboard ✓",
+  "campCreatedHiddenSnack": "Camp created ✓"
 }

@@ -51,7 +51,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       final isPendingOrBlocked = !isDemo &&
           user != null &&
-          (user.blocked || (!user.active && user.role != UserRole.admin));
+          (user.blocked ||
+              user.deactivated ||
+              (!user.active && user.role != UserRole.admin));
       if (isPendingOrBlocked) {
         return loc == '/pending' ? null : '/pending';
       }

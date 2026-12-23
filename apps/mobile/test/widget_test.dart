@@ -1155,6 +1155,8 @@ void main() {
       );
 
       // Switch to Blocked tab -> verify both blocked accounts appear
+      await tester.ensureVisible(find.byKey(const Key('users_tab_blocked')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('users_tab_blocked')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('blocked_user_card_u-blk-1')), findsOneWidget);
@@ -1288,6 +1290,287 @@ void main() {
       );
       expect(added.addedByInstructor, isTrue);
       expect(added.createdByUid, 'u-direct-1');
+    },
+  );
+
+  testWidgets(
+    'Deactivated accounts: dynamic Deactivated tab with scrollable 4-tab bar, PendingActivationScreen amber card, and CampDetailScreen warning icon + quick Reactivate popup',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(360, 840);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // Part 1: Deactivated user sees amber deactivated screen without camp code input
+      const deactivatedSelf = AppUser(
+        uid: 'u-deact-self',
+        role: UserRole.instructor,
+        firstName: 'Dana',
+        lastName: 'Test',
+        email: 'dana@example.com',
+        active: false,
+        deactivated: true,
+        deactivatedByName: 'Admin Pdf',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('deactivated_self_scope'),
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith(
+              (ref) => Stream.value(deactivatedSelf),
+            ),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pending_deactivated_card')), findsOneWidget);
+      expect(find.byKey(const Key('camp_invite_code_input')), findsNothing);
+
+      // Part 2: Admin views 4 dynamic tabs (Pending, Active, Deactivated, Blocked) + warning badge in CampDetailScreen
+      final repo = LocalDemoCampRepository();
+      const adminUser = AppUser(
+        uid: 'admin-1',
+        role: UserRole.admin,
+        firstName: 'Admin',
+        lastName: 'Pdf',
+        email: 'admin@example.com',
+        active: true,
+      );
+      const pendingUser = AppUser(
+        uid: 'u-p1',
+        role: UserRole.instructor,
+        firstName: 'Radu',
+        lastName: 'Nou',
+        email: 'radu@example.com',
+        active: false,
+        requestedCampId: 'camp-adulti-2027',
+        requestedCampName: 'Schi Adulți 1 — Poiana Brașov',
+      );
+      const blockedUser = AppUser(
+        uid: 'u-b1',
+        role: UserRole.instructor,
+        firstName: 'Bloc',
+        lastName: 'User',
+        email: 'bloc@example.com',
+        active: false,
+        blocked: true,
+      );
+      // Deactivate kDemoInstructorUser ('instr-alex') who is enrolled in camp-adulti-2027
+      repo.setPendingUsersForTesting([pendingUser, blockedUser]);
+      await repo.setUserActiveStatus(
+        uid: kDemoInstructorUser.uid,
+        active: false,
+        actor: adminUser,
+      );
+
+      // Direct enrollment must reject deactivated user
+      await expectLater(
+        repo.submitCampVerificationRequest(
+          joinCode: 'pdfiarna',
+          user: deactivatedSelf,
+        ),
+        throwsA(isA<FormatException>()),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('admin_deactivated_flow_scope'),
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
+            campRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Settings -> ManageUsersScreen -> verify 4 tabs inside horizontal scrollable bar
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      final manageTile = find.byKey(const Key('admin_manage_users_btn'));
+      final settingsScrollable = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .last;
+      await tester.scrollUntilVisible(
+        manageTile,
+        200,
+        scrollable: settingsScrollable,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(manageTile);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('manage_users_tabs_scroll')), findsOneWidget);
+      expect(find.byKey(const Key('users_tab_pending')), findsOneWidget);
+      expect(find.byKey(const Key('users_tab_active')), findsOneWidget);
+      expect(find.byKey(const Key('users_tab_deactivated')), findsOneWidget);
+      expect(find.byKey(const Key('users_tab_blocked')), findsOneWidget);
+
+      // Open Deactivated tab -> verify instr-alex card is visible
+      await tester.ensureVisible(find.byKey(const Key('users_tab_deactivated')));
+      await tester.tap(find.byKey(const Key('users_tab_deactivated')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('deactivated_user_card_instr-alex')),
+        findsOneWidget,
+      );
+
+      // Go back, open CampDetailScreen for camp-adulti-2027 -> verify yellow warning icon next to Alex Munteanu
+      await tester.tap(find.byKey(const Key('manage_users_back_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.terrain_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Schi Adulți 1 — Poiana Brașov'));
+      await tester.pumpAndSettle();
+
+      final warningBtn = find.byKey(const Key('account_status_warning_instr-alex')).first;
+      await tester.scrollUntilVisible(
+        warningBtn,
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      expect(warningBtn, findsOneWidget);
+
+      // Tap warning icon -> popup explains deactivated status + Admin can Reactivate directly
+      await tester.tap(warningBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Cont dezactivat'), findsOneWidget);
+      expect(find.byKey(const Key('popup_reactivate_user_btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('popup_reactivate_user_btn')));
+      await tester.pumpAndSettle();
+
+      // Warning icon disappears live after reactivation!
+      expect(
+        find.byKey(const Key('account_status_warning_instr-alex')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'Camp invite codes are hidden (password-style) by default everywhere with show/hide eye toggle',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final repo = LocalDemoCampRepository();
+      const adminUser = AppUser(
+        uid: 'admin-1',
+        role: UserRole.admin,
+        firstName: 'Admin',
+        lastName: 'Pdf',
+        email: 'admin@example.com',
+        active: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
+            campRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. SelectCampScreen camp card masks invite code by default
+      expect(find.text('pdfiarna'), findsNothing);
+      final cardCodeText = tester.widget<Text>(
+        find.byKey(const Key('camp_card_code_text_camp-adulti-2027')),
+      );
+      expect(cardCodeText.data, '••••••');
+
+      // Reveal via eye toggle -> shows real code -> tap again to hide
+      await tester.tap(
+        find.byKey(const Key('toggle_camp_card_code_camp-adulti-2027')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('camp_card_code_text_camp-adulti-2027')),
+            )
+            .data,
+        'pdfiarna',
+      );
+      await tester.tap(
+        find.byKey(const Key('toggle_camp_card_code_camp-adulti-2027')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('pdfiarna'), findsNothing);
+
+      // 2. Create Camp sheet invite code field is obscured by default with eye toggle
+      await tester.tap(find.byKey(const Key('add_camp_expand_fab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fab_create_manual')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('create_camp_code_input')))
+            .obscureText,
+        isTrue,
+      );
+      await tester.tap(
+        find.byKey(const Key('toggle_create_camp_code_visibility')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('create_camp_code_input')))
+            .obscureText,
+        isFalse,
+      );
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+
+      // 3. CampDetailScreen masks invite code by default and reveals via eye toggle
+      await tester.tap(find.text('Schi Adulți 1 — Poiana Brașov'));
+      await tester.pumpAndSettle();
+      final detailCode = tester.widget<Text>(
+        find.byKey(const Key('camp_detail_invite_code_text')),
+      );
+      expect(detailCode.data, contains('••••••••'));
+      expect(detailCode.data, isNot(contains('pdfiarna')));
+
+      await tester.tap(
+        find.byKey(const Key('toggle_camp_detail_code_visibility')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('camp_detail_invite_code_text')),
+            )
+            .data,
+        contains('pdfiarna'),
+      );
+
+      // 4. Edit Camp sheet invite code field is obscured by default
+      await tester.tap(find.byKey(const Key('edit_camp_btn')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('edit_camp_code_input')))
+            .obscureText,
+        isTrue,
+      );
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
     },
   );
 }

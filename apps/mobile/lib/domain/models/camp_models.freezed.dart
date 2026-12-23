@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppUser {
 
- String get uid; UserRole get role; String get firstName; String get lastName; String get email; String? get phone; String? get photoUrl; String get preferredLanguage; bool get active; bool get blocked; String? get requestedCampId; String? get requestedCampName; String? get requestedJoinCode; String? get requestedAt; String? get rejectedCampName; String? get rejectedAt;
+ String get uid; UserRole get role; String get firstName; String get lastName; String get email; String? get phone; String? get photoUrl; String get preferredLanguage; bool get active; bool get blocked; bool get deactivated; String? get deactivatedAt; String? get deactivatedByUid; String? get deactivatedByName; String? get requestedCampId; String? get requestedCampName; String? get requestedJoinCode; String? get requestedAt; String? get rejectedCampName; String? get rejectedAt;
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $AppUserCopyWith<AppUser> get copyWith => _$AppUserCopyWithImpl<AppUser>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as AppUser;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppUser&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl)&&(identical(other.preferredLanguage, _this.preferredLanguage) || other.preferredLanguage == _this.preferredLanguage)&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.blocked, _this.blocked) || other.blocked == _this.blocked)&&(identical(other.requestedCampId, _this.requestedCampId) || other.requestedCampId == _this.requestedCampId)&&(identical(other.requestedCampName, _this.requestedCampName) || other.requestedCampName == _this.requestedCampName)&&(identical(other.requestedJoinCode, _this.requestedJoinCode) || other.requestedJoinCode == _this.requestedJoinCode)&&(identical(other.requestedAt, _this.requestedAt) || other.requestedAt == _this.requestedAt)&&(identical(other.rejectedCampName, _this.rejectedCampName) || other.rejectedCampName == _this.rejectedCampName)&&(identical(other.rejectedAt, _this.rejectedAt) || other.rejectedAt == _this.rejectedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppUser&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.firstName, _this.firstName) || other.firstName == _this.firstName)&&(identical(other.lastName, _this.lastName) || other.lastName == _this.lastName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl)&&(identical(other.preferredLanguage, _this.preferredLanguage) || other.preferredLanguage == _this.preferredLanguage)&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.blocked, _this.blocked) || other.blocked == _this.blocked)&&(identical(other.deactivated, _this.deactivated) || other.deactivated == _this.deactivated)&&(identical(other.deactivatedAt, _this.deactivatedAt) || other.deactivatedAt == _this.deactivatedAt)&&(identical(other.deactivatedByUid, _this.deactivatedByUid) || other.deactivatedByUid == _this.deactivatedByUid)&&(identical(other.deactivatedByName, _this.deactivatedByName) || other.deactivatedByName == _this.deactivatedByName)&&(identical(other.requestedCampId, _this.requestedCampId) || other.requestedCampId == _this.requestedCampId)&&(identical(other.requestedCampName, _this.requestedCampName) || other.requestedCampName == _this.requestedCampName)&&(identical(other.requestedJoinCode, _this.requestedJoinCode) || other.requestedJoinCode == _this.requestedJoinCode)&&(identical(other.requestedAt, _this.requestedAt) || other.requestedAt == _this.requestedAt)&&(identical(other.rejectedCampName, _this.rejectedCampName) || other.rejectedCampName == _this.rejectedCampName)&&(identical(other.rejectedAt, _this.rejectedAt) || other.rejectedAt == _this.rejectedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AppUser;
-  return Object.hash(runtimeType,_this.uid,_this.role,_this.firstName,_this.lastName,_this.email,_this.phone,_this.photoUrl,_this.preferredLanguage,_this.active,_this.blocked,_this.requestedCampId,_this.requestedCampName,_this.requestedJoinCode,_this.requestedAt,_this.rejectedCampName,_this.rejectedAt);
+  return Object.hashAll([runtimeType,_this.uid,_this.role,_this.firstName,_this.lastName,_this.email,_this.phone,_this.photoUrl,_this.preferredLanguage,_this.active,_this.blocked,_this.deactivated,_this.deactivatedAt,_this.deactivatedByUid,_this.deactivatedByName,_this.requestedCampId,_this.requestedCampName,_this.requestedJoinCode,_this.requestedAt,_this.rejectedCampName,_this.rejectedAt]);
 }
 
 @override
 String toString() {
   final _this = this as AppUser;
-  return 'AppUser(uid: ${_this.uid}, role: ${_this.role}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, email: ${_this.email}, phone: ${_this.phone}, photoUrl: ${_this.photoUrl}, preferredLanguage: ${_this.preferredLanguage}, active: ${_this.active}, blocked: ${_this.blocked}, requestedCampId: ${_this.requestedCampId}, requestedCampName: ${_this.requestedCampName}, requestedJoinCode: ${_this.requestedJoinCode}, requestedAt: ${_this.requestedAt}, rejectedCampName: ${_this.rejectedCampName}, rejectedAt: ${_this.rejectedAt})';
+  return 'AppUser(uid: ${_this.uid}, role: ${_this.role}, firstName: ${_this.firstName}, lastName: ${_this.lastName}, email: ${_this.email}, phone: ${_this.phone}, photoUrl: ${_this.photoUrl}, preferredLanguage: ${_this.preferredLanguage}, active: ${_this.active}, blocked: ${_this.blocked}, deactivated: ${_this.deactivated}, deactivatedAt: ${_this.deactivatedAt}, deactivatedByUid: ${_this.deactivatedByUid}, deactivatedByName: ${_this.deactivatedByName}, requestedCampId: ${_this.requestedCampId}, requestedCampName: ${_this.requestedCampName}, requestedJoinCode: ${_this.requestedJoinCode}, requestedAt: ${_this.requestedAt}, rejectedCampName: ${_this.rejectedCampName}, rejectedAt: ${_this.rejectedAt})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $AppUserCopyWith<$Res>  {
   factory $AppUserCopyWith(AppUser value, $Res Function(AppUser) _then) = _$AppUserCopyWithImpl;
 @useResult
 $Res call({
- String uid, UserRole role, String firstName, String lastName, String email, String? phone, String? photoUrl, String preferredLanguage, bool active, bool blocked, String? requestedCampId, String? requestedCampName, String? requestedJoinCode, String? requestedAt, String? rejectedCampName, String? rejectedAt
+ String uid, UserRole role, String firstName, String lastName, String email, String? phone, String? photoUrl, String preferredLanguage, bool active, bool blocked, bool deactivated, String? deactivatedAt, String? deactivatedByUid, String? deactivatedByName, String? requestedCampId, String? requestedCampName, String? requestedJoinCode, String? requestedAt, String? rejectedCampName, String? rejectedAt
 });
 
 
@@ -71,7 +71,7 @@ class _$AppUserCopyWithImpl<$Res>
 
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? role = null,Object? firstName = null,Object? lastName = null,Object? email = null,Object? phone = freezed,Object? photoUrl = freezed,Object? preferredLanguage = null,Object? active = null,Object? blocked = null,Object? requestedCampId = freezed,Object? requestedCampName = freezed,Object? requestedJoinCode = freezed,Object? requestedAt = freezed,Object? rejectedCampName = freezed,Object? rejectedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? role = null,Object? firstName = null,Object? lastName = null,Object? email = null,Object? phone = freezed,Object? photoUrl = freezed,Object? preferredLanguage = null,Object? active = null,Object? blocked = null,Object? deactivated = null,Object? deactivatedAt = freezed,Object? deactivatedByUid = freezed,Object? deactivatedByName = freezed,Object? requestedCampId = freezed,Object? requestedCampName = freezed,Object? requestedJoinCode = freezed,Object? requestedAt = freezed,Object? rejectedCampName = freezed,Object? rejectedAt = freezed,}) {
   return _then(AppUser(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -83,7 +83,11 @@ as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: 
 as String?,preferredLanguage: null == preferredLanguage ? _self.preferredLanguage : preferredLanguage // ignore: cast_nullable_to_non_nullable
 as String,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,blocked: null == blocked ? _self.blocked : blocked // ignore: cast_nullable_to_non_nullable
-as bool,requestedCampId: freezed == requestedCampId ? _self.requestedCampId : requestedCampId // ignore: cast_nullable_to_non_nullable
+as bool,deactivated: null == deactivated ? _self.deactivated : deactivated // ignore: cast_nullable_to_non_nullable
+as bool,deactivatedAt: freezed == deactivatedAt ? _self.deactivatedAt : deactivatedAt // ignore: cast_nullable_to_non_nullable
+as String?,deactivatedByUid: freezed == deactivatedByUid ? _self.deactivatedByUid : deactivatedByUid // ignore: cast_nullable_to_non_nullable
+as String?,deactivatedByName: freezed == deactivatedByName ? _self.deactivatedByName : deactivatedByName // ignore: cast_nullable_to_non_nullable
+as String?,requestedCampId: freezed == requestedCampId ? _self.requestedCampId : requestedCampId // ignore: cast_nullable_to_non_nullable
 as String?,requestedCampName: freezed == requestedCampName ? _self.requestedCampName : requestedCampName // ignore: cast_nullable_to_non_nullable
 as String?,requestedJoinCode: freezed == requestedJoinCode ? _self.requestedJoinCode : requestedJoinCode // ignore: cast_nullable_to_non_nullable
 as String?,requestedAt: freezed == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
@@ -174,10 +178,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  UserRole role,  String firstName,  String lastName,  String email,  String? phone,  String? photoUrl,  String preferredLanguage,  bool active,  bool blocked,  String? requestedCampId,  String? requestedCampName,  String? requestedJoinCode,  String? requestedAt,  String? rejectedCampName,  String? rejectedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  UserRole role,  String firstName,  String lastName,  String email,  String? phone,  String? photoUrl,  String preferredLanguage,  bool active,  bool blocked,  bool deactivated,  String? deactivatedAt,  String? deactivatedByUid,  String? deactivatedByName,  String? requestedCampId,  String? requestedCampName,  String? requestedJoinCode,  String? requestedAt,  String? rejectedCampName,  String? rejectedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppUser() when $default != null:
-return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,_that.phone,_that.photoUrl,_that.preferredLanguage,_that.active,_that.blocked,_that.requestedCampId,_that.requestedCampName,_that.requestedJoinCode,_that.requestedAt,_that.rejectedCampName,_that.rejectedAt);case _:
+return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,_that.phone,_that.photoUrl,_that.preferredLanguage,_that.active,_that.blocked,_that.deactivated,_that.deactivatedAt,_that.deactivatedByUid,_that.deactivatedByName,_that.requestedCampId,_that.requestedCampName,_that.requestedJoinCode,_that.requestedAt,_that.rejectedCampName,_that.rejectedAt);case _:
   return orElse();
 
 }
@@ -195,10 +199,10 @@ return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  UserRole role,  String firstName,  String lastName,  String email,  String? phone,  String? photoUrl,  String preferredLanguage,  bool active,  bool blocked,  String? requestedCampId,  String? requestedCampName,  String? requestedJoinCode,  String? requestedAt,  String? rejectedCampName,  String? rejectedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  UserRole role,  String firstName,  String lastName,  String email,  String? phone,  String? photoUrl,  String preferredLanguage,  bool active,  bool blocked,  bool deactivated,  String? deactivatedAt,  String? deactivatedByUid,  String? deactivatedByName,  String? requestedCampId,  String? requestedCampName,  String? requestedJoinCode,  String? requestedAt,  String? rejectedCampName,  String? rejectedAt)  $default,) {final _that = this;
 switch (_that) {
 case _AppUser():
-return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,_that.phone,_that.photoUrl,_that.preferredLanguage,_that.active,_that.blocked,_that.requestedCampId,_that.requestedCampName,_that.requestedJoinCode,_that.requestedAt,_that.rejectedCampName,_that.rejectedAt);case _:
+return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,_that.phone,_that.photoUrl,_that.preferredLanguage,_that.active,_that.blocked,_that.deactivated,_that.deactivatedAt,_that.deactivatedByUid,_that.deactivatedByName,_that.requestedCampId,_that.requestedCampName,_that.requestedJoinCode,_that.requestedAt,_that.rejectedCampName,_that.rejectedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +219,10 @@ return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  UserRole role,  String firstName,  String lastName,  String email,  String? phone,  String? photoUrl,  String preferredLanguage,  bool active,  bool blocked,  String? requestedCampId,  String? requestedCampName,  String? requestedJoinCode,  String? requestedAt,  String? rejectedCampName,  String? rejectedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  UserRole role,  String firstName,  String lastName,  String email,  String? phone,  String? photoUrl,  String preferredLanguage,  bool active,  bool blocked,  bool deactivated,  String? deactivatedAt,  String? deactivatedByUid,  String? deactivatedByName,  String? requestedCampId,  String? requestedCampName,  String? requestedJoinCode,  String? requestedAt,  String? rejectedCampName,  String? rejectedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _AppUser() when $default != null:
-return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,_that.phone,_that.photoUrl,_that.preferredLanguage,_that.active,_that.blocked,_that.requestedCampId,_that.requestedCampName,_that.requestedJoinCode,_that.requestedAt,_that.rejectedCampName,_that.rejectedAt);case _:
+return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,_that.phone,_that.photoUrl,_that.preferredLanguage,_that.active,_that.blocked,_that.deactivated,_that.deactivatedAt,_that.deactivatedByUid,_that.deactivatedByName,_that.requestedCampId,_that.requestedCampName,_that.requestedJoinCode,_that.requestedAt,_that.rejectedCampName,_that.rejectedAt);case _:
   return null;
 
 }
@@ -230,7 +234,7 @@ return $default(_that.uid,_that.role,_that.firstName,_that.lastName,_that.email,
 @JsonSerializable()
 
 class _AppUser extends AppUser {
-  const _AppUser({required this.uid, required this.role, required this.firstName, required this.lastName, required this.email, this.phone, this.photoUrl, this.preferredLanguage = 'ro', this.active = true, this.blocked = false, this.requestedCampId, this.requestedCampName, this.requestedJoinCode, this.requestedAt, this.rejectedCampName, this.rejectedAt}): super._();
+  const _AppUser({required this.uid, required this.role, required this.firstName, required this.lastName, required this.email, this.phone, this.photoUrl, this.preferredLanguage = 'ro', this.active = true, this.blocked = false, this.deactivated = false, this.deactivatedAt, this.deactivatedByUid, this.deactivatedByName, this.requestedCampId, this.requestedCampName, this.requestedJoinCode, this.requestedAt, this.rejectedCampName, this.rejectedAt}): super._();
   factory _AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
 
 @override final  String uid;
@@ -243,6 +247,10 @@ class _AppUser extends AppUser {
 @override@JsonKey() final  String preferredLanguage;
 @override@JsonKey() final  bool active;
 @override@JsonKey() final  bool blocked;
+@override@JsonKey() final  bool deactivated;
+@override final  String? deactivatedAt;
+@override final  String? deactivatedByUid;
+@override final  String? deactivatedByName;
 @override final  String? requestedCampId;
 @override final  String? requestedCampName;
 @override final  String? requestedJoinCode;
@@ -263,18 +271,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.role, role) || other.role == role)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.email, email) || other.email == email)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.preferredLanguage, preferredLanguage) || other.preferredLanguage == preferredLanguage)&&(identical(other.active, active) || other.active == active)&&(identical(other.blocked, blocked) || other.blocked == blocked)&&(identical(other.requestedCampId, requestedCampId) || other.requestedCampId == requestedCampId)&&(identical(other.requestedCampName, requestedCampName) || other.requestedCampName == requestedCampName)&&(identical(other.requestedJoinCode, requestedJoinCode) || other.requestedJoinCode == requestedJoinCode)&&(identical(other.requestedAt, requestedAt) || other.requestedAt == requestedAt)&&(identical(other.rejectedCampName, rejectedCampName) || other.rejectedCampName == rejectedCampName)&&(identical(other.rejectedAt, rejectedAt) || other.rejectedAt == rejectedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppUser&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.role, role) || other.role == role)&&(identical(other.firstName, firstName) || other.firstName == firstName)&&(identical(other.lastName, lastName) || other.lastName == lastName)&&(identical(other.email, email) || other.email == email)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&(identical(other.preferredLanguage, preferredLanguage) || other.preferredLanguage == preferredLanguage)&&(identical(other.active, active) || other.active == active)&&(identical(other.blocked, blocked) || other.blocked == blocked)&&(identical(other.deactivated, deactivated) || other.deactivated == deactivated)&&(identical(other.deactivatedAt, deactivatedAt) || other.deactivatedAt == deactivatedAt)&&(identical(other.deactivatedByUid, deactivatedByUid) || other.deactivatedByUid == deactivatedByUid)&&(identical(other.deactivatedByName, deactivatedByName) || other.deactivatedByName == deactivatedByName)&&(identical(other.requestedCampId, requestedCampId) || other.requestedCampId == requestedCampId)&&(identical(other.requestedCampName, requestedCampName) || other.requestedCampName == requestedCampName)&&(identical(other.requestedJoinCode, requestedJoinCode) || other.requestedJoinCode == requestedJoinCode)&&(identical(other.requestedAt, requestedAt) || other.requestedAt == requestedAt)&&(identical(other.rejectedCampName, rejectedCampName) || other.rejectedCampName == rejectedCampName)&&(identical(other.rejectedAt, rejectedAt) || other.rejectedAt == rejectedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,uid,role,firstName,lastName,email,phone,photoUrl,preferredLanguage,active,blocked,requestedCampId,requestedCampName,requestedJoinCode,requestedAt,rejectedCampName,rejectedAt);
+    return Object.hashAll([runtimeType,uid,role,firstName,lastName,email,phone,photoUrl,preferredLanguage,active,blocked,deactivated,deactivatedAt,deactivatedByUid,deactivatedByName,requestedCampId,requestedCampName,requestedJoinCode,requestedAt,rejectedCampName,rejectedAt]);
 }
 
 @override
 String toString() {
-    return 'AppUser(uid: $uid, role: $role, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, photoUrl: $photoUrl, preferredLanguage: $preferredLanguage, active: $active, blocked: $blocked, requestedCampId: $requestedCampId, requestedCampName: $requestedCampName, requestedJoinCode: $requestedJoinCode, requestedAt: $requestedAt, rejectedCampName: $rejectedCampName, rejectedAt: $rejectedAt)';
+    return 'AppUser(uid: $uid, role: $role, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, photoUrl: $photoUrl, preferredLanguage: $preferredLanguage, active: $active, blocked: $blocked, deactivated: $deactivated, deactivatedAt: $deactivatedAt, deactivatedByUid: $deactivatedByUid, deactivatedByName: $deactivatedByName, requestedCampId: $requestedCampId, requestedCampName: $requestedCampName, requestedJoinCode: $requestedJoinCode, requestedAt: $requestedAt, rejectedCampName: $rejectedCampName, rejectedAt: $rejectedAt)';
 }
 
 
@@ -285,7 +293,7 @@ abstract mixin class _$AppUserCopyWith<$Res> implements $AppUserCopyWith<$Res> {
   factory _$AppUserCopyWith(_AppUser value, $Res Function(_AppUser) _then) = __$AppUserCopyWithImpl;
 @override @useResult
 $Res call({
- String uid, UserRole role, String firstName, String lastName, String email, String? phone, String? photoUrl, String preferredLanguage, bool active, bool blocked, String? requestedCampId, String? requestedCampName, String? requestedJoinCode, String? requestedAt, String? rejectedCampName, String? rejectedAt
+ String uid, UserRole role, String firstName, String lastName, String email, String? phone, String? photoUrl, String preferredLanguage, bool active, bool blocked, bool deactivated, String? deactivatedAt, String? deactivatedByUid, String? deactivatedByName, String? requestedCampId, String? requestedCampName, String? requestedJoinCode, String? requestedAt, String? rejectedCampName, String? rejectedAt
 });
 
 
@@ -302,7 +310,7 @@ class __$AppUserCopyWithImpl<$Res>
 
 /// Create a copy of AppUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? role = null,Object? firstName = null,Object? lastName = null,Object? email = null,Object? phone = freezed,Object? photoUrl = freezed,Object? preferredLanguage = null,Object? active = null,Object? blocked = null,Object? requestedCampId = freezed,Object? requestedCampName = freezed,Object? requestedJoinCode = freezed,Object? requestedAt = freezed,Object? rejectedCampName = freezed,Object? rejectedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? role = null,Object? firstName = null,Object? lastName = null,Object? email = null,Object? phone = freezed,Object? photoUrl = freezed,Object? preferredLanguage = null,Object? active = null,Object? blocked = null,Object? deactivated = null,Object? deactivatedAt = freezed,Object? deactivatedByUid = freezed,Object? deactivatedByName = freezed,Object? requestedCampId = freezed,Object? requestedCampName = freezed,Object? requestedJoinCode = freezed,Object? requestedAt = freezed,Object? rejectedCampName = freezed,Object? rejectedAt = freezed,}) {
   return _then(_AppUser(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
@@ -314,7 +322,11 @@ as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: 
 as String?,preferredLanguage: null == preferredLanguage ? _self.preferredLanguage : preferredLanguage // ignore: cast_nullable_to_non_nullable
 as String,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,blocked: null == blocked ? _self.blocked : blocked // ignore: cast_nullable_to_non_nullable
-as bool,requestedCampId: freezed == requestedCampId ? _self.requestedCampId : requestedCampId // ignore: cast_nullable_to_non_nullable
+as bool,deactivated: null == deactivated ? _self.deactivated : deactivated // ignore: cast_nullable_to_non_nullable
+as bool,deactivatedAt: freezed == deactivatedAt ? _self.deactivatedAt : deactivatedAt // ignore: cast_nullable_to_non_nullable
+as String?,deactivatedByUid: freezed == deactivatedByUid ? _self.deactivatedByUid : deactivatedByUid // ignore: cast_nullable_to_non_nullable
+as String?,deactivatedByName: freezed == deactivatedByName ? _self.deactivatedByName : deactivatedByName // ignore: cast_nullable_to_non_nullable
+as String?,requestedCampId: freezed == requestedCampId ? _self.requestedCampId : requestedCampId // ignore: cast_nullable_to_non_nullable
 as String?,requestedCampName: freezed == requestedCampName ? _self.requestedCampName : requestedCampName // ignore: cast_nullable_to_non_nullable
 as String?,requestedJoinCode: freezed == requestedJoinCode ? _self.requestedJoinCode : requestedJoinCode // ignore: cast_nullable_to_non_nullable
 as String?,requestedAt: freezed == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable

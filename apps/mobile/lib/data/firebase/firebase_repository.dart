@@ -426,6 +426,9 @@ AppUser _parseUserDoc(
   final reqAt = (data['requestedAt'] as String?)?.trim();
   final rejCampName = (data['rejectedCampName'] as String?)?.trim();
   final rejAt = (data['rejectedAt'] as String?)?.trim();
+  final deactAt = (data['deactivatedAt'] as String?)?.trim();
+  final deactByUid = (data['deactivatedByUid'] as String?)?.trim();
+  final deactByName = (data['deactivatedByName'] as String?)?.trim();
 
   return AppUser(
     uid: uid,
@@ -438,6 +441,13 @@ AppUser _parseUserDoc(
     preferredLanguage: (data['preferredLanguage'] as String?) ?? 'ro',
     active: data['active'] is bool ? data['active'] as bool : true,
     blocked: data['blocked'] is bool ? data['blocked'] as bool : false,
+    deactivated:
+        data['deactivated'] is bool ? data['deactivated'] as bool : false,
+    deactivatedAt: (deactAt != null && deactAt.isNotEmpty) ? deactAt : null,
+    deactivatedByUid:
+        (deactByUid != null && deactByUid.isNotEmpty) ? deactByUid : null,
+    deactivatedByName:
+        (deactByName != null && deactByName.isNotEmpty) ? deactByName : null,
     requestedCampId:
         (reqCampId != null && reqCampId.isNotEmpty) ? reqCampId : null,
     requestedCampName:
@@ -750,6 +760,9 @@ class FirebaseCampRepository implements CampDataRepository {
     if (user.blocked) {
       throw const FormatException('ACCOUNT_BLOCKED');
     }
+    if (user.deactivated) {
+      throw const FormatException('ACCOUNT_DEACTIVATED');
+    }
     final valid = await _validateInviteCode(joinCode);
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final updateData = <String, dynamic>{};
@@ -859,6 +872,10 @@ class FirebaseCampRepository implements CampDataRepository {
     batch.update(userRef, {
       'active': true,
       'blocked': false,
+      'deactivated': false,
+      'deactivatedAt': FieldValue.delete(),
+      'deactivatedByUid': FieldValue.delete(),
+      'deactivatedByName': FieldValue.delete(),
       'requestedCampId': FieldValue.delete(),
       'requestedCampName': FieldValue.delete(),
       'requestedJoinCode': FieldValue.delete(),
@@ -902,6 +919,7 @@ class FirebaseCampRepository implements CampDataRepository {
     await _db.collection('users').doc(uid).update({
       'active': false,
       'blocked': false,
+      'deactivated': false,
       'requestedCampId': FieldValue.delete(),
       'requestedCampName': FieldValue.delete(),
       'requestedJoinCode': FieldValue.delete(),
@@ -919,6 +937,10 @@ class FirebaseCampRepository implements CampDataRepository {
     await _db.collection('users').doc(uid).update({
       'active': false,
       'blocked': true,
+      'deactivated': false,
+      'deactivatedAt': FieldValue.delete(),
+      'deactivatedByUid': FieldValue.delete(),
+      'deactivatedByName': FieldValue.delete(),
       'requestedCampId': FieldValue.delete(),
       'requestedCampName': FieldValue.delete(),
       'requestedJoinCode': FieldValue.delete(),
@@ -939,6 +961,10 @@ class FirebaseCampRepository implements CampDataRepository {
     await _db.collection('users').doc(uid).update({
       'blocked': false,
       'active': false,
+      'deactivated': false,
+      'deactivatedAt': FieldValue.delete(),
+      'deactivatedByUid': FieldValue.delete(),
+      'deactivatedByName': FieldValue.delete(),
       'requestedCampId': FieldValue.delete(),
       'requestedCampName': FieldValue.delete(),
       'requestedJoinCode': FieldValue.delete(),
@@ -1809,14 +1835,17 @@ class FirebaseCampRepository implements CampDataRepository {
     final users = snap.docs
         .map((d) => _parseUserDoc(d.id, d.data()))
         // Hide unverified accounts that never entered a valid camp invite code (handled in Web Admin only),
-        // while keeping active, pending-with-code, and blocked accounts (for Admin's Blocked tab).
-        .where((u) => u.active || u.hasPendingCampRequest || u.blocked)
+        // while keeping active, pending-with-code, deactivated, and blocked accounts.
+        .where(
+          (u) => u.active || u.hasPendingCampRequest || u.isDeactivated || u.blocked,
+        )
         .toList();
     users.sort((a, b) {
       int groupRank(AppUser u) {
         if (u.hasPendingCampRequest) return 0;
-        if (u.active && !u.blocked) return 1;
-        return 2; // blocked
+        if (u.active && !u.blocked && !u.deactivated) return 1;
+        if (u.isDeactivated) return 2;
+        return 3; // blocked
       }
 
       final gr = groupRank(a).compareTo(groupRank(b));
@@ -1834,11 +1863,38 @@ class FirebaseCampRepository implements CampDataRepository {
   }
 
   @override
+  Stream<Map<String, AppUser>> watchUserProfiles() {
+    return _db.collection('users').snapshots().map((snap) {
+      return {
+        for (final d in snap.docs) d.id: _parseUserDoc(d.id, d.data()),
+      };
+    });
+  }
+
+  @override
   Future<void> setUserActiveStatus({
     required String uid,
     required bool active,
+    AppUser? actor,
   }) async {
-    await _db.collection('users').doc(uid).update({'active': active});
+    if (active) {
+      await _db.collection('users').doc(uid).update({
+        'active': true,
+        'blocked': false,
+        'deactivated': false,
+        'deactivatedAt': FieldValue.delete(),
+        'deactivatedByUid': FieldValue.delete(),
+        'deactivatedByName': FieldValue.delete(),
+      });
+    } else {
+      await _db.collection('users').doc(uid).update({
+        'active': false,
+        'deactivated': true,
+        'deactivatedAt': DateTime.now().toUtc().toIso8601String(),
+        if (actor != null) 'deactivatedByUid': actor.uid,
+        if (actor != null) 'deactivatedByName': actor.fullName,
+      });
+    }
   }
 
   @override

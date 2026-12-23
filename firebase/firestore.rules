@@ -14,7 +14,8 @@ service cloud.firestore {
     function isActiveUser() {
       return isSignedIn() &&
         userDoc().get('active', false) == true &&
-        userDoc().get('blocked', false) != true;
+        userDoc().get('blocked', false) != true &&
+        userDoc().get('deactivated', false) != true;
     }
 
     function isAdmin() {
@@ -67,30 +68,33 @@ service cloud.firestore {
     }
 
     // Users collection:
-    // - Self-registered accounts start with role='instructor', active=false, blocked=false (pending)
-    // - Non-blocked pending users can update their profile (name/phone) and submit a valid non-expired camp invite code
+    // - Self-registered accounts start with role='instructor', active=false, blocked=false, deactivated=false (pending)
+    // - Non-blocked, non-deactivated pending users can update their profile (name/phone) and submit a valid non-expired camp invite code
     //   (`requestedCampId` / `requestedJoinCode`). They CANNOT self-activate EXCEPT when the camp invite explicitly has
-    //   `autoApprove == true` (per-camp Direct Instructor Enrollment setting). Blocked users can NEVER self-activate or unblock.
+    //   `autoApprove == true` (per-camp Direct Instructor Enrollment setting). Blocked or deactivated users can NEVER self-activate.
     // - Admin OR any manager of `requestedCampId` (`canManageCamp`) can:
     //     1. Approve (`active: false -> true`, clearing requested/rejected fields), OR
     //     2. Reject (`active` stays false, preserving user's name/phone, clearing requestedCamp* and recording rejectedCampName/At)
-    // - Only Admin can block/unblock accounts (`blocked: true/false`), change user roles, or delete user documents
+    // - Only Admin can deactivate/reactivate (`deactivated: true/false`), block/unblock (`blocked: true/false`), change roles, or delete users
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
       allow create: if isSignedIn() &&
         request.auth.uid == uid &&
         request.resource.data.role == 'instructor' &&
         request.resource.data.active == false &&
-        request.resource.data.get('blocked', false) == false;
+        request.resource.data.get('blocked', false) == false &&
+        request.resource.data.get('deactivated', false) == false;
       allow update: if isAdmin() || (
-        // Camp Manager / Co-Manager of requestedCampId can APPROVE or REJECT a pending non-blocked request
+        // Camp Manager / Co-Manager of requestedCampId can APPROVE or REJECT a pending non-blocked, non-deactivated request
         resource.data.get('active', false) == false &&
         resource.data.get('blocked', false) != true &&
+        resource.data.get('deactivated', false) != true &&
         resource.data.get('requestedCampId', '') is string &&
         resource.data.get('requestedCampId', '').size() > 0 &&
         canManageCamp(resource.data.requestedCampId) &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
         request.resource.data.get('blocked', false) == false &&
+        request.resource.data.get('deactivated', false) == false &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'active',
           'requestedCampId',
@@ -101,12 +105,14 @@ service cloud.firestore {
           'rejectedAt',
         ])
       ) || (
-        // Self-update: blocked users cannot modify anything; role and blocked must NEVER change.
+        // Self-update: blocked or deactivated users cannot modify anything; role, blocked, and deactivated must NEVER change.
         // `active` must stay unchanged unless self-activating via a valid invite with `autoApprove == true`.
         isSignedIn() &&
         request.auth.uid == uid &&
         resource.data.get('blocked', false) != true &&
         request.resource.data.get('blocked', false) != true &&
+        resource.data.get('deactivated', false) != true &&
+        request.resource.data.get('deactivated', false) != true &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
         (
           (

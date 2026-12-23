@@ -282,13 +282,19 @@ abstract class CampDataRepository {
     String? joinCode,
   });
 
-  /// Admin or Camp Manager: lists all users (pending & active) for approval or camp assignment.
+  /// Admin or Camp Manager: lists all users (pending, active, deactivated, blocked).
   Future<List<AppUser>> listAllUsers();
 
-  /// Admin or Camp Manager (pending -> active only): approves or deactivates an account.
+  /// Live map of `uid -> AppUser` for displaying real-time account status badges
+  /// (deactivated / blocked warnings) across camps, groups, and user management screens.
+  Stream<Map<String, AppUser>> watchUserProfiles();
+
+  /// Admin-only: activates/reactivates (`active: true, deactivated: false`) or
+  /// deactivates (`active: false, deactivated: true`) an account.
   Future<void> setUserActiveStatus({
     required String uid,
     required bool active,
+    AppUser? actor,
   });
 
   /// Admin-only: changes a user's global role (`admin`, `camp_manager`, `instructor`).

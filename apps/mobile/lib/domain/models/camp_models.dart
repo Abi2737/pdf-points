@@ -73,6 +73,10 @@ abstract class AppUser with _$AppUser {
     @Default('ro') String preferredLanguage,
     @Default(true) bool active,
     @Default(false) bool blocked,
+    @Default(false) bool deactivated,
+    String? deactivatedAt,
+    String? deactivatedByUid,
+    String? deactivatedByName,
     String? requestedCampId,
     String? requestedCampName,
     String? requestedJoinCode,
@@ -89,8 +93,13 @@ abstract class AppUser with _$AppUser {
       role == UserRole.admin || role == UserRole.campManager;
   bool get canApproveInstructors =>
       role == UserRole.admin || role == UserRole.campManager;
+  bool get isDeactivated => !active && !blocked && deactivated;
   bool get hasPendingCampRequest =>
-      !active && !blocked && requestedCampId != null && requestedCampId!.isNotEmpty;
+      !active &&
+      !blocked &&
+      !deactivated &&
+      requestedCampId != null &&
+      requestedCampId!.isNotEmpty;
 
   factory AppUser.fromJson(Map<String, dynamic> json) => _$AppUserFromJson(json);
 }

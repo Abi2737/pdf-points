@@ -1766,4 +1766,94 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get refresh => 'Actualizează';
+
+  @override
+  String manageUsersTabDeactivated(int count) {
+    return 'Dezactivate ($count)';
+  }
+
+  @override
+  String get manageUsersEmptyDeactivated => 'Nu există conturi dezactivate.';
+
+  @override
+  String get deactivatedBadge => 'DEZACTIVAT';
+
+  @override
+  String get reactivateAccountBtn => 'Reactivează';
+
+  @override
+  String get reactivateDialogTitle => 'Reactivezi contul?';
+
+  @override
+  String reactivateDialogBody(String name, String email) {
+    return '$name ($email) va primi din nou acces în aplicație și la taberele în care este înrolat.';
+  }
+
+  @override
+  String get reactivateConfirmBtn => 'Reactivează';
+
+  @override
+  String accountReactivatedSnack(String name) {
+    return '$name a fost reactivat ✓';
+  }
+
+  @override
+  String accountDeactivatedSnack(String name) {
+    return '$name a fost dezactivat.';
+  }
+
+  @override
+  String get pendingDeactivatedTitle => 'Cont dezactivat';
+
+  @override
+  String get pendingDeactivatedHeadline =>
+      'Contul tău a fost dezactivat temporar';
+
+  @override
+  String get pendingDeactivatedBody =>
+      'Accesul tău în aplicația PdF Points a fost suspendat de un administrator. Contactează administratorul pentru reactivarea contului.';
+
+  @override
+  String get accountStatusDeactivatedTitle => 'Cont dezactivat';
+
+  @override
+  String accountStatusDeactivatedBody(String name) {
+    return 'Contul lui $name este dezactivat și nu mai poate accesa aplicația.\n\nUn Admin îl poate reactiva din Setări → Instructori & Aprobări → tab Dezactivate.';
+  }
+
+  @override
+  String accountStatusDeactivatedBodyBy(String name, String by) {
+    return 'Contul lui $name este dezactivat (de către $by) și nu mai poate accesa aplicația.\n\nUn Admin îl poate reactiva din Setări → Instructori & Aprobări → tab Dezactivate.';
+  }
+
+  @override
+  String get accountStatusBlockedTitle => 'Cont blocat';
+
+  @override
+  String accountStatusBlockedBody(String name) {
+    return 'Contul lui $name este blocat și nu are acces în aplicația instructorilor.\n\nUn Admin îl poate debloca sau șterge din Setări → Instructori & Aprobări → tab Blocate.';
+  }
+
+  @override
+  String get accountStatusTooltipDeactivated =>
+      'Cont dezactivat — apasă pentru detalii';
+
+  @override
+  String get accountStatusTooltipBlocked =>
+      'Cont blocat — apasă pentru detalii';
+
+  @override
+  String get closeBtn => 'Închide';
+
+  @override
+  String get showCodeTooltip => 'Arată codul';
+
+  @override
+  String get hideCodeTooltip => 'Ascunde codul';
+
+  @override
+  String get codeCopiedHiddenSnack => 'Cod invitație copiat în clipboard ✓';
+
+  @override
+  String get campCreatedHiddenSnack => 'Tabără creată ✓';
 }

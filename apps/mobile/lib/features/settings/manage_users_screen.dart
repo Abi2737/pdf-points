@@ -10,10 +10,10 @@ import '../../domain/models/camp_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../camps/pending_requests_widgets.dart';
 
-enum _UsersTab { pending, active, blocked }
+enum _UsersTab { pending, active, deactivated, blocked }
 
 /// Dedicated full-screen page for managing instructors, roles, pending approval
-/// requests, and (for Admins) blocked accounts (unblock or delete profile).
+/// requests, and (for Admins) deactivated & blocked accounts.
 class ManageUsersScreen extends ConsumerStatefulWidget {
   const ManageUsersScreen({super.key});
 
@@ -122,16 +122,17 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     }
   }
 
-  Future<void> _deactivateUser(AppUser u, AppLocalizations l10n) async {
+  Future<void> _deactivateUser(
+    AppUser u,
+    AppUser? actor,
+    AppLocalizations l10n,
+  ) async {
+    final name = u.fullName.isEmpty ? u.email : u.fullName;
     final ok = await showDialog<bool>(
       context: context,
       builder: (cCtx) => AlertDialog(
         title: Text(l10n.deactivateAccountTitle),
-        content: Text(
-          l10n.deactivateAccountBody(
-            u.fullName.isEmpty ? u.email : u.fullName,
-          ),
-        ),
+        content: Text(l10n.deactivateAccountBody(name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(cCtx).pop(false),
@@ -140,7 +141,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
           FilledButton(
             key: const Key('confirm_deactivate_user_btn'),
             style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.crimson,
+              backgroundColor: AppTheme.amber,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(cCtx).pop(true),
@@ -155,7 +156,9 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
       await ref.read(campRepositoryProvider).setUserActiveStatus(
             uid: u.uid,
             active: false,
+            actor: actor,
           );
+      _showSnack(l10n.accountDeactivatedSnack(name));
       await _loadUsers();
     } catch (e) {
       _showSnack('$e');
@@ -164,7 +167,48 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     }
   }
 
-  Future<void> _blockActiveUser(AppUser u, AppLocalizations l10n) async {
+  Future<void> _reactivateUser(
+    AppUser u,
+    AppUser? actor,
+    AppLocalizations l10n,
+  ) async {
+    final name = u.fullName.isEmpty ? u.email : u.fullName;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (cCtx) => AlertDialog(
+        title: Text(l10n.reactivateDialogTitle),
+        content: Text(l10n.reactivateDialogBody(name, u.email)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(cCtx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const Key('confirm_reactivate_user_btn'),
+            onPressed: () => Navigator.of(cCtx).pop(true),
+            child: Text(l10n.reactivateConfirmBtn),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busyUids.add(u.uid));
+    try {
+      await ref.read(campRepositoryProvider).setUserActiveStatus(
+            uid: u.uid,
+            active: true,
+            actor: actor,
+          );
+      _showSnack(l10n.accountReactivatedSnack(name));
+      await _loadUsers();
+    } catch (e) {
+      _showSnack('$e');
+    } finally {
+      if (mounted) setState(() => _busyUids.remove(u.uid));
+    }
+  }
+
+  Future<void> _blockUser(AppUser u, AppLocalizations l10n) async {
     final ok = await confirmBlockPendingUserDialog(
       context,
       pendingUser: u,
@@ -256,8 +300,13 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
       return managedCampIds.contains(u.requestedCampId);
     }).toList();
 
-    final allActive =
-        _allUsers.where((u) => u.active && !u.blocked).toList();
+    final allActive = _allUsers
+        .where((u) => u.active && !u.blocked && !u.deactivated)
+        .toList();
+
+    final allDeactivated = (actor?.isAdmin ?? false)
+        ? _allUsers.where((u) => u.isDeactivated).toList()
+        : const <AppUser>[];
 
     final allBlocked = (actor?.isAdmin ?? false)
         ? _allUsers.where((u) => u.blocked).toList()
@@ -270,19 +319,62 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
           allPending.isNotEmpty ? _UsersTab.pending : _UsersTab.active;
     }
 
-    // If Blocked tab becomes empty (e.g. last blocked account unblocked/deleted), return to Active
+    final showDeactivatedTab =
+        (actor?.isAdmin ?? false) && allDeactivated.isNotEmpty;
     final showBlockedTab = (actor?.isAdmin ?? false) && allBlocked.isNotEmpty;
-    final effectiveTab = (!showBlockedTab && _selectedTab == _UsersTab.blocked)
-        ? _UsersTab.active
-        : _selectedTab;
+
+    _UsersTab effectiveTab = _selectedTab;
+    if (!showDeactivatedTab && effectiveTab == _UsersTab.deactivated) {
+      effectiveTab = _UsersTab.active;
+    }
+    if (!showBlockedTab && effectiveTab == _UsersTab.blocked) {
+      effectiveTab = _UsersTab.active;
+    }
 
     final query = _searchCtrl.text.trim();
     final filteredPending =
         allPending.where((u) => _matchesSearch(u, query)).toList();
     final filteredActive =
         allActive.where((u) => _matchesSearch(u, query)).toList();
+    final filteredDeactivated =
+        allDeactivated.where((u) => _matchesSearch(u, query)).toList();
     final filteredBlocked =
         allBlocked.where((u) => _matchesSearch(u, query)).toList();
+
+    final visibleTabs = <Widget>[
+      _TabPill(
+        key: const Key('users_tab_pending'),
+        label: l10n.manageUsersTabPending(allPending.length),
+        selected: effectiveTab == _UsersTab.pending,
+        accentColor: allPending.isNotEmpty ? AppTheme.amber : primary,
+        onTap: () => setState(() => _selectedTab = _UsersTab.pending),
+      ),
+      _TabPill(
+        key: const Key('users_tab_active'),
+        label: l10n.manageUsersTabActive(allActive.length),
+        selected: effectiveTab == _UsersTab.active,
+        accentColor: primary,
+        onTap: () => setState(() => _selectedTab = _UsersTab.active),
+      ),
+      if (showDeactivatedTab)
+        _TabPill(
+          key: const Key('users_tab_deactivated'),
+          label: l10n.manageUsersTabDeactivated(allDeactivated.length),
+          selected: effectiveTab == _UsersTab.deactivated,
+          accentColor: AppTheme.amber,
+          onTap: () => setState(() => _selectedTab = _UsersTab.deactivated),
+        ),
+      if (showBlockedTab)
+        _TabPill(
+          key: const Key('users_tab_blocked'),
+          label: l10n.manageUsersTabBlocked(allBlocked.length),
+          selected: effectiveTab == _UsersTab.blocked,
+          accentColor: AppTheme.crimson,
+          onTap: () => setState(() => _selectedTab = _UsersTab.blocked),
+        ),
+    ];
+
+    final isScrollableTabs = visibleTabs.length > 2;
 
     return Scaffold(
       body: SafeArea(
@@ -362,7 +454,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
               ),
             ),
 
-            // Dynamic Tab Bar (Pending | Active | Blocked [only when >0 for Admin])
+            // Dynamic Tab Bar: equal-width for 2 tabs, horizontal scrollable for 3-4 tabs so labels never clip!
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
               child: Container(
@@ -372,46 +464,27 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
                   borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                   border: Border.all(color: border),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _TabPill(
-                        key: const Key('users_tab_pending'),
-                        label: l10n.manageUsersTabPending(allPending.length),
-                        selected: effectiveTab == _UsersTab.pending,
-                        accentColor: allPending.isNotEmpty
-                            ? AppTheme.amber
-                            : primary,
-                        onTap: () =>
-                            setState(() => _selectedTab = _UsersTab.pending),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: _TabPill(
-                        key: const Key('users_tab_active'),
-                        label: l10n.manageUsersTabActive(allActive.length),
-                        selected: effectiveTab == _UsersTab.active,
-                        accentColor: primary,
-                        onTap: () =>
-                            setState(() => _selectedTab = _UsersTab.active),
-                      ),
-                    ),
-                    if (showBlockedTab) ...[
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: _TabPill(
-                          key: const Key('users_tab_blocked'),
-                          label: l10n.manageUsersTabBlocked(allBlocked.length),
-                          selected: effectiveTab == _UsersTab.blocked,
-                          accentColor: AppTheme.crimson,
-                          onTap: () =>
-                              setState(() => _selectedTab = _UsersTab.blocked),
+                child: isScrollableTabs
+                    ? SingleChildScrollView(
+                        key: const Key('manage_users_tabs_scroll'),
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < visibleTabs.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 4),
+                              visibleTabs[i],
+                            ],
+                          ],
                         ),
+                      )
+                    : Row(
+                        children: [
+                          for (var i = 0; i < visibleTabs.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 4),
+                            Expanded(child: visibleTabs[i]),
+                          ],
+                        ],
                       ),
-                    ],
-                  ],
-                ),
               ),
             ),
 
@@ -451,6 +524,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
                             query: query,
                             pendingUsers: filteredPending,
                             activeUsers: filteredActive,
+                            deactivatedUsers: filteredDeactivated,
                             blockedUsers: filteredBlocked,
                             primary: primary,
                             muted: muted,
@@ -471,6 +545,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     required String query,
     required List<AppUser> pendingUsers,
     required List<AppUser> activeUsers,
+    required List<AppUser> deactivatedUsers,
     required List<AppUser> blockedUsers,
     required Color primary,
     required Color muted,
@@ -536,6 +611,37 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
             actor: actor,
             l10n: l10n,
             primary: primary,
+            muted: muted,
+          );
+        },
+      );
+    }
+
+    if (tab == _UsersTab.deactivated) {
+      if (deactivatedUsers.isEmpty) {
+        return ListView(
+          padding: listPadding,
+          children: [
+            _EmptyStateCard(
+              icon: Icons.warning_amber_rounded,
+              message: query.isNotEmpty
+                  ? l10n.manageUsersNoSearchResults
+                  : l10n.manageUsersEmptyDeactivated,
+            ),
+          ],
+        );
+      }
+      return ListView.separated(
+        padding: listPadding,
+        itemCount: deactivatedUsers.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (ctx, idx) {
+          final u = deactivatedUsers[idx];
+          return _buildDeactivatedUserCard(
+            ctx,
+            user: u,
+            actor: actor,
+            l10n: l10n,
             muted: muted,
           );
         },
@@ -707,9 +813,9 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
                 } else if (action == 'role_admin') {
                   await _changeRole(user, UserRole.admin);
                 } else if (action == 'deactivate') {
-                  await _deactivateUser(user, l10n);
+                  await _deactivateUser(user, actor, l10n);
                 } else if (action == 'block') {
-                  await _blockActiveUser(user, l10n);
+                  await _blockUser(user, l10n);
                 }
               },
               itemBuilder: (_) => [
@@ -801,6 +907,144 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
                 ),
               ],
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeactivatedUserCard(
+    BuildContext context, {
+    required AppUser user,
+    required AppUser? actor,
+    required AppLocalizations l10n,
+    required Color muted,
+  }) {
+    final busy = _busyUids.contains(user.uid);
+    final phone = user.phone?.trim() ?? '';
+
+    return Container(
+      key: Key('deactivated_user_card_${user.uid}'),
+      decoration: AppTheme.cardDecoration(
+        context,
+        borderColor: AppTheme.amber.withValues(alpha: 0.45),
+        borderWidth: 1.15,
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppTheme.amber.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppTheme.amber,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            user.fullName.isEmpty ? user.email : user.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.amber.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            l10n.deactivatedBadge,
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.amber,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      phone.isNotEmpty ? '${user.email} · $phone' : user.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  key: Key('reactivate_user_${user.uid}'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  onPressed:
+                      busy ? null : () => _reactivateUser(user, actor, l10n),
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
+                  label: Text(
+                    l10n.reactivateAccountBtn,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: Key('block_deactivated_user_${user.uid}'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    foregroundColor: AppTheme.crimson,
+                    side: BorderSide(
+                      color: AppTheme.crimson.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  onPressed: busy ? null : () => _blockUser(user, l10n),
+                  icon: const Icon(Icons.block_rounded, size: 16),
+                  label: Text(
+                    l10n.pendingShortBlockBtn,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -977,7 +1221,7 @@ class _TabPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.radiusSmall - 3),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           child: Text(
             label,
             textAlign: TextAlign.center,

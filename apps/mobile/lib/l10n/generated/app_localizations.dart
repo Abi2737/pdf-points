@@ -3107,6 +3107,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get refresh;
+
+  /// No description provided for @manageUsersTabDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivated ({count})'**
+  String manageUsersTabDeactivated(int count);
+
+  /// No description provided for @manageUsersEmptyDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'No deactivated accounts.'**
+  String get manageUsersEmptyDeactivated;
+
+  /// No description provided for @deactivatedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'DEACTIVATED'**
+  String get deactivatedBadge;
+
+  /// No description provided for @reactivateAccountBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get reactivateAccountBtn;
+
+  /// No description provided for @reactivateDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate account?'**
+  String get reactivateDialogTitle;
+
+  /// No description provided for @reactivateDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({email}) will regain access to the app and their enrolled camps.'**
+  String reactivateDialogBody(String name, String email);
+
+  /// No description provided for @reactivateConfirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get reactivateConfirmBtn;
+
+  /// No description provided for @accountReactivatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has been reactivated ✓'**
+  String accountReactivatedSnack(String name);
+
+  /// No description provided for @accountDeactivatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has been deactivated.'**
+  String accountDeactivatedSnack(String name);
+
+  /// No description provided for @pendingDeactivatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deactivated'**
+  String get pendingDeactivatedTitle;
+
+  /// No description provided for @pendingDeactivatedHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is temporarily deactivated'**
+  String get pendingDeactivatedHeadline;
+
+  /// No description provided for @pendingDeactivatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to PdF Points has been suspended by an administrator. Contact an administrator to reactivate your account.'**
+  String get pendingDeactivatedBody;
+
+  /// No description provided for @accountStatusDeactivatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivated account'**
+  String get accountStatusDeactivatedTitle;
+
+  /// No description provided for @accountStatusDeactivatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} currently has a deactivated account and cannot access the app.\n\nAn Admin can reactivate it from Settings → Instructors & Approvals → Deactivated tab.'**
+  String accountStatusDeactivatedBody(String name);
+
+  /// No description provided for @accountStatusDeactivatedBodyBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} currently has a deactivated account (deactivated by {by}) and cannot access the app.\n\nAn Admin can reactivate it from Settings → Instructors & Approvals → Deactivated tab.'**
+  String accountStatusDeactivatedBodyBy(String name, String by);
+
+  /// No description provided for @accountStatusBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked account'**
+  String get accountStatusBlockedTitle;
+
+  /// No description provided for @accountStatusBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s account is blocked and restricted from using the instructor app.\n\nAn Admin can unblock or delete the profile from Settings → Instructors & Approvals → Blocked tab.'**
+  String accountStatusBlockedBody(String name);
+
+  /// No description provided for @accountStatusTooltipDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deactivated — tap for info'**
+  String get accountStatusTooltipDeactivated;
+
+  /// No description provided for @accountStatusTooltipBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Account blocked — tap for info'**
+  String get accountStatusTooltipBlocked;
+
+  /// No description provided for @closeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeBtn;
+
+  /// No description provided for @showCodeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show code'**
+  String get showCodeTooltip;
+
+  /// No description provided for @hideCodeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide code'**
+  String get hideCodeTooltip;
+
+  /// No description provided for @codeCopiedHiddenSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code copied to clipboard ✓'**
+  String get codeCopiedHiddenSnack;
+
+  /// No description provided for @campCreatedHiddenSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp created ✓'**
+  String get campCreatedHiddenSnack;
 }
 
 class _AppLocalizationsDelegate

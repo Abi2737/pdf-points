@@ -404,7 +404,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
     final relTime = _formatRelativeTime(pendingUser.requestedAt, l10n);
     final campLabel = (pendingUser.requestedCampName?.trim().isNotEmpty ?? false)
         ? pendingUser.requestedCampName!.trim()
-        : (pendingUser.requestedJoinCode ?? pendingUser.requestedCampId ?? '');
+        : (pendingUser.requestedCampId ?? '');
     final phone = pendingUser.phone?.trim() ?? '';
 
     return Padding(

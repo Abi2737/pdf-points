@@ -14,6 +14,7 @@ import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/repositories/camp_repository.dart';
+import '../camps/account_status_badge.dart';
 import 'add_lift_sheet.dart';
 import 'person_lifts_sheet.dart';
 import 'whatsapp_summary_sheet.dart';
@@ -1574,6 +1575,12 @@ class GroupScreen extends ConsumerWidget {
                       children: List.generate(guestsToday.length, (idx) {
                         final g = guestsToday[idx];
                         final cat = g.effectiveCategory(camp.pricingCategory);
+                        final usersMap =
+                            ref.watch(allUsersMapProvider).valueOrNull ??
+                                const <String, AppUser>{};
+                        final linkedUser = g.isInstructor
+                            ? usersMap[g.linkedUserId ?? g.id]
+                            : null;
                         return Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1587,6 +1594,14 @@ class GroupScreen extends ConsumerWidget {
                               pointsToday: dayPts[g.id] ?? 0,
                               ronToday: _ronTotal(dayEvents, g.id),
                               ptsUnit: s.ptsUnit,
+                              statusBadge: linkedUser != null &&
+                                      (!linkedUser.active || linkedUser.blocked)
+                                  ? AccountStatusWarningButton(
+                                      linkedUser: linkedUser,
+                                      currentActor: user,
+                                      fallbackName: g.fullName,
+                                    )
+                                  : null,
                               onTap: () => PersonLiftsSheet.show(
                                 context: context,
                                 bundle: bundle,
@@ -1625,6 +1640,7 @@ class _PersonTileRow extends StatelessWidget {
   final double ronToday;
   final String ptsUnit;
   final bool isInstructor;
+  final Widget? statusBadge;
   final VoidCallback? onCall;
   final VoidCallback onTap;
 
@@ -1637,6 +1653,7 @@ class _PersonTileRow extends StatelessWidget {
     required this.ronToday,
     required this.ptsUnit,
     this.isInstructor = false,
+    this.statusBadge,
     this.onCall,
     required this.onTap,
   });
@@ -1688,14 +1705,24 @@ class _PersonTileRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      person.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            person.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (statusBadge != null) ...[
+                          const SizedBox(width: 6),
+                          statusBadge!,
+                        ],
+                      ],
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty)
                       Text(

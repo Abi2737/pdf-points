@@ -61,6 +61,7 @@ Future<void> showImportExcelCampsDialog(
   final l10n = s.l10n;
   bool shiftTo2027 = true;
   bool emptyCamp = true;
+  bool showPreviewCodes = false;
   bool importing = false;
   final rawFiles = <({String name, List<int> bytes})>[];
   List<ParsedExcelCamp> parsedCamps = const [];
@@ -216,16 +217,50 @@ Future<void> showImportExcelCampsDialog(
                                 ),
                                 style: const TextStyle(fontSize: 12),
                               ),
-                              Text(
-                                l10n.importExcelCodeExpires(
-                                  pc.camp.joinCode,
-                                  expDate,
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.sprucePrimary,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      l10n.importExcelCodeExpires(
+                                        showPreviewCodes
+                                            ? pc.camp.joinCode
+                                            : '••••••••',
+                                        expDate,
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.sprucePrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    key: const Key(
+                                      'toggle_import_excel_codes_visibility',
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 28,
+                                      minHeight: 28,
+                                    ),
+                                    tooltip: showPreviewCodes
+                                        ? l10n.hideCodeTooltip
+                                        : l10n.showCodeTooltip,
+                                    icon: Icon(
+                                      showPreviewCodes
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      size: 16,
+                                      color: AppTheme.sprucePrimary,
+                                    ),
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        showPreviewCodes = !showPreviewCodes;
+                                      });
+                                    },
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -329,6 +364,7 @@ Future<void> showCreateCampManuallySheet(
   DateTime startDate = defaultRange.startDate;
   DateTime endDate = defaultRange.endDate;
   bool allowDirectInstructorJoin = false;
+  bool obscureCode = true;
   bool codeTouched = false;
   final savingNotifier = ValueNotifier<bool>(false);
   final tickNotifier = ValueNotifier<int>(0);
@@ -405,7 +441,7 @@ Future<void> showCreateCampManuallySheet(
                                 allowDirectInstructorJoin,
                           );
 
-                          final created = await ref
+                          await ref
                               .read(campRepositoryProvider)
                               .createManualCamp(
                                 camp: camp,
@@ -419,9 +455,7 @@ Future<void> showCreateCampManuallySheet(
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 behavior: SnackBarBehavior.floating,
-                                content: Text(
-                                  l10n.campCreatedSnack(created.joinCode),
-                                ),
+                                content: Text(l10n.campCreatedHiddenSnack),
                               ),
                             );
                           }
@@ -505,6 +539,9 @@ Future<void> showCreateCampManuallySheet(
                     TextField(
                       key: const Key('create_camp_code_input'),
                       controller: codeCtrl,
+                      obscureText: obscureCode,
+                      enableSuggestions: false,
+                      autocorrect: false,
                       onChanged: (_) {
                         codeTouched = true;
                         tickNotifier.value++;
@@ -512,8 +549,30 @@ Future<void> showCreateCampManuallySheet(
                       decoration: InputDecoration(
                         labelText: l10n.instructorInviteCodeLabel,
                         prefixIcon: const Icon(Icons.key_rounded),
-                        suffixIcon: codeCtrl.text.isNotEmpty
-                            ? IconButton(
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: const Key(
+                                'toggle_create_camp_code_visibility',
+                              ),
+                              tooltip: obscureCode
+                                  ? l10n.showCodeTooltip
+                                  : l10n.hideCodeTooltip,
+                              icon: Icon(
+                                obscureCode
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 20,
+                                color: AppTheme.mutedText(ctx),
+                              ),
+                              onPressed: () {
+                                obscureCode = !obscureCode;
+                                tickNotifier.value++;
+                              },
+                            ),
+                            if (codeCtrl.text.isNotEmpty)
+                              IconButton(
                                 key: const Key('clear_create_camp_code_btn'),
                                 tooltip: l10n.clear,
                                 icon: Icon(
@@ -526,8 +585,9 @@ Future<void> showCreateCampManuallySheet(
                                   codeTouched = true;
                                   tickNotifier.value++;
                                 },
-                              )
-                            : null,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),

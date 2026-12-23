@@ -220,6 +220,9 @@ class LocalDemoCampRepository implements CampDataRepository {
     if (user.blocked) {
       throw const FormatException('ACCOUNT_BLOCKED');
     }
+    if (user.deactivated) {
+      throw const FormatException('ACCOUNT_DEACTIVATED');
+    }
     final code = joinCode.trim().toLowerCase();
     if (code == 'expired') {
       throw const FormatException('EXPIRED_CODE');
@@ -366,6 +369,10 @@ class LocalDemoCampRepository implements CampDataRepository {
       _pendingUsers[idx] = _pendingUsers[idx].copyWith(
         active: false,
         blocked: true,
+        deactivated: false,
+        deactivatedAt: null,
+        deactivatedByUid: null,
+        deactivatedByName: null,
         requestedCampId: null,
         requestedCampName: null,
         requestedJoinCode: null,
@@ -373,7 +380,7 @@ class LocalDemoCampRepository implements CampDataRepository {
       );
     } else if (uid == kDemoInstructorUser.uid) {
       _pendingUsers.add(
-        kDemoInstructorUser.copyWith(active: false, blocked: true),
+        kDemoInstructorUser.copyWith(active: false, blocked: true, deactivated: false),
       );
     }
     _ctrl.add(null);
@@ -387,6 +394,10 @@ class LocalDemoCampRepository implements CampDataRepository {
       _pendingUsers[idx] = _pendingUsers[idx].copyWith(
         blocked: false,
         active: false,
+        deactivated: false,
+        deactivatedAt: null,
+        deactivatedByUid: null,
+        deactivatedByName: null,
         requestedCampId: null,
         requestedCampName: null,
         requestedJoinCode: null,
@@ -830,20 +841,53 @@ class LocalDemoCampRepository implements CampDataRepository {
       for (final u in _pendingUsers) u.uid: u,
     };
     return byUid.values
-        .where((u) => u.active || u.hasPendingCampRequest || u.blocked)
+        .where(
+          (u) => u.active || u.hasPendingCampRequest || u.isDeactivated || u.blocked,
+        )
         .toList();
+  }
+
+  @override
+  Stream<Map<String, AppUser>> watchUserProfiles() async* {
+    Map<String, AppUser> snapshot() => {
+          kDemoInstructorUser.uid: kDemoInstructorUser,
+          for (final u in _pendingUsers) u.uid: u,
+        };
+    yield snapshot();
+    await for (final _ in _ctrl.stream) {
+      yield snapshot();
+    }
   }
 
   @override
   Future<void> setUserActiveStatus({
     required String uid,
     required bool active,
+    AppUser? actor,
   }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    AppUser apply(AppUser u) => active
+        ? u.copyWith(
+            active: true,
+            blocked: false,
+            deactivated: false,
+            deactivatedAt: null,
+            deactivatedByUid: null,
+            deactivatedByName: null,
+          )
+        : u.copyWith(
+            active: false,
+            deactivated: true,
+            deactivatedAt: nowIso,
+            deactivatedByUid: actor?.uid,
+            deactivatedByName: actor?.fullName,
+          );
+
     final idx = _pendingUsers.indexWhere((u) => u.uid == uid);
     if (idx != -1) {
-      _pendingUsers[idx] = _pendingUsers[idx].copyWith(active: active);
+      _pendingUsers[idx] = apply(_pendingUsers[idx]);
     } else if (uid == kDemoInstructorUser.uid) {
-      _pendingUsers.add(kDemoInstructorUser.copyWith(active: active));
+      _pendingUsers.add(apply(kDemoInstructorUser));
     }
     _ctrl.add(null);
   }
