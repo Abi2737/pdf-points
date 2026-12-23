@@ -110,7 +110,9 @@ service cloud.firestore {
         isSignedIn() &&
         request.auth.uid == uid &&
         resource.data.get('blocked', false) != true &&
+        request.resource.data.get('blocked', false) != true &&
         resource.data.get('deactivated', false) != true &&
+        request.resource.data.get('deactivated', false) != true &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
         (
           (
@@ -196,8 +198,14 @@ service cloud.firestore {
 
     // Camps and all camp subcollections
     match /camps/{campId} {
-      // Admin sees all camps; managers & instructors see only camps where they are in managerIds or instructorIds
-      allow read: if isAdmin() || isEnrolledInCamp(campId);
+      // Admin sees all camps; managers & instructors see only camps where they are in managerIds or instructorIds.
+      // Check resource.data directly (no redundant self-get) so both doc `get` and collection `list` queries succeed cleanly.
+      allow read: if isAdmin() || (
+        isStaff() && (
+          request.auth.uid in resource.data.get('instructorIds', []) ||
+          request.auth.uid in resource.data.get('managerIds', [])
+        )
+      );
       // Admin or camp_manager can create camps (creator MUST include themselves in managerIds)
       allow create: if isAdmin() || (
         isCampManagerRole() &&

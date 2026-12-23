@@ -6,15 +6,36 @@ import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/camp_repository.dart';
 import 'app_providers.dart';
 
+/// Emits a non-null session key only while Demo Mode or an active authenticated user
+/// is authorized to read camp data. Watching this inside every camp/subcollection
+/// StreamProvider guarantees:
+/// 1. Zero unauthenticated Firestore listeners before login or during sign-out.
+/// 2. Automatic listener teardown & fresh re-subscription on account switch
+///    (prevents streams from staying stuck in `AsyncError(permission-denied)`).
+final _campAuthSessionProvider = Provider<String?>((ref) {
+  if (ref.watch(isDemoModeProvider)) return 'demo';
+  final user = ref.watch(currentUserProvider).valueOrNull;
+  if (user == null ||
+      user.blocked ||
+      user.deactivated ||
+      (!user.active && !user.isAdmin)) {
+    return null;
+  }
+  return '${user.uid}:${user.role.name}:${user.active}';
+});
+
 /// Shared global Poiana Brașov lift-point overrides stream (single listener app-wide).
 final globalLiftPointsProvider =
     StreamProvider<Map<String, GlobalLiftPointOverride>>((ref) {
+  if (ref.watch(_campAuthSessionProvider) == null) return Stream.value(const {});
   return ref.watch(groupLiftRepositoryProvider).watchGlobalLiftPoints();
 });
 
 /// Raw camp document stream for [campId].
 final _rawCampDocProvider = StreamProvider.family<Camp?, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(null);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(null);
+  }
   return ref.watch(campRepositoryProvider).watchCamp(campId);
 });
 
@@ -39,49 +60,65 @@ final campDocProvider = Provider.family<AsyncValue<Camp?>, String>((ref, campId)
 /// Granular per-subcollection stream providers (single shared Firestore listener per campId).
 final campParticipantsProvider =
     StreamProvider.family<List<Participant>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(groupLiftRepositoryProvider).watchParticipants(campId);
 });
 
 final campGroupsProvider =
     StreamProvider.family<List<SkiGroup>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(groupLiftRepositoryProvider).watchGroups(campId);
 });
 
 final campLiftEventsProvider =
     StreamProvider.family<List<LiftEvent>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(groupLiftRepositoryProvider).watchLiftEvents(campId);
 });
 
 final campCardsProvider =
     StreamProvider.family<List<SkiCard>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(groupLiftRepositoryProvider).watchCards(campId);
 });
 
 final campTransferNoticesProvider =
     StreamProvider.family<List<GroupTransferNotice>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(groupLiftRepositoryProvider).watchTransferNotices(campId);
 });
 
 final campAlertsProvider =
     StreamProvider.family<List<CampAlert>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(trackingAlertRepositoryProvider).watchAlerts(campId);
 });
 
 final campLiveLocationsProvider =
     StreamProvider.family<List<LiveLocation>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(trackingAlertRepositoryProvider).watchLiveLocations(campId);
 });
 
 final campGpxTracksProvider =
     StreamProvider.family<List<GpxTrack>, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(const []);
+  if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
+    return Stream.value(const []);
+  }
   return ref.watch(trackingAlertRepositoryProvider).watchGpxTracks(campId);
 });
 

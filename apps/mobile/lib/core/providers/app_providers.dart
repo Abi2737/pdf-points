@@ -272,11 +272,13 @@ Future<void> selectActiveCamp(WidgetRef ref, Camp camp) async {
 Future<void> signOutAll(WidgetRef ref) async {
   await ref.read(biometricControllerProvider.notifier).clearOnFullSignOut();
   final isDemo = ref.read(isDemoModeProvider);
-  if (!isDemo) {
-    await ref.read(authRepositoryProvider)?.signOut();
-  }
+  // Clear active camp selection BEFORE dropping Firebase Auth so active camp
+  // listeners detach cleanly instead of racing into permission-denied errors.
   ref.read(activeCampIdProvider.notifier).state = null;
   ref.read(selectedSkiDayProvider.notifier).state = null;
   ref.read(isDemoModeProvider.notifier).state = false;
   await persistActiveCampId(null);
+  if (!isDemo) {
+    await ref.read(authRepositoryProvider)?.signOut();
+  }
 }
