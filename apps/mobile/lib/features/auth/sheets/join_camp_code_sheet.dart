@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/app_theme.dart';
+
+Future<void> showJoinCampCodeDialog(BuildContext context, WidgetRef ref) async {
+  final l10n = ref.read(l10nProvider);
+  final user = ref.read(currentUserProvider).valueOrNull;
+  if (user == null) return;
+
+  final ctrl = TextEditingController();
+  String? error;
+  bool busy = false;
+  bool obscureCode = true;
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      return StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            title: Text(l10n.joinWithCode),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const Key('join_camp_code_input'),
+                  controller: ctrl,
+                  autofocus: true,
+                  obscureText: obscureCode,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    hintText: l10n.campCodeHint,
+                    prefixIcon: const Icon(Icons.key_rounded),
+                    suffixIcon: IconButton(
+                      key: const Key('toggle_join_camp_code_visibility'),
+                      tooltip: obscureCode
+                          ? l10n.showCodeTooltip
+                          : l10n.hideCodeTooltip,
+                      icon: Icon(
+                        obscureCode
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 20,
+                      ),
+                      onPressed: () {
+                        setDialogState(() => obscureCode = !obscureCode);
+                      },
+                    ),
+                  ),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    error!,
+                    style: const TextStyle(
+                      color: AppTheme.crimson,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          busy = true;
+                          error = null;
+                        });
+                        try {
+                          final camp = await ref
+                              .read(campRepositoryProvider)
+                              .joinCampByCode(joinCode: ctrl.text, user: user);
+                          if (camp == null) {
+                            setDialogState(() {
+                              error = l10n.invalidCampCode;
+                              busy = false;
+                            });
+                            return;
+                          }
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                          await selectActiveCamp(ref, camp);
+                          if (context.mounted) {
+                            context.go('/group');
+                          }
+                        } on FormatException catch (e) {
+                          setDialogState(() {
+                            error = e.message == 'EXPIRED_CODE'
+                                ? l10n.campCodeExpiredShort
+                                : l10n.invalidCampCode;
+                            busy = false;
+                          });
+                        } catch (_) {
+                          setDialogState(() {
+                            error = l10n.invalidCampCode;
+                            busy = false;
+                          });
+                        }
+                      },
+                child: busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(l10n.join),
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
+  ctrl.dispose();
+}

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/constants/poiana_constants.dart';
-import '../../l10n/generated/app_localizations.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../camps/camp_creation_sheets.dart';
+import 'sheets/join_camp_code_sheet.dart';
+import 'widgets/camp_card.dart';
+import 'widgets/camps_fab_menu.dart';
+import 'widgets/camps_state_widgets.dart';
 
 class SelectCampScreen extends ConsumerStatefulWidget {
   const SelectCampScreen({super.key});
@@ -22,154 +23,14 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
   bool _showPastCamps = false;
   bool _fabExpanded = false;
 
-  Future<void> _showJoinDialog(BuildContext context) async {
-    final l10n = ref.read(l10nProvider);
-    final user = ref.read(currentUserProvider).valueOrNull;
-    if (user == null) return;
-
-    final ctrl = TextEditingController();
-    String? error;
-    bool busy = false;
-    bool obscureCode = true;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AlertDialog(
-              title: Text(l10n.joinWithCode),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    key: const Key('join_camp_code_input'),
-                    controller: ctrl,
-                    autofocus: true,
-                    obscureText: obscureCode,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      hintText: l10n.campCodeHint,
-                      prefixIcon: const Icon(Icons.key_rounded),
-                      suffixIcon: IconButton(
-                        key: const Key('toggle_join_camp_code_visibility'),
-                        tooltip: obscureCode
-                            ? l10n.showCodeTooltip
-                            : l10n.hideCodeTooltip,
-                        icon: Icon(
-                          obscureCode
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          setDialogState(() => obscureCode = !obscureCode);
-                        },
-                      ),
-                    ),
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      error!,
-                      style: const TextStyle(color: AppTheme.crimson, fontSize: 13),
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: busy ? null : () => Navigator.of(ctx).pop(),
-                  child: Text(l10n.cancel),
-                ),
-                FilledButton(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          setDialogState(() {
-                            busy = true;
-                            error = null;
-                          });
-                          try {
-                            final camp = await ref
-                                .read(campRepositoryProvider)
-                                .joinCampByCode(joinCode: ctrl.text, user: user);
-                            if (camp == null) {
-                              setDialogState(() {
-                                error = l10n.invalidCampCode;
-                                busy = false;
-                              });
-                              return;
-                            }
-                            if (ctx.mounted) Navigator.of(ctx).pop();
-                            await selectActiveCamp(ref, camp);
-                            if (context.mounted) {
-                              context.go('/group');
-                            }
-                          } on FormatException catch (e) {
-                            setDialogState(() {
-                              error = e.message == 'EXPIRED_CODE'
-                                  ? l10n.campCodeExpiredShort
-                                  : l10n.invalidCampCode;
-                              busy = false;
-                            });
-                          } catch (_) {
-                            setDialogState(() {
-                              error = l10n.invalidCampCode;
-                              busy = false;
-                            });
-                          }
-                        },
-                  child: busy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(l10n.join),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    ctrl.dispose();
-  }
-
-  (String label, Color color) _statusBadge(
-    Camp camp,
-    CampTimeState timeState,
-    AppLocalizations l10n,
-  ) {
-    if (camp.status == CampStatus.locked) {
-      return (l10n.campStatusBadgeLocked, AppTheme.crimson);
-    }
-    if (camp.status == CampStatus.archived) {
-      return (l10n.campStatusBadgeArchived, const Color(0xFF607D8B));
-    }
-    switch (timeState) {
-      case CampTimeState.live:
-        return (l10n.campStatusBadgeLive, AppTheme.emerald);
-      case CampTimeState.upcoming:
-        return (l10n.campStatusBadgeUpcoming, AppTheme.sprucePrimary);
-      case CampTimeState.past:
-        return (l10n.campStatusBadgePast, const Color(0xFF607D8B));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = ref.watch(l10nProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final campsAsync = ref.watch(enrolledCampsProvider);
     final pendingRequests =
-        ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
+        ref.watch(visiblePendingRequestsProvider).valueOrNull ??
+            const <AppUser>[];
     final pendingCountByCampId = <String, int>{};
     for (final req in pendingRequests) {
       final cid = req.requestedCampId;
@@ -182,93 +43,27 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
     final canCreate = user?.canCreateCamps ?? false;
 
     final primary = AppTheme.accentPrimary(context);
-    final onPrimary = AppTheme.onAccentPrimary(context);
     final muted = AppTheme.mutedText(context);
     final border = AppTheme.subtleBorder(context);
 
-    final fabShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppTheme.radiusFab),
-    );
-
     return Scaffold(
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(
-          bottom: AppTheme.floatingDockClearance - 8,
-        ),
-        child: canCreate && user != null
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (_fabExpanded) ...[
-                    FloatingActionButton.extended(
-                      key: const Key('fab_import_excel'),
-                      heroTag: 'fab_import_excel',
-                      backgroundColor: primary,
-                      foregroundColor: onPrimary,
-                      shape: fabShape,
-                      onPressed: () {
-                        setState(() => _fabExpanded = false);
-                        showImportExcelCampsDialog(context, ref, creator: user);
-                      },
-                      icon: const Icon(Icons.table_view_rounded),
-                      label: Text(l10n.fabFromExcel),
-                    ),
-                    const SizedBox(height: 10),
-                    FloatingActionButton.extended(
-                      key: const Key('fab_create_manual'),
-                      heroTag: 'fab_create_manual',
-                      backgroundColor: primary,
-                      foregroundColor: onPrimary,
-                      shape: fabShape,
-                      onPressed: () {
-                        setState(() => _fabExpanded = false);
-                        showCreateCampManuallySheet(context, ref, creator: user);
-                      },
-                      icon: const Icon(Icons.edit_calendar_rounded),
-                      label: Text(l10n.fabCreateManual),
-                    ),
-                    const SizedBox(height: 10),
-                    FloatingActionButton.extended(
-                      key: const Key('fab_join_with_code'),
-                      heroTag: 'fab_join_with_code',
-                      backgroundColor: AppTheme.surfaceColor(context),
-                      foregroundColor: theme.colorScheme.onSurface,
-                      shape: fabShape,
-                      onPressed: () {
-                        setState(() => _fabExpanded = false);
-                        _showJoinDialog(context);
-                      },
-                      icon: const Icon(Icons.qr_code_2_rounded),
-                      label: Text(l10n.joinWithCode),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  FloatingActionButton(
-                    key: const Key('add_camp_expand_fab'),
-                    heroTag: 'add_camp_expand_fab',
-                    backgroundColor: primary,
-                    foregroundColor: onPrimary,
-                    shape: fabShape,
-                    onPressed: () =>
-                        setState(() => _fabExpanded = !_fabExpanded),
-                    child: AnimatedRotation(
-                      turns: _fabExpanded ? 0.125 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      child: const Icon(Icons.add_rounded, size: 28),
-                    ),
-                  ),
-                ],
-              )
-            : FloatingActionButton.extended(
-                key: const Key('fab_join_with_code'),
-                backgroundColor: primary,
-                foregroundColor: onPrimary,
-                shape: fabShape,
-                onPressed: () => _showJoinDialog(context),
-                icon: const Icon(Icons.qr_code_2_rounded),
-                label: Text(l10n.joinWithCode),
-              ),
+      floatingActionButton: CampsFabMenu(
+        canCreate: canCreate && user != null,
+        expanded: _fabExpanded,
+        l10n: l10n,
+        onToggleExpanded: () => setState(() => _fabExpanded = !_fabExpanded),
+        onImportExcel: () {
+          setState(() => _fabExpanded = false);
+          showImportExcelCampsDialog(context, ref, creator: user!);
+        },
+        onCreateManual: () {
+          setState(() => _fabExpanded = false);
+          showCreateCampManuallySheet(context, ref, creator: user!);
+        },
+        onJoinWithCode: () {
+          if (_fabExpanded) setState(() => _fabExpanded = false);
+          showJoinCampCodeDialog(context, ref);
+        },
       ),
       body: Stack(
         children: [
@@ -292,76 +87,16 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                 final pageTitle = isAdmin ? l10n.allCamps : l10n.myCamps;
 
                 if (allCamps.isEmpty) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                        child: Text(
-                          pageTitle,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              24,
-                              12,
-                              24,
-                              AppTheme.floatingDockClearance + 24,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.all(22),
-                              decoration: AppTheme.cardDecoration(context),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.terrain_outlined,
-                                    size: 56,
-                                    color: muted,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    l10n.noCampsYet,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w800),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  if (canCreate) ...[
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      l10n.emptyCampsAdminHint,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: muted,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                  const SizedBox(height: 16),
-                                  FilledButton.icon(
-                                    onPressed: () => _showJoinDialog(context),
-                                    icon: const Icon(Icons.qr_code_2_rounded),
-                                    label: Text(l10n.joinWithCode),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  return CampsEmptyView(
+                    pageTitle: pageTitle,
+                    canCreate: canCreate,
+                    l10n: l10n,
+                    onJoinWithCode: () => showJoinCampCodeDialog(context, ref),
                   );
                 }
 
                 return Column(
                   children: [
-                    // Compact Inline Header (No fixed AppBar!)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                       child: Row(
@@ -436,118 +171,26 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                       ),
                     ),
                     if (pendingRequests.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
-                        child: Container(
-                          key: const Key('camps_pending_banner'),
-                          decoration: AppTheme.cardDecoration(
-                            context,
-                            radius: AppTheme.radiusControl,
-                            color: AppTheme.amber.withValues(alpha: 0.11),
-                            borderColor: AppTheme.amber.withValues(alpha: 0.45),
-                            elevated: false,
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () {
-                                if (pendingCountByCampId.length == 1) {
-                                  context.push(
-                                    '/camps/${pendingCountByCampId.keys.first}',
-                                  );
-                                } else {
-                                  context.go('/settings');
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 9,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 28,
-                                      height: 28,
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.amber
-                                            .withValues(alpha: 0.20),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(
-                                        Icons.how_to_reg_rounded,
-                                        color: AppTheme.amber,
-                                        size: 16,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.pendingInstructorsBanner(
-                                          pendingRequests.length,
-                                        ),
-                                        style: const TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.chevron_right_rounded,
-                                      color: AppTheme.amber,
-                                      size: 19,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                      CampsPendingBanner(
+                        pendingCount: pendingRequests.length,
+                        l10n: l10n,
+                        onTap: () {
+                          if (pendingCountByCampId.length == 1) {
+                            context.push(
+                              '/camps/${pendingCountByCampId.keys.first}',
+                            );
+                          } else {
+                            context.go('/settings');
+                          }
+                        },
                       ),
                     Expanded(
                       child: visibleCamps.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  12,
-                                  24,
-                                  AppTheme.floatingDockClearance + 24,
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.all(22),
-                                  decoration: AppTheme.cardDecoration(context),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.history_rounded,
-                                        size: 48,
-                                        color: muted,
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        l10n.noActiveOrUpcomingCamps,
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                                fontWeight: FontWeight.w700),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 12),
-                                      OutlinedButton.icon(
-                                        onPressed: () => setState(
-                                            () => _showPastCamps = true),
-                                        icon: const Icon(
-                                            Icons.visibility_outlined),
-                                        label: Text(
-                                          l10n.showPastCampsBtn(pastCount),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                          ? CampsPastOnlyView(
+                              pastCount: pastCount,
+                              l10n: l10n,
+                              onShowPastCamps: () =>
+                                  setState(() => _showPastCamps = true),
                             )
                           : ListView.separated(
                               padding: const EdgeInsets.fromLTRB(
@@ -561,298 +204,15 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                   const SizedBox(height: 12),
                               itemBuilder: (context, idx) {
                                 final camp = visibleCamps[idx];
-                                final timeState =
-                                    CampLogic.classifyCampTime(camp);
-                                final (badgeLabel, badgeColor) =
-                                    _statusBadge(camp, timeState, l10n);
-                                final canManageCamp = camp.isManagedBy(user);
-                                final pendingForCamp =
-                                    pendingCountByCampId[camp.id] ?? 0;
-                                final cover = kCampCoverImages[camp.campType];
-                                final typeColor =
-                                    AppTheme.colorForCampType(camp.campType);
-
-                                return Container(
-                                  decoration: AppTheme.cardDecoration(
-                                    context,
-                                    borderColor: pendingForCamp > 0
-                                        ? AppTheme.amber.withValues(alpha: 0.55)
-                                        : border,
-                                    borderWidth:
-                                        pendingForCamp > 0 ? 1.6 : 1.0,
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      key: Key('camp_card_${camp.id}'),
-                                      onTap: () =>
-                                          context.push('/camps/${camp.id}'),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          SizedBox(
-                                            height: 118,
-                                            child: Stack(
-                                              fit: StackFit.expand,
-                                              children: [
-                                                if (cover != null)
-                                                  Image.asset(
-                                                    cover,
-                                                    fit: BoxFit.cover,
-                                                    errorBuilder:
-                                                        (_, __, ___) =>
-                                                            Container(
-                                                                color:
-                                                                    typeColor),
-                                                  )
-                                                else
-                                                  Container(color: typeColor),
-                                                Container(
-                                                  decoration: BoxDecoration(
-                                                    gradient: LinearGradient(
-                                                      begin:
-                                                          Alignment.topCenter,
-                                                      end: Alignment
-                                                          .bottomCenter,
-                                                      colors: [
-                                                        Colors.black.withValues(
-                                                            alpha: 0.14),
-                                                        Colors.black.withValues(
-                                                            alpha: 0.78),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                                Positioned(
-                                                  top: 10,
-                                                  left: 12,
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                          horizontal: 8,
-                                                          vertical: 4,
-                                                        ),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: Colors.black
-                                                              .withValues(
-                                                                  alpha: 0.45),
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(7),
-                                                        ),
-                                                        child: Text(
-                                                          campTypeDisplayLabel(
-                                                            camp.campType,
-                                                            l10n,
-                                                          ),
-                                                          style:
-                                                              const TextStyle(
-                                                            fontSize: 11,
-                                                            fontWeight:
-                                                                FontWeight.w700,
-                                                            color: Colors.white,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      if (!isAdmin &&
-                                                          canManageCamp) ...[
-                                                        const SizedBox(
-                                                            width: 6),
-                                                        Container(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                            horizontal: 7,
-                                                            vertical: 4,
-                                                          ),
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color: Colors.black
-                                                                .withValues(
-                                                                    alpha:
-                                                                        0.58),
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        7),
-                                                          ),
-                                                          child: Text(
-                                                            l10n.roleManagerBadge,
-                                                            style:
-                                                                const TextStyle(
-                                                              fontSize: 10,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800,
-                                                              color:
-                                                                  Colors.white,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ],
-                                                  ),
-                                                ),
-                                                Positioned(
-                                                  top: 10,
-                                                  right: 12,
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      if (pendingForCamp > 0) ...[
-                                                        Container(
-                                                          key: Key(
-                                                            'camp_pending_pill_${camp.id}',
-                                                          ),
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                            horizontal: 7,
-                                                            vertical: 4,
-                                                          ),
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color:
-                                                                AppTheme.amber,
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        7),
-                                                          ),
-                                                          child: Row(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .min,
-                                                            children: [
-                                                              const Icon(
-                                                                Icons
-                                                                    .hourglass_top_rounded,
-                                                                size: 11,
-                                                                color: Colors
-                                                                    .white,
-                                                              ),
-                                                              const SizedBox(
-                                                                  width: 3),
-                                                              Text(
-                                                                l10n.campPendingCountBadge(
-                                                                  pendingForCamp,
-                                                                ),
-                                                                style:
-                                                                    const TextStyle(
-                                                                  fontSize:
-                                                                      10.5,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w800,
-                                                                  color: Colors
-                                                                      .white,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                            width: 6),
-                                                      ],
-                                                      Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                          horizontal: 8,
-                                                          vertical: 4,
-                                                        ),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: badgeColor,
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(7),
-                                                        ),
-                                                        child: Text(
-                                                          badgeLabel,
-                                                          style:
-                                                              const TextStyle(
-                                                            fontSize: 10.5,
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                            color: Colors.white,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                Positioned(
-                                                  left: 12,
-                                                  right: 12,
-                                                  bottom: 10,
-                                                  child: Text(
-                                                    camp.name,
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 16.5,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      letterSpacing: -0.2,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                                12, 10, 12, 10),
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.calendar_today_outlined,
-                                                  size: 14,
-                                                  color: muted,
-                                                ),
-                                                const SizedBox(width: 7),
-                                                Expanded(
-                                                  child: Text(
-                                                    camp.skiDays.isEmpty
-                                                        ? camp.campCode
-                                                        : CampLogic
-                                                            .formatCampPeriod(
-                                                            camp.skiDays,
-                                                          ),
-                                                    key: Key(
-                                                      'camp_card_period_${camp.id}',
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontSize: 12.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: muted,
-                                                      fontFeatures: const [
-                                                        FontFeature
-                                                            .tabularFigures(),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                                return CampCard(
+                                  camp: camp,
+                                  isAdmin: isAdmin,
+                                  canManageCamp: camp.isManagedBy(user),
+                                  pendingForCamp:
+                                      pendingCountByCampId[camp.id] ?? 0,
+                                  l10n: l10n,
+                                  onTap: () =>
+                                      context.push('/camps/${camp.id}'),
                                 );
                               },
                             ),
@@ -862,7 +222,6 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
               },
             ),
           ),
-          // Scrim behind the expanded FAB so tapping anywhere dismisses it cleanly
           if (_fabExpanded)
             Positioned.fill(
               child: GestureDetector(

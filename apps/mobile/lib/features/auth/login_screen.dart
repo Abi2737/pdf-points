@@ -1,77 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/biometric_controller.dart';
 import '../../core/l10n/app_lang.dart';
-import '../../core/ui/language_toggle.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/ui/app_avatar_image.dart';
 import '../../core/ui/app_modal.dart';
+import '../../core/ui/language_toggle.dart';
 import '../../core/validation/form_validators.dart';
-import '../../l10n/generated/app_localizations.dart';
-
-enum _LoginErrorType {
-  firebaseUnavailable,
-  biometricFailed,
-  phoneNotFound,
-  phoneAlreadyInUse,
-  googleOnlyAccount,
-  unauthorizedDomain,
-  googleNotEnabled,
-  emailAlreadyInUse,
-  invalidEmail,
-  weakPassword,
-  tooManyRequests,
-  networkFailed,
-  permissionDenied,
-  invalidCredentials,
-  raw,
-}
-
-class _LoginError {
-  final _LoginErrorType type;
-  final String? rawMessage;
-
-  const _LoginError(this.type, [this.rawMessage]);
-
-  String resolve(AppLocalizations l10n) {
-    switch (type) {
-      case _LoginErrorType.firebaseUnavailable:
-        return l10n.authErrFirebaseUnavailable;
-      case _LoginErrorType.biometricFailed:
-        return l10n.authErrBiometricFailed;
-      case _LoginErrorType.phoneNotFound:
-        return l10n.authErrPhoneNotFound;
-      case _LoginErrorType.phoneAlreadyInUse:
-        return l10n.authErrPhoneInUse;
-      case _LoginErrorType.googleOnlyAccount:
-        return l10n.authErrGoogleOnly;
-      case _LoginErrorType.unauthorizedDomain:
-        return l10n.authErrUnauthorizedDomain;
-      case _LoginErrorType.googleNotEnabled:
-        return l10n.authErrGoogleNotEnabled;
-      case _LoginErrorType.emailAlreadyInUse:
-        return l10n.authErrEmailInUse;
-      case _LoginErrorType.invalidEmail:
-        return l10n.authErrInvalidEmail;
-      case _LoginErrorType.weakPassword:
-        return l10n.authErrWeakPassword;
-      case _LoginErrorType.tooManyRequests:
-        return l10n.authErrTooManyRequests;
-      case _LoginErrorType.networkFailed:
-        return l10n.authErrNetwork;
-      case _LoginErrorType.permissionDenied:
-        return l10n.authErrPermissionDenied;
-      case _LoginErrorType.invalidCredentials:
-        return l10n.authErrInvalidCredentials;
-      case _LoginErrorType.raw:
-        return rawMessage ?? l10n.authErrInvalidCredentials;
-    }
-  }
-}
+import 'widgets/biometric_lock_card.dart';
+import 'widgets/login_error_mapper.dart';
+import 'widgets/login_form_card.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -95,7 +34,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _busy = false;
   bool _googleBusy = false;
   bool _biometricBusy = false;
-  _LoginError? _error;
+  LoginError? _error;
 
   @override
   void dispose() {
@@ -109,53 +48,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   void _revalidateVisibleFieldErrors() => revalidateErroredFormFields(_formKey);
 
-  _LoginError _classifyAuthError(Object e) {
-    if (e is FormatException) {
-      switch (e.message) {
-        case 'PHONE_NOT_FOUND':
-          return const _LoginError(_LoginErrorType.phoneNotFound);
-        case 'PHONE_ALREADY_IN_USE':
-          return const _LoginError(_LoginErrorType.phoneAlreadyInUse);
-        case 'GOOGLE_ONLY_ACCOUNT':
-          return const _LoginError(_LoginErrorType.googleOnlyAccount);
-      }
-    }
-    final msg = e.toString();
-    if (msg.contains('unauthorized-domain')) {
-      return const _LoginError(_LoginErrorType.unauthorizedDomain);
-    }
-    if (msg.contains('operation-not-allowed')) {
-      return const _LoginError(_LoginErrorType.googleNotEnabled);
-    }
-    if (msg.contains('email-already-in-use')) {
-      return const _LoginError(_LoginErrorType.emailAlreadyInUse);
-    }
-    if (msg.contains('invalid-email')) {
-      return const _LoginError(_LoginErrorType.invalidEmail);
-    }
-    if (msg.contains('weak-password')) {
-      return const _LoginError(_LoginErrorType.weakPassword);
-    }
-    if (msg.contains('too-many-requests')) {
-      return const _LoginError(_LoginErrorType.tooManyRequests);
-    }
-    if (msg.contains('network-request-failed')) {
-      return const _LoginError(_LoginErrorType.networkFailed);
-    }
-    if (msg.contains('permission-denied')) {
-      return const _LoginError(_LoginErrorType.permissionDenied);
-    }
-    if (msg.contains('invalid-credential') ||
-        msg.contains('wrong-password') ||
-        msg.contains('user-not-found')) {
-      return const _LoginError(_LoginErrorType.invalidCredentials);
-    }
-    return _LoginError(
-      _LoginErrorType.raw,
-      msg.replaceFirst('Exception: ', ''),
-    );
-  }
-
   Future<void> _submit() async {
     setState(() => _submittedOnce = true);
     if (!_formKey.currentState!.validate()) return;
@@ -163,7 +55,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (repo == null) {
       setState(
-        () => _error = const _LoginError(_LoginErrorType.firebaseUnavailable),
+        () => _error = const LoginError(LoginErrorType.firebaseUnavailable),
       );
       return;
     }
@@ -191,7 +83,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = _classifyAuthError(e));
+        setState(() => _error = classifyLoginAuthError(e));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -203,7 +95,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (repo == null) {
       setState(
-        () => _error = const _LoginError(_LoginErrorType.firebaseUnavailable),
+        () => _error = const LoginError(LoginErrorType.firebaseUnavailable),
       );
       return;
     }
@@ -218,7 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await repo.signInWithGoogle();
     } catch (e) {
       if (mounted) {
-        setState(() => _error = _classifyAuthError(e));
+        setState(() => _error = classifyLoginAuthError(e));
       }
     } finally {
       if (mounted) setState(() => _googleBusy = false);
@@ -237,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .unlockWithBiometrics(reason: l10n.authBiometricReason);
       if (!ok && mounted) {
         setState(
-          () => _error = const _LoginError(_LoginErrorType.biometricFailed),
+          () => _error = const LoginError(LoginErrorType.biometricFailed),
         );
       }
     } finally {
@@ -260,13 +152,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final showDeletedBanner = ref.watch(authDeletedBannerProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primary = AppTheme.accentPrimary(context);
     final anyBusy = _busy || _googleBusy || _biometricBusy;
-    final liveValidateMode = _submittedOnce
-        ? AutovalidateMode.always
-        : AutovalidateMode.onUserInteraction;
-    final identifierIsPhone =
-        !_isRegister && FormValidators.looksLikePhone(_emailCtrl.text);
     final resolvedError = _error?.resolve(l10n);
 
     return Scaffold(
@@ -366,530 +252,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ],
                       const SizedBox(height: 18),
                       if (isBiometricLocked)
-                        Container(
-                          key: const Key('biometric_unlock_card'),
-                          decoration: AppTheme.cardDecoration(context),
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Center(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: AppPhotoView(
-                                    photoUrl: currentUser?.photoUrl ??
-                                        biometric.cachedPhotoUrl,
-                                    width: 58,
-                                    height: 58,
-                                    fallback: Container(
-                                      width: 58,
-                                      height: 58,
-                                      decoration: const BoxDecoration(
-                                        gradient: AppTheme.headerGradient,
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        (currentUser?.firstName.isNotEmpty ==
-                                                    true
-                                                ? currentUser!.firstName[0]
-                                                : (biometric.cachedName
-                                                            ?.isNotEmpty ==
-                                                        true
-                                                    ? biometric.cachedName![0]
-                                                    : 'I'))
-                                            .toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                l10n.authWelcomeBack(
-                                  currentUser?.firstName.isNotEmpty == true
-                                      ? currentUser!.firstName
-                                      : (biometric.cachedName ?? 'Instructor'),
-                                ),
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                currentUser?.email ??
-                                    biometric.cachedEmail ??
-                                    '',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppTheme.mutedText(context),
-                                ),
-                              ),
-                              if (resolvedError != null) ...[
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        AppTheme.crimson.withValues(alpha: 0.10),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: AppTheme.crimson
-                                          .withValues(alpha: 0.35),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    resolvedError,
-                                    style: const TextStyle(
-                                      color: AppTheme.crimson,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 16),
-                              FilledButton.icon(
-                                key: const Key('biometric_unlock_btn'),
-                                onPressed:
-                                    anyBusy ? null : _unlockWithBiometrics,
-                                icon: _biometricBusy
-                                    ? SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color:
-                                              AppTheme.onAccentPrimary(context),
-                                        ),
-                                      )
-                                    : const Icon(
-                                        Icons.fingerprint_rounded,
-                                        size: 22,
-                                      ),
-                                label: Text(l10n.authBiometricButton),
-                              ),
-                              const SizedBox(height: 10),
-                              TextButton.icon(
-                                key: const Key('biometric_switch_account_btn'),
-                                onPressed:
-                                    anyBusy ? null : () => signOutAll(ref),
-                                icon: const Icon(
-                                  Icons.switch_account_outlined,
-                                  size: 18,
-                                ),
-                                label: Text(l10n.authBiometricSwitchAccount),
-                              ),
-                            ],
-                          ),
+                        BiometricLockCard(
+                          currentUser: currentUser,
+                          biometric: biometric,
+                          l10n: l10n,
+                          resolvedError: resolvedError,
+                          biometricBusy: _biometricBusy,
+                          anyBusy: anyBusy,
+                          onUnlock: _unlockWithBiometrics,
+                          onSwitchAccount: () => signOutAll(ref),
                         )
                       else
-                        Container(
-                          decoration: AppTheme.cardDecoration(context),
-                          padding: const EdgeInsets.all(18),
-                          child: Form(
-                            key: _formKey,
-                            autovalidateMode: AutovalidateMode.disabled,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (_isRegister) ...[
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: primary.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(
-                                        AppTheme.radiusSmall,
-                                      ),
-                                      border: Border.all(
-                                        color: primary.withValues(alpha: 0.2),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.shield_outlined,
-                                          size: 16,
-                                          color: primary,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            l10n.instructorsOnlyNotice,
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: primary,
-                                              height: 1.3,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: TextFormField(
-                                          key: const Key('register_first_name_input'),
-                                          controller: _firstNameCtrl,
-                                          autovalidateMode: liveValidateMode,
-                                          textCapitalization:
-                                              TextCapitalization.words,
-                                          textInputAction: TextInputAction.next,
-                                          decoration: InputDecoration(
-                                            labelText: l10n.firstName,
-                                            errorMaxLines: 2,
-                                          ),
-                                          validator: (v) =>
-                                              FormValidators.validatePersonName(
-                                            v,
-                                            isFirstName: true,
-                                            l10n: ref.read(l10nProvider),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: TextFormField(
-                                          key: const Key('register_last_name_input'),
-                                          controller: _lastNameCtrl,
-                                          autovalidateMode: liveValidateMode,
-                                          textCapitalization:
-                                              TextCapitalization.words,
-                                          textInputAction: TextInputAction.next,
-                                          decoration: InputDecoration(
-                                            labelText: l10n.lastName,
-                                            errorMaxLines: 2,
-                                          ),
-                                          validator: (v) =>
-                                              FormValidators.validatePersonName(
-                                            v,
-                                            isFirstName: false,
-                                            l10n: ref.read(l10nProvider),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  TextFormField(
-                                    key: const Key('register_phone_input'),
-                                    controller: _phoneCtrl,
-                                    autovalidateMode: liveValidateMode,
-                                    keyboardType: TextInputType.phone,
-                                    textInputAction: TextInputAction.next,
-                                    decoration: InputDecoration(
-                                      labelText: l10n.phoneRequired,
-                                      hintText: l10n.phoneHint,
-                                      prefixIcon:
-                                          const Icon(Icons.phone_outlined),
-                                      errorMaxLines: 2,
-                                    ),
-                                    validator: (v) =>
-                                        FormValidators.validatePhone(
-                                      v,
-                                      required: true,
-                                      l10n: ref.read(l10nProvider),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
-                                TextFormField(
-                                  key: const Key('auth_email_input'),
-                                  controller: _emailCtrl,
-                                  autovalidateMode: liveValidateMode,
-                                  keyboardType: _isRegister
-                                      ? TextInputType.emailAddress
-                                      : TextInputType.text,
-                                  textInputAction: TextInputAction.next,
-                                  onChanged: (_) {
-                                    if (!_isRegister) setState(() {});
-                                  },
-                                  decoration: InputDecoration(
-                                    labelText: _isRegister
-                                        ? l10n.email
-                                        : l10n.emailOrPhone,
-                                    hintText: _isRegister
-                                        ? l10n.emailHint
-                                        : l10n.emailOrPhoneHint,
-                                    prefixIcon: Icon(
-                                      identifierIsPhone
-                                          ? Icons.phone_outlined
-                                          : Icons.email_outlined,
-                                    ),
-                                    errorMaxLines: 2,
-                                  ),
-                                  validator: (v) => _isRegister
-                                      ? FormValidators.validateEmail(
-                                          v,
-                                          l10n: ref.read(l10nProvider),
-                                        )
-                                      : FormValidators.validateLoginIdentifier(
-                                          v,
-                                          l10n: ref.read(l10nProvider),
-                                        ),
-                                ),
-                                const SizedBox(height: 12),
-                                TextFormField(
-                                  key: const Key('auth_password_input'),
-                                  controller: _passwordCtrl,
-                                  autovalidateMode: liveValidateMode,
-                                  obscureText: _obscurePassword,
-                                  textInputAction: TextInputAction.done,
-                                  onFieldSubmitted: (_) => _submit(),
-                                  decoration: InputDecoration(
-                                    labelText: l10n.password,
-                                    prefixIcon: const Icon(Icons.lock_outline),
-                                    errorMaxLines: 2,
-                                    suffixIcon: IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                        size: 19,
-                                      ),
-                                      onPressed: () => setState(
-                                        () => _obscurePassword =
-                                            !_obscurePassword,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: (v) =>
-                                      FormValidators.validatePassword(
-                                    v,
-                                    l10n: ref.read(l10nProvider),
-                                  ),
-                                ),
-                                if (resolvedError != null) ...[
-                                  const SizedBox(height: 12),
-                                  Container(
-                                    key: const Key('login_error_banner'),
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.crimson
-                                          .withValues(alpha: 0.10),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: AppTheme.crimson
-                                            .withValues(alpha: 0.35),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      resolvedError,
-                                      style: const TextStyle(
-                                        color: AppTheme.crimson,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 16),
-                                FilledButton(
-                                  key: const Key('email_sign_in_btn'),
-                                  onPressed: anyBusy ? null : _submit,
-                                  child: _busy
-                                      ? SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: AppTheme.onAccentPrimary(
-                                                context),
-                                          ),
-                                        )
-                                      : Text(
-                                          _isRegister
-                                              ? l10n.register
-                                              : l10n.signIn,
-                                        ),
-                                ),
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 12),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Divider(
-                                          color: AppTheme.subtleBorder(context),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        child: Text(
-                                          l10n.orDivider,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            color: AppTheme.mutedText(context),
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Divider(
-                                          color: AppTheme.subtleBorder(context),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                OutlinedButton(
-                                  key: const Key('google_sign_in_btn'),
-                                  onPressed: anyBusy ? null : _signInWithGoogle,
-                                  style: OutlinedButton.styleFrom(
-                                    backgroundColor: isDark
-                                        ? AppTheme.darkCanvas
-                                        : AppTheme.snowCanvas,
-                                    foregroundColor: isDark
-                                        ? Colors.white
-                                        : AppTheme.inkDark,
-                                    side: BorderSide(
-                                      color: AppTheme.subtleBorder(context),
-                                    ),
-                                    minimumSize:
-                                        const Size(double.infinity, 48),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        AppTheme.radiusControl,
-                                      ),
-                                    ),
-                                  ),
-                                  child: _googleBusy
-                                      ? const SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                          ),
-                                        )
-                                      : Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            const _GoogleGIcon(size: 19),
-                                            const SizedBox(width: 10),
-                                            Flexible(
-                                              child: Text(
-                                                l10n.continueWithGoogle,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 14.5,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                ),
-                                const SizedBox(height: 8),
-                                TextButton(
-                                  key: const Key('toggle_register_mode_btn'),
-                                  onPressed: anyBusy
-                                      ? null
-                                      : () => setState(() {
-                                            _isRegister = !_isRegister;
-                                            _submittedOnce = false;
-                                            _error = null;
-                                          }),
-                                  child: Text(
-                                    _isRegister
-                                        ? l10n.switchToLogin
-                                        : l10n.switchToRegister,
-                                  ),
-                                ),
-                              ],
-                            ),
+                        LoginFormCard(
+                          formKey: _formKey,
+                          emailCtrl: _emailCtrl,
+                          passwordCtrl: _passwordCtrl,
+                          firstNameCtrl: _firstNameCtrl,
+                          lastNameCtrl: _lastNameCtrl,
+                          phoneCtrl: _phoneCtrl,
+                          isRegister: _isRegister,
+                          obscurePassword: _obscurePassword,
+                          submittedOnce: _submittedOnce,
+                          busy: _busy,
+                          googleBusy: _googleBusy,
+                          anyBusy: anyBusy,
+                          resolvedError: resolvedError,
+                          onEmailChanged: () {
+                            if (!_isRegister) setState(() {});
+                          },
+                          onTogglePasswordVisibility: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
                           ),
+                          onSubmit: _submit,
+                          onGoogleSignIn: _signInWithGoogle,
+                          onToggleRegisterMode: () => setState(() {
+                            _isRegister = !_isRegister;
+                            _submittedOnce = false;
+                            _error = null;
+                          }),
                         ),
                     ],
                   ),
                 ),
               ),
             ),
-            Positioned(
+            const Positioned(
               top: 10,
               right: 16,
-              child: const LanguageToggle(key: Key('login_lang_switch')),
+              child: LanguageToggle(key: Key('login_lang_switch')),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-/// Crisp vector 4-color Google "G" emblem (zero external asset/network dependency).
-class _GoogleGIcon extends StatelessWidget {
-  final double size;
-
-  const _GoogleGIcon({this.size = 20});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(painter: _GoogleGPainter()),
-    );
-  }
-}
-
-class _GoogleGPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.21;
-    final rect = Rect.fromCircle(
-      center: Offset(size.width / 2, size.height / 2),
-      radius: (size.width - stroke) / 2,
-    );
-
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
-
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(rect, -math.pi * 0.80, math.pi * 0.56, false, paint);
-
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(rect, math.pi * 0.80, math.pi * 0.42, false, paint);
-
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(rect, math.pi * 0.24, math.pi * 0.58, false, paint);
-
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(rect, -math.pi * 0.02, math.pi * 0.30, false, paint);
-
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.square;
-    final midY = size.height * 0.52;
-    canvas.drawLine(
-      Offset(size.width * 0.52, midY),
-      Offset(size.width * 0.89, midY),
-      barPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
