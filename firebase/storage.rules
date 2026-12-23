@@ -2,31 +2,93 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userExists() {
+      return isSignedIn() &&
+        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return userExists() &&
+        userDoc().get('active', false) == true &&
+        userDoc().get('blocked', false) != true &&
+        userDoc().get('deactivated', false) != true;
+    }
+
+    function isAdmin() {
+      return isActiveUser() && userDoc().get('role', '') == 'admin';
+    }
+
+    function isStaff() {
+      return isActiveUser() &&
+        userDoc().get('role', '') in ['admin', 'camp_manager', 'instructor'];
+    }
+
+    function campExists(campId) {
+      return firestore.exists(/databases/(default)/documents/camps/$(campId));
+    }
+
+    function campDoc(campId) {
+      return firestore.get(/databases/(default)/documents/camps/$(campId)).data;
+    }
+
+    function isEnrolledInCamp(campId) {
+      return isStaff() && campExists(campId) && (
+        request.auth.uid in campDoc(campId).get('instructorIds', []) ||
+        request.auth.uid in campDoc(campId).get('managerIds', [])
+      );
+    }
+
+    function canManageCamp(campId) {
+      return isAdmin() || (
+        isActiveUser() &&
+        campExists(campId) &&
+        request.auth.uid in campDoc(campId).get('managerIds', [])
+      );
+    }
+
     match /users/{uid}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if isSignedIn() && (request.auth.uid == uid || isStaff());
+      allow create, update: if isSignedIn()
         && request.auth.uid == uid
+        && userExists()
+        && userDoc().get('blocked', false) != true
+        && userDoc().get('deactivated', false) != true
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
     }
 
     match /camps/{campId}/gpx/{day}/{fileName} {
-      // Enrolled instructors and admins upload/read GPX; participant portal uses signed URLs from Cloud Functions
-      allow read, write: if request.auth != null;
+      // Enrolled active staff and admins upload/read GPX; participant portal uses signed URLs from Cloud Functions
+      allow read: if isAdmin() || isEnrolledInCamp(campId);
+      allow create, update: if (isAdmin() || isEnrolledInCamp(campId))
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/gpx\\+xml|application/xml|text/xml');
+      allow delete: if canManageCamp(campId);
     }
 
     match /camps/{campId}/groups/{groupId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if isAdmin() || isEnrolledInCamp(campId);
+      allow create, update: if (isAdmin() || isEnrolledInCamp(campId))
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
+      allow delete: if canManageCamp(campId);
     }
 
     match /camps/{campId}/images/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if isAdmin() || isEnrolledInCamp(campId);
+      allow create, update: if canManageCamp(campId)
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
+      allow delete: if canManageCamp(campId);
     }
 
     match /{allPaths=**} {

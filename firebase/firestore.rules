@@ -110,9 +110,7 @@ service cloud.firestore {
         isSignedIn() &&
         request.auth.uid == uid &&
         resource.data.get('blocked', false) != true &&
-        request.resource.data.get('blocked', false) != true &&
         resource.data.get('deactivated', false) != true &&
-        request.resource.data.get('deactivated', false) != true &&
         request.resource.data.get('role', '') == resource.data.get('role', '') &&
         (
           (
