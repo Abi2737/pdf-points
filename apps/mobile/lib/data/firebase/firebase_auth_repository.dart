@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/validation/form_validators.dart';
 import '../../domain/models/camp_models.dart';
@@ -12,6 +13,13 @@ import 'firebase_doc_helpers.dart';
 import 'firebase_user_doc_stream.dart';
 
 class FirebaseAuthRepository implements AuthRepository {
+  /// Web OAuth Client ID (`client_type: 3` from `google-services.json`),
+  /// required by Android Credential Manager (`google_sign_in` v7) to mint
+  /// an `idToken` accepted by Firebase Auth without leaving the app.
+  static const _googleServerClientId =
+      '896323058310-jpff69e1ssekjliikcr5j4vdjatfmkbl.apps.googleusercontent.com';
+  static Future<void>? _googleSignInInitFuture;
+
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
   final FirebaseStorage _storage;
@@ -126,15 +134,20 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  Future<void> _ensureGoogleSignInInitialized() {
+    return _googleSignInInitFuture ??= GoogleSignIn.instance.initialize(
+      serverClientId: _googleServerClientId,
+    );
+  }
+
   @override
   Future<AppUser?> signInWithGoogle() async {
-    final provider = GoogleAuthProvider()
-      ..addScope('email')
-      ..addScope('profile')
-      ..setCustomParameters({'prompt': 'select_account'});
-
     UserCredential? cred;
     if (kIsWeb) {
+      final provider = GoogleAuthProvider()
+        ..addScope('email')
+        ..addScope('profile')
+        ..setCustomParameters({'prompt': 'select_account'});
       try {
         cred = await _auth.signInWithPopup(provider);
       } on FirebaseAuthException catch (e) {
@@ -150,16 +163,40 @@ class FirebaseAuthRepository implements AuthRepository {
         rethrow;
       }
     } else {
+      await _ensureGoogleSignInInitialized();
+      final GoogleSignInAccount account;
       try {
-        cred = await _auth.signInWithProvider(provider);
-      } on FirebaseAuthException catch (e) {
-        if (e.code == 'web-context-canceled' ||
-            e.code == 'canceled' ||
-            e.code == 'user-cancelled') {
+        account = await GoogleSignIn.instance.authenticate(
+          scopeHint: const ['email', 'profile'],
+        );
+      } on GoogleSignInException catch (e) {
+        if (e.code == GoogleSignInExceptionCode.canceled ||
+            e.code == GoogleSignInExceptionCode.interrupted) {
           return null;
         }
         rethrow;
       }
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw FirebaseAuthException(
+          code: 'missing-google-id-token',
+          message: 'Google Sign-In did not return an ID token.',
+        );
+      }
+      String? accessToken;
+      try {
+        final authz = await account.authorizationClient
+            .authorizationForScopes(const ['email', 'profile']);
+        accessToken = authz?.accessToken;
+      } catch (_) {
+        // idToken alone is sufficient for Firebase Auth GoogleAuthProvider.
+      }
+      cred = await _auth.signInWithCredential(
+        GoogleAuthProvider.credential(
+          idToken: idToken,
+          accessToken: accessToken,
+        ),
+      );
     }
 
     final fbUser = cred.user;
@@ -343,6 +380,9 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     await _auth.signOut();
+    if (!kIsWeb && _googleSignInInitFuture != null) {
+      unawaited(GoogleSignIn.instance.signOut().catchError((_) {}));
+    }
     _cached = null;
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 
 final _localAuth = LocalAuthentication();
@@ -10,7 +11,8 @@ Future<bool> platformIsBiometricAvailable() async {
     if (!canCheck) return false;
     final available = await _localAuth.getAvailableBiometrics();
     return available.isNotEmpty;
-  } catch (_) {
+  } catch (e) {
+    debugPrint('Biometric availability check failed: $e');
     return false;
   }
 }
@@ -28,7 +30,8 @@ Future<String?> platformEnrollBiometric({
       persistAcrossBackgrounding: true,
     );
     return ok ? 'native:$uid' : null;
-  } catch (_) {
+  } catch (e) {
+    debugPrint('Biometric enrollment failed: $e');
     return null;
   }
 }
@@ -43,7 +46,8 @@ Future<bool> platformAuthenticateBiometric({
       biometricOnly: true,
       persistAcrossBackgrounding: true,
     );
-  } catch (_) {
+  } catch (e) {
+    debugPrint('Biometric authentication failed: $e');
     return false;
   }
 }
