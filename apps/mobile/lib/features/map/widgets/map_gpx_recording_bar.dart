@@ -35,7 +35,7 @@ class MapGpxRecordingBar extends StatelessWidget {
     return Positioned(
       left: 14,
       right: 14,
-      bottom: AppTheme.floatingDockClearance + 2,
+      bottom: AppTheme.dockClearance(context, extra: 2),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),

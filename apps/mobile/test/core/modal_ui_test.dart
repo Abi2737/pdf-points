@@ -136,4 +136,39 @@ void main() {
       expect(find.byKey(const Key('edit_camp_btn')), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'FAB on GroupScreen and SelectCampScreen stays strictly above FloatingGlassDock with Android/iOS bottom gesture inset',
+    (WidgetTester tester) async {
+      configureTestViewport(tester, size: const Size(412, 915));
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+
+      final store = LocalDemoStore();
+      await pumpPdfPointsApp(
+        tester,
+        overrides: [
+          firebaseReadyProvider.overrideWithValue(false),
+          isDemoModeProvider.overrideWith((ref) => true),
+          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          demoStoreProvider.overrideWithValue(store),
+        ],
+      );
+
+      // On SelectCampScreen: Join With Code FAB sits strictly above FloatingGlassDock
+      final dockRect1 = tester.getRect(find.byKey(const Key('floating_nav_dock')));
+      final campsFabRect = tester.getRect(find.byKey(const Key('fab_join_with_code')));
+      expect(campsFabRect.bottom, lessThanOrEqualTo(dockRect1.top - 12));
+
+      // Open camp -> GroupScreen: Add Lift FAB sits strictly above FloatingGlassDock
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_camp_in_group_btn')));
+      await tester.pumpAndSettle();
+
+      final dockRect2 = tester.getRect(find.byKey(const Key('floating_nav_dock')));
+      final liftFabRect = tester.getRect(find.byKey(const Key('open_add_lift_btn')));
+      expect(liftFabRect.bottom, lessThanOrEqualTo(dockRect2.top - 12));
+    },
+  );
 }

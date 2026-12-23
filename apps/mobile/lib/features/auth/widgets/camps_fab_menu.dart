@@ -6,6 +6,7 @@ import '../../../l10n/generated/app_localizations.dart';
 class CampsFabMenu extends StatelessWidget {
   final bool canCreate;
   final bool expanded;
+  final double? bottomPadding;
   final AppLocalizations l10n;
   final VoidCallback onToggleExpanded;
   final VoidCallback onImportExcel;
@@ -16,6 +17,7 @@ class CampsFabMenu extends StatelessWidget {
     super.key,
     required this.canCreate,
     required this.expanded,
+    this.bottomPadding,
     required this.l10n,
     required this.onToggleExpanded,
     required this.onImportExcel,
@@ -33,8 +35,8 @@ class CampsFabMenu extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.only(
-        bottom: AppTheme.floatingDockClearance - 8,
+      padding: EdgeInsets.only(
+        bottom: bottomPadding ?? AppTheme.fabBottomPadding(context),
       ),
       child: canCreate
           ? Column(

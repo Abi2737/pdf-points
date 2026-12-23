@@ -109,8 +109,8 @@ class GroupScreen extends ConsumerWidget {
 
         return Scaffold(
           floatingActionButton: Padding(
-            padding: const EdgeInsets.only(
-              bottom: AppTheme.floatingDockClearance - 8,
+            padding: EdgeInsets.only(
+              bottom: AppTheme.fabBottomPadding(context),
             ),
             child: FloatingActionButton.extended(
               key: const Key('open_add_lift_btn'),
@@ -142,11 +142,11 @@ class GroupScreen extends ConsumerWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             behavior: SnackBarBehavior.floating,
-                            margin: const EdgeInsets.fromLTRB(
+                            margin: EdgeInsets.fromLTRB(
                               16,
                               0,
                               16,
-                              AppTheme.floatingDockClearance + 12,
+                              AppTheme.dockClearance(context, extra: 12),
                             ),
                             duration: const Duration(seconds: 2),
                             content: Text(l10n.liftSavedForCountSnack(added)),
@@ -161,11 +161,11 @@ class GroupScreen extends ConsumerWidget {
           body: SafeArea(
             bottom: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 14,
                 10,
                 14,
-                AppTheme.floatingDockClearance + 76,
+                AppTheme.dockClearance(context, extra: 76),
               ),
               children: [
                 GroupHeaderBar(

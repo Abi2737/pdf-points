@@ -50,6 +50,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
       floatingActionButton: CampsFabMenu(
         canCreate: canCreate && user != null,
         expanded: _fabExpanded,
+        bottomPadding: AppTheme.fabBottomPadding(context),
         l10n: l10n,
         onToggleExpanded: () => setState(() => _fabExpanded = !_fabExpanded),
         onImportExcel: () {
@@ -193,11 +194,11 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                   setState(() => _showPastCamps = true),
                             )
                           : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(
+                              padding: EdgeInsets.fromLTRB(
                                 14,
                                 8,
                                 14,
-                                AppTheme.floatingDockClearance + 82,
+                                AppTheme.dockClearance(context, extra: 82),
                               ),
                               itemCount: visibleCamps.length,
                               separatorBuilder: (_, __) =>

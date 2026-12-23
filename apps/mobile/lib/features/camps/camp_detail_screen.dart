@@ -81,8 +81,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
         return Scaffold(
           body: ListView(
-            padding: const EdgeInsets.only(
-              bottom: AppTheme.floatingDockClearance + 28,
+            padding: EdgeInsets.only(
+              bottom: AppTheme.dockClearance(context, extra: 28),
             ),
             children: [
               CampDetailHeader(

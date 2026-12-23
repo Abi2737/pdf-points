@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../domain/models/camp_models.dart';
@@ -39,9 +41,21 @@ class AppTheme {
   static const double radiusDock = 16.0;
   static const double radiusFab = 14.0;
 
-  /// Vertical height reserved at the bottom for the floating glass navigation dock.
   static const double floatingDockHeight = 56.0;
   static const double floatingDockClearance = 82.0;
+
+  static double _resolvedDockTop(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return math.max(mq.padding.bottom, mq.viewPadding.bottom + floatingDockHeight + 10);
+  }
+
+  /// Dynamic bottom clearance above [FloatingGlassDock] (edge-to-edge Android/iOS safe).
+  static double dockClearance(BuildContext context, {double extra = 0}) =>
+      _resolvedDockTop(context) + 16 + extra;
+
+  /// Bottom padding for a [Scaffold.floatingActionButton] above [FloatingGlassDock].
+  /// Pass a [BuildContext] from above the inner [Scaffold].
+  static double fabBottomPadding(BuildContext context) => _resolvedDockTop(context);
 
   static const LinearGradient headerGradient = LinearGradient(
     begin: Alignment.topLeft,

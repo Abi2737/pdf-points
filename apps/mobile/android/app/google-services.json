@@ -12,7 +12,20 @@
           "package_name": "com.example.pdf_points"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "896323058310-jdh3ntg81f58cctrp7krkvtglhf40rm7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.pdf_points",
+            "certificate_hash": "a095b1d5985e08e9e3087b18c7b283ebdd255b6d"
+          }
+        },
+        {
+          "client_id": "896323058310-jpff69e1ssekjliikcr5j4vdjatfmkbl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyD_kX4-8Uzgk6t9xI8ntqlC4FTCsoxm8Gg"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "896323058310-jpff69e1ssekjliikcr5j4vdjatfmkbl.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "896323058310-u51kaf0rjcjfaotohg8tka5pip2ktpk2.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.pdfPoints"
+              }
+            }
+          ]
         }
       }
     }
