@@ -225,7 +225,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
     final l10n = ref.read(l10nProvider);
     setState(() => _busyUids.add(pendingUser.uid));
     try {
-      await ref.read(campRepositoryProvider).approvePendingUser(
+      await ref.read(userAdminRepositoryProvider).approvePendingUser(
             pendingUser: pendingUser,
             actor: widget.actor,
           );
@@ -256,7 +256,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
 
     setState(() => _busyUids.add(pendingUser.uid));
     try {
-      await ref.read(campRepositoryProvider).rejectPendingUser(
+      await ref.read(userAdminRepositoryProvider).rejectPendingUser(
             uid: pendingUser.uid,
             campName: campLabel,
           );
@@ -286,7 +286,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
 
     setState(() => _busyUids.add(pendingUser.uid));
     try {
-      await ref.read(campRepositoryProvider).blockPendingUser(
+      await ref.read(userAdminRepositoryProvider).blockPendingUser(
             uid: pendingUser.uid,
             phone: pendingUser.phone,
           );

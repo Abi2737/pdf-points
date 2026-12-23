@@ -49,7 +49,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
       _loadError = null;
     });
     try {
-      final fetched = await ref.read(campRepositoryProvider).listAllUsers();
+      final fetched = await ref.read(userAdminRepositoryProvider).listAllUsers();
       if (!mounted) return;
       setState(() {
         _allUsers = fetched;
@@ -110,7 +110,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
   Future<void> _changeRole(AppUser u, UserRole nextRole) async {
     setState(() => _busyUids.add(u.uid));
     try {
-      await ref.read(campRepositoryProvider).setUserRole(
+      await ref.read(userAdminRepositoryProvider).setUserRole(
             uid: u.uid,
             role: nextRole,
           );
@@ -153,7 +153,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     if (ok != true || !mounted) return;
     setState(() => _busyUids.add(u.uid));
     try {
-      await ref.read(campRepositoryProvider).setUserActiveStatus(
+      await ref.read(userAdminRepositoryProvider).setUserActiveStatus(
             uid: u.uid,
             active: false,
             actor: actor,
@@ -194,7 +194,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     if (ok != true || !mounted) return;
     setState(() => _busyUids.add(u.uid));
     try {
-      await ref.read(campRepositoryProvider).setUserActiveStatus(
+      await ref.read(userAdminRepositoryProvider).setUserActiveStatus(
             uid: u.uid,
             active: true,
             actor: actor,
@@ -217,7 +217,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     if (!ok || !mounted) return;
     setState(() => _busyUids.add(u.uid));
     try {
-      await ref.read(campRepositoryProvider).blockPendingUser(
+      await ref.read(userAdminRepositoryProvider).blockPendingUser(
             uid: u.uid,
             phone: u.phone,
           );
@@ -241,7 +241,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     if (!ok || !mounted) return;
     setState(() => _busyUids.add(u.uid));
     try {
-      await ref.read(campRepositoryProvider).unblockUser(uid: u.uid);
+      await ref.read(userAdminRepositoryProvider).unblockUser(uid: u.uid);
       _showSnack(
         l10n.accountUnblockedSnack(u.fullName.isEmpty ? u.email : u.fullName),
       );
@@ -262,7 +262,7 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     if (!ok || !mounted) return;
     setState(() => _busyUids.add(u.uid));
     try {
-      await ref.read(campRepositoryProvider).deleteUserProfile(
+      await ref.read(userAdminRepositoryProvider).deleteUserProfile(
             uid: u.uid,
             phone: u.phone,
           );

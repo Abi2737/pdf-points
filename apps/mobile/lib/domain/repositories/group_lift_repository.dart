@@ -1,0 +1,105 @@
+import 'dart:typed_data';
+
+import '../models/camp_models.dart';
+import '../models/lift_models.dart';
+import '../models/tracking_models.dart';
+
+typedef GlobalLiftPointOverride = ({int? points, String? verifiedDay});
+
+/// Backend-agnostic interface for ski groups, participants, transfers, cards, and lift events.
+abstract class GroupLiftRepository {
+  Stream<List<Participant>> watchParticipants(String campId);
+  Stream<List<SkiGroup>> watchGroups(String campId);
+  Stream<List<LiftEvent>> watchLiftEvents(String campId);
+  Stream<List<SkiCard>> watchCards(String campId);
+  Stream<List<GroupTransferNotice>> watchTransferNotices(String campId);
+  Stream<Map<String, GlobalLiftPointOverride>> watchGlobalLiftPoints();
+
+  /// Creates a ski group for an instructor in the camp (with optional group selfie photo).
+  Future<SkiGroup> createSkiGroup({
+    required String campId,
+    required String name,
+    required String instructorUid,
+    required String instructorName,
+    Uint8List? photoBytes,
+  });
+
+  /// Updates an existing ski group's photo.
+  Future<String?> updateGroupPhoto({
+    required String campId,
+    required String groupId,
+    required Uint8List photoBytes,
+  });
+
+  /// Moves a participant into [groupId] / [groupName], optionally saving a newly entered [phone].
+  /// If the participant belonged to another instructor's group, records a [GroupTransferNotice].
+  Future<void> assignParticipantToGroup({
+    required String campId,
+    required String participantId,
+    required String groupId,
+    required String groupName,
+    required String actorUid,
+    required String actorName,
+    String? phone,
+  });
+
+  /// Removes a participant from their current group (marks them Unassigned so another
+  /// instructor can pick them up, even when offline).
+  Future<void> removeParticipantFromGroup({
+    required String campId,
+    required String participantId,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Adds a missing student directly from the slope (`addedByInstructor: true`).
+  Future<Participant> addParticipantByInstructor({
+    required String campId,
+    required String firstName,
+    required String lastName,
+    String? phone,
+    String? comment,
+    required String groupId,
+    required String groupName,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Updates a participant's phone and/or notes (with optional actor attribution for `auditLogs`).
+  Future<void> updateParticipantDetails({
+    required String campId,
+    required String participantId,
+    String? phone,
+    String? comment,
+    String? actorUid,
+    String? actorName,
+  });
+
+  /// Marks an in-app group transfer notification as acknowledged.
+  Future<void> acknowledgeTransferNotice({
+    required String campId,
+    required String noticeId,
+  });
+
+  Future<void> addLiftEvents({
+    required String campId,
+    required List<LiftEvent> events,
+    required String actorName,
+  });
+
+  Future<void> softDeleteLiftEvent({
+    required String campId,
+    required String eventId,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Updates a lift's point value globally in `lift-points` and marks it verified for today.
+  Future<void> updateLiftDefaultPoints({
+    required String campId,
+    required String liftId,
+    required int newPoints,
+    required String actorUid,
+    required String actorName,
+  });
+}

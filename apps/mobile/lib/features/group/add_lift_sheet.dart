@@ -412,7 +412,7 @@ class AddLiftModal {
     if (saveAsCampDefault) {
       final user = ref.read(currentUserProvider).valueOrNull;
       if (user != null) {
-        await ref.read(campRepositoryProvider).updateLiftDefaultPoints(
+        await ref.read(groupLiftRepositoryProvider).updateLiftDefaultPoints(
               campId: state.bundle.camp.id,
               liftId: lift.id,
               newPoints: pts,
@@ -548,7 +548,7 @@ class AddLiftModal {
         ));
       }
 
-      await ref.read(campRepositoryProvider).addLiftEvents(
+      await ref.read(groupLiftRepositoryProvider).addLiftEvents(
             campId: state.bundle.camp.id,
             events: events,
             actorName: user.fullName,

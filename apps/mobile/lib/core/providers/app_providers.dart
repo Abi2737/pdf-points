@@ -5,14 +5,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../data/demo/demo_repository.dart';
-import '../../data/firebase/firebase_repository.dart';
+import '../../data/demo/demo_auth_repository.dart';
+import '../../data/demo/demo_camp_repository.dart';
+import '../../data/demo/demo_group_lift_repository.dart';
+import '../../data/demo/demo_store.dart';
+import '../../data/demo/demo_tracking_alert_repository.dart';
+import '../../data/demo/demo_user_admin_repository.dart';
+import '../../data/firebase/firebase_auth_repository.dart';
+import '../../data/firebase/firebase_camp_repository.dart';
+import '../../data/firebase/firebase_group_lift_repository.dart';
+import '../../data/firebase/firebase_tracking_alert_repository.dart';
+import '../../data/firebase/firebase_user_admin_repository.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/repositories/camp_repository.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../auth/biometric_controller.dart';
 import '../l10n/app_lang.dart';
-import '../../l10n/generated/app_localizations.dart';
+
+export 'camp_stream_providers.dart';
 
 const _kLangPrefKey = 'pdf_points_lang';
 const _kThemePrefKey = 'pdf_points_theme';
@@ -21,7 +32,7 @@ const _kLastCampPrefKey = 'pdf_points_last_camp_id';
 /// Overridden in main() after Firebase.initializeApp() attempt.
 final firebaseReadyProvider = Provider<bool>((ref) => false);
 
-/// Toggled when the user chooses "Intră în Mod Demo (Offline, fără cont)" on LoginScreen.
+/// Toggled when the user chooses offline Demo Mode.
 final isDemoModeProvider = StateProvider<bool>((ref) => false);
 
 class AppLangNotifier extends StateNotifier<AppLang> {
@@ -41,7 +52,7 @@ class AppLangNotifier extends StateNotifier<AppLang> {
     state = lang;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kLangPrefKey, lang == AppLang.en ? 'en' : 'ro');
+      await prefs.setString(_kLangPrefKey, lang.code);
     } catch (_) {}
   }
 
@@ -54,8 +65,7 @@ final appLangProvider = StateNotifierProvider<AppLangNotifier, AppLang>(
 
 /// Official Flutter gen-l10n localizations synced reactively with [appLangProvider].
 final l10nProvider = Provider<AppLocalizations>((ref) {
-  final lang = ref.watch(appLangProvider);
-  return lang.l10n;
+  return ref.watch(appLangProvider).l10n;
 });
 
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
@@ -98,23 +108,18 @@ final isOnlineProvider = StreamProvider<bool>((ref) async* {
   }
 });
 
+final demoStoreProvider = Provider<LocalDemoStore>((ref) => LocalDemoStore());
+
 final _demoAuthRepoProvider = Provider<LocalDemoAuthRepository>(
   (ref) => LocalDemoAuthRepository(),
-);
-
-final _demoCampRepoProvider = Provider<LocalDemoCampRepository>(
-  (ref) => LocalDemoCampRepository(),
 );
 
 /// Set to true when a pending user's account doc is deleted by an Admin/Manager during their session.
 final authDeletedBannerProvider = StateProvider<bool>((ref) => false);
 
-/// Backend-agnostic AuthRepository provider (Demo offline vs Firebase).
 final authRepositoryProvider = Provider<AuthRepository?>((ref) {
-  final isDemo = ref.watch(isDemoModeProvider);
-  if (isDemo) return ref.watch(_demoAuthRepoProvider);
-  final fbReady = ref.watch(firebaseReadyProvider);
-  if (!fbReady) return null;
+  if (ref.watch(isDemoModeProvider)) return ref.watch(_demoAuthRepoProvider);
+  if (!ref.watch(firebaseReadyProvider)) return null;
   return FirebaseAuthRepository(
     onAccountDeleted: () {
       ref.read(authDeletedBannerProvider.notifier).state = true;
@@ -122,26 +127,44 @@ final authRepositoryProvider = Provider<AuthRepository?>((ref) {
   );
 });
 
-/// Backend-agnostic CampDataRepository provider (Demo offline vs Firebase; NAS REST later).
-final campRepositoryProvider = Provider<CampDataRepository>((ref) {
-  final isDemo = ref.watch(isDemoModeProvider);
-  final fbReady = ref.watch(firebaseReadyProvider);
-  if (isDemo || !fbReady) {
-    return ref.watch(_demoCampRepoProvider);
+bool _useDemoBackend(Ref ref) =>
+    ref.watch(isDemoModeProvider) || !ref.watch(firebaseReadyProvider);
+
+final campRepositoryProvider = Provider<CampRepository>((ref) {
+  if (_useDemoBackend(ref)) {
+    return LocalDemoCampRepository(ref.watch(demoStoreProvider));
   }
   return FirebaseCampRepository();
 });
 
+final userAdminRepositoryProvider = Provider<UserAdminRepository>((ref) {
+  if (_useDemoBackend(ref)) {
+    return LocalDemoUserAdminRepository(ref.watch(demoStoreProvider));
+  }
+  return FirebaseUserAdminRepository();
+});
+
+final groupLiftRepositoryProvider = Provider<GroupLiftRepository>((ref) {
+  if (_useDemoBackend(ref)) {
+    return LocalDemoGroupLiftRepository(ref.watch(demoStoreProvider));
+  }
+  return FirebaseGroupLiftRepository();
+});
+
+final trackingAlertRepositoryProvider = Provider<TrackingAlertRepository>((ref) {
+  if (_useDemoBackend(ref)) {
+    return LocalDemoTrackingAlertRepository(ref.watch(demoStoreProvider));
+  }
+  return FirebaseTrackingAlertRepository();
+});
+
 /// Current authenticated user stream (null when signed out).
 final currentUserProvider = StreamProvider<AppUser?>((ref) {
-  final isDemo = ref.watch(isDemoModeProvider);
-  if (isDemo) {
+  if (ref.watch(isDemoModeProvider)) {
     return ref.watch(_demoAuthRepoProvider).watchCurrentUser();
   }
   final repo = ref.watch(authRepositoryProvider);
-  if (repo == null) {
-    return Stream.value(null);
-  }
+  if (repo == null) return Stream.value(null);
   return repo.watchCurrentUser();
 });
 
@@ -151,26 +174,22 @@ final activeCampIdProvider = StateProvider<String?>((ref) => null);
 /// Currently selected ski day (YYYY-MM-DD).
 final selectedSkiDayProvider = StateProvider<String?>((ref) => null);
 
-/// All visible camps for the current user (Admin sees ALL camps; instructors see enrolled camps),
-/// sorted LIVE -> Upcoming -> Past.
+/// All visible camps for the current user, sorted LIVE -> Upcoming -> Past.
 final enrolledCampsProvider = StreamProvider<List<Camp>>((ref) {
-  final userAsync = ref.watch(currentUserProvider);
-  final user = userAsync.valueOrNull;
+  final user = ref.watch(currentUserProvider).valueOrNull;
   if (user == null ||
       user.blocked ||
       user.deactivated ||
       (!user.active && user.role != UserRole.admin)) {
     return Stream.value(const []);
   }
-  final repo = ref.watch(campRepositoryProvider);
-  return repo
+  return ref
+      .watch(campRepositoryProvider)
       .watchEnrolledCamps(user.uid, isAdmin: user.role == UserRole.admin)
       .map((camps) => CampLogic.sortCampsForDisplay(camps));
 });
 
-/// Live map of `uid -> AppUser` used to display real-time account status markers
-/// (e.g., yellow warning icon for deactivated accounts, red icon for blocked accounts)
-/// across CampDetailScreen, GroupScreen, and ManageUsersScreen.
+/// Live map of `uid -> AppUser` for account status badges across camps & user admin.
 final allUsersMapProvider = StreamProvider<Map<String, AppUser>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
   if (user == null ||
@@ -179,13 +198,10 @@ final allUsersMapProvider = StreamProvider<Map<String, AppUser>>((ref) {
       (!user.active && !user.isAdmin)) {
     return Stream.value(const {});
   }
-  return ref.watch(campRepositoryProvider).watchUserProfiles();
+  return ref.watch(userAdminRepositoryProvider).watchUserProfiles();
 });
 
-/// Live stream of pending instructor verification requests visible to the current user:
-/// - Admin sees ALL pending requests that submitted a valid camp invite code
-/// - Camp Managers & delegated co-managers (`camp.managerIds`) see ONLY requests for camps they manage
-/// - Regular instructors (managing 0 camps) receive an empty list without subscribing
+/// Pending instructor verification requests visible to the current Admin / Camp Manager.
 final visiblePendingRequestsProvider = StreamProvider<List<AppUser>>((ref) {
   final user = ref.watch(currentUserProvider).valueOrNull;
   if (user == null ||
@@ -205,51 +221,18 @@ final visiblePendingRequestsProvider = StreamProvider<List<AppUser>>((ref) {
     return Stream.value(const []);
   }
 
-  final repo = ref.watch(campRepositoryProvider);
-  return repo.watchPendingCampRequests().map((requests) {
-    if (user.isAdmin) return requests;
-    return requests
-        .where(
-          (u) =>
-              u.requestedCampId != null &&
-              managedCampIds.contains(u.requestedCampId),
-        )
-        .toList();
-  });
-});
-
-/// Live CampBundle stream for any specific camp ID (used by CampDetailScreen).
-final campBundleByIdProvider = StreamProvider.family<CampBundle?, String>((ref, campId) {
-  if (campId.isEmpty) return Stream.value(null);
-  final repo = ref.watch(campRepositoryProvider);
-  return repo.watchCampBundle(campId);
-});
-
-/// Live CampBundle stream for the active camp (works seamlessly offline via Firestore cache).
-final activeCampBundleProvider = StreamProvider<CampBundle?>((ref) {
-  final campId = ref.watch(activeCampIdProvider);
-  if (campId == null || campId.isEmpty) return Stream.value(null);
-  final repo = ref.watch(campRepositoryProvider);
-  return repo.watchCampBundle(campId);
-});
-
-/// Resolves the active ski day for the current camp (prefers today if inside skiDays, else first day).
-final effectiveSkiDayProvider = Provider<String>((ref) {
-  final selected = ref.watch(selectedSkiDayProvider);
-  final camp = ref.watch(activeCampBundleProvider).valueOrNull?.camp;
-  final now = DateTime.now();
-  final todayIso =
-      '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-  if (camp == null || camp.skiDays.isEmpty) {
-    return selected ?? todayIso;
-  }
-  if (selected != null && camp.skiDays.contains(selected)) {
-    return selected;
-  }
-  if (camp.skiDays.contains(todayIso)) {
-    return todayIso;
-  }
-  return camp.skiDays.first;
+  return ref.watch(userAdminRepositoryProvider).watchPendingCampRequests().map(
+    (requests) {
+      if (user.isAdmin) return requests;
+      return requests
+          .where(
+            (u) =>
+                u.requestedCampId != null &&
+                managedCampIds.contains(u.requestedCampId),
+          )
+          .toList();
+    },
+  );
 });
 
 Future<String?> loadPersistedCampId() async {

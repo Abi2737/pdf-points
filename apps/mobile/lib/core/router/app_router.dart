@@ -322,10 +322,8 @@ class _InstructorShellScaffoldState
     final campsAsync = ref.watch(enrolledCampsProvider);
     final activeCampId = ref.watch(activeCampIdProvider);
     final hasCamp = activeCampId != null && activeCampId.isNotEmpty;
-    final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
     final tracking = ref.watch(trackingControllerProvider);
-    final openAlertsCount =
-        bundle?.alerts.where((a) => a.status == 'open').length ?? 0;
+    final openAlertsCount = ref.watch(activeCampOpenAlertsCountProvider);
     final pendingRequestsCount =
         ref.watch(visiblePendingRequestsProvider).valueOrNull?.length ?? 0;
 

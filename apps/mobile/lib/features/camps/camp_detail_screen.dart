@@ -87,7 +87,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final l10n = ref.read(l10nProvider);
     List<AppUser> users;
     try {
-      final fetched = await ref.read(campRepositoryProvider).listAllUsers();
+      final fetched = await ref.read(userAdminRepositoryProvider).listAllUsers();
       users = fetched
           .where((u) =>
               (u.active && !u.blocked && !u.deactivated) ||
@@ -250,7 +250,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final l10n = ref.read(l10nProvider);
     List<AppUser> users;
     try {
-      final fetched = await ref.read(campRepositoryProvider).listAllUsers();
+      final fetched = await ref.read(userAdminRepositoryProvider).listAllUsers();
       users = fetched
           .where((u) =>
               (u.active && !u.blocked && !u.deactivated) ||
@@ -851,7 +851,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
   Widget build(BuildContext context) {
     final l10n = ref.watch(l10nProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
-    final bundleAsync = ref.watch(campBundleByIdProvider(widget.campId));
+    final bundleAsync = ref.watch(campCoreBundleByIdProvider(widget.campId));
     final allPendingRequests =
         ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
     final usersMap =

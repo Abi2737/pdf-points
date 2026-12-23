@@ -671,7 +671,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
-                          await ref.read(campRepositoryProvider).resolveAlert(
+                          await ref.read(trackingAlertRepositoryProvider).resolveAlert(
                                 campId: bundle.camp.id,
                                 alertId: alert.id,
                               );
@@ -757,7 +757,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         createdAt: DateTime.now().toUtc().toIso8601String(),
       );
 
-      await ref.read(campRepositoryProvider).addAlert(
+      await ref.read(trackingAlertRepositoryProvider).addAlert(
             campId: bundle.camp.id,
             alert: alert,
           );
@@ -876,7 +876,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                       padding: const EdgeInsets.symmetric(horizontal: 8),
                                     ),
                                     onPressed: () async {
-                                      await ref.read(campRepositoryProvider).resolveAlert(
+                                      await ref.read(trackingAlertRepositoryProvider).resolveAlert(
                                             campId: bundle.camp.id,
                                             alertId: a.id,
                                           );

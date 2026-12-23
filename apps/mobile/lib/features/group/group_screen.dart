@@ -78,7 +78,7 @@ class GroupScreen extends ConsumerWidget {
       );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
-      await ref.read(campRepositoryProvider).updateGroupPhoto(
+      await ref.read(groupLiftRepositoryProvider).updateGroupPhoto(
             campId: campId,
             groupId: group.id,
             photoBytes: bytes,
@@ -148,7 +148,7 @@ class GroupScreen extends ConsumerWidget {
                         if (name.isEmpty) return;
                         busyNotifier.value = true;
                         try {
-                          await ref.read(campRepositoryProvider).createSkiGroup(
+                          await ref.read(groupLiftRepositoryProvider).createSkiGroup(
                                 campId: bundle.camp.id,
                                 name: name,
                                 instructorUid: user.uid,
@@ -548,7 +548,7 @@ class GroupScreen extends ConsumerWidget {
                                   final currentUser =
                                       ref.read(currentUserProvider).valueOrNull;
                                   await ref
-                                      .read(campRepositoryProvider)
+                                      .read(groupLiftRepositoryProvider)
                                       .assignParticipantToGroup(
                                         campId: bundle.camp.id,
                                         participantId: p.id,
@@ -622,7 +622,7 @@ class GroupScreen extends ConsumerWidget {
                             final currentUser =
                                 ref.read(currentUserProvider).valueOrNull;
                             await ref
-                                .read(campRepositoryProvider)
+                                .read(groupLiftRepositoryProvider)
                                 .addParticipantByInstructor(
                                   campId: bundle.camp.id,
                                   firstName: fn,
@@ -756,7 +756,7 @@ class GroupScreen extends ConsumerWidget {
     final isDemo = ref.watch(isDemoModeProvider);
     final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? true;
     final user = ref.watch(currentUserProvider).valueOrNull;
-    final bundleAsync = ref.watch(activeCampBundleProvider);
+    final bundleAsync = ref.watch(activeCampCoreBundleProvider);
     final selectedDay = ref.watch(effectiveSkiDayProvider);
     final theme = Theme.of(context);
 
@@ -1296,7 +1296,7 @@ class GroupScreen extends ConsumerWidget {
                                   key: Key('ack_transfer_${notice.id}'),
                                   onPressed: () {
                                     ref
-                                        .read(campRepositoryProvider)
+                                        .read(groupLiftRepositoryProvider)
                                         .acknowledgeTransferNotice(
                                           campId: camp.id,
                                           noticeId: notice.id,

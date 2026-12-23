@@ -111,7 +111,7 @@ class AccountStatusWarningButton extends ConsumerWidget {
     );
 
     if (action == null || !context.mounted) return;
-    final repo = ref.read(campRepositoryProvider);
+    final repo = ref.read(userAdminRepositoryProvider);
     try {
       if (action == 'reactivate') {
         await repo.setUserActiveStatus(

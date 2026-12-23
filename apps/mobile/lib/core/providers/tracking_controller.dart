@@ -687,7 +687,7 @@ class TrackingController extends StateNotifier<TrackingState> {
       uploadedAt: nowIso,
     );
 
-    await _ref.read(campRepositoryProvider).saveGpxTrack(
+    await _ref.read(trackingAlertRepositoryProvider).saveGpxTrack(
           campId: bundle.camp.id,
           track: track,
           gpxXmlContent: gpxXml,
@@ -965,7 +965,7 @@ class TrackingController extends StateNotifier<TrackingState> {
     );
 
     state = state.copyWith(lastPublishedAt: now);
-    await _ref.read(campRepositoryProvider).upsertLiveLocation(
+    await _ref.read(trackingAlertRepositoryProvider).upsertLiveLocation(
           campId: bundle.camp.id,
           location: loc,
         );

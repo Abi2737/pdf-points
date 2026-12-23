@@ -127,7 +127,7 @@ class _PersonLiftsContent extends ConsumerWidget {
 
     if (saved == true) {
       final actor = ref.read(currentUserProvider).valueOrNull;
-      await ref.read(campRepositoryProvider).updateParticipantDetails(
+      await ref.read(groupLiftRepositoryProvider).updateParticipantDetails(
             campId: liveBundle.camp.id,
             participantId: livePerson.id,
             phone: phoneCtrl.text,
@@ -353,7 +353,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                               );
                               if (confirmed != true) return;
                               await ref
-                                  .read(campRepositoryProvider)
+                                  .read(groupLiftRepositoryProvider)
                                   .softDeleteLiftEvent(
                                     campId: liveBundle.camp.id,
                                     eventId: ev.id,
@@ -420,7 +420,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                   ),
                 );
                 if (confirmed != true) return;
-                await ref.read(campRepositoryProvider).removeParticipantFromGroup(
+                await ref.read(groupLiftRepositoryProvider).removeParticipantFromGroup(
                       campId: liveBundle.camp.id,
                       participantId: livePerson.id,
                       actorUid: user.uid,

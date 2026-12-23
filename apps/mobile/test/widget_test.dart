@@ -11,7 +11,11 @@ import 'package:pdf_points/core/providers/tracking_controller.dart';
 import 'package:pdf_points/core/router/app_router.dart';
 import 'package:pdf_points/core/router/modal_back_observer.dart';
 import 'package:pdf_points/core/ui/app_modal.dart';
-import 'package:pdf_points/data/demo/demo_repository.dart';
+import 'package:pdf_points/data/demo/demo_camp_repository.dart';
+import 'package:pdf_points/data/demo/demo_group_lift_repository.dart';
+import 'package:pdf_points/data/demo/demo_seed_data.dart';
+import 'package:pdf_points/data/demo/demo_store.dart';
+import 'package:pdf_points/data/demo/demo_user_admin_repository.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -195,8 +199,8 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final demoRepo = LocalDemoCampRepository();
-      demoRepo.setPendingUsersForTesting(const [
+      final demoStore = LocalDemoStore();
+      demoStore.setPendingUsersForTesting(const [
         // Valid camp-linked pending request (MUST be visible)
         AppUser(
           uid: 'u-pending-valid',
@@ -235,7 +239,7 @@ void main() {
           overrides: [
             firebaseReadyProvider.overrideWithValue(false),
             isDemoModeProvider.overrideWith((ref) => true),
-            campRepositoryProvider.overrideWithValue(demoRepo),
+            demoStoreProvider.overrideWithValue(demoStore),
             currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             mapTileProviderProvider.overrideWithValue(_FakeTileProvider()),
@@ -1064,7 +1068,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final repo = LocalDemoCampRepository();
+      final store = LocalDemoStore();
       const adminUser = AppUser(
         uid: 'admin-1',
         role: UserRole.admin,
@@ -1103,7 +1107,7 @@ void main() {
         active: false,
         blocked: true,
       );
-      repo.setPendingUsersForTesting([pendingInstr, blocked1, blocked2]);
+      store.setPendingUsersForTesting([pendingInstr, blocked1, blocked2]);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -1111,7 +1115,7 @@ void main() {
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
-            campRepositoryProvider.overrideWithValue(repo),
+            demoStoreProvider.overrideWithValue(store),
           ],
           child: const PdfPointsApp(),
         ),
@@ -1196,7 +1200,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final repo = LocalDemoCampRepository();
+      final store = LocalDemoStore();
       const adminUser = AppUser(
         uid: 'admin-1',
         role: UserRole.admin,
@@ -1212,7 +1216,7 @@ void main() {
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
-            campRepositoryProvider.overrideWithValue(repo),
+            demoStoreProvider.overrideWithValue(store),
           ],
           child: const PdfPointsApp(),
         ),
@@ -1271,21 +1275,23 @@ void main() {
         email: 'elena.direct@example.com',
         active: false,
       );
-      final joinRes = await repo.submitCampVerificationRequest(
+      final campRepo = LocalDemoCampRepository(store);
+      final groupLiftRepo = LocalDemoGroupLiftRepository(store);
+      final joinRes = await campRepo.submitCampVerificationRequest(
         joinCode: 'tabara-directa',
         user: newInstr,
       );
       expect(joinRes.autoApproved, isTrue);
 
       // Verify default camp (allowDirectInstructorJoin: false) still requires manual approval
-      final manualRes = await repo.submitCampVerificationRequest(
+      final manualRes = await campRepo.submitCampVerificationRequest(
         joinCode: 'pdfiarna',
         user: newInstr,
       );
       expect(manualRes.autoApproved, isFalse);
 
       // Also verify addParticipantByInstructor records createdByUid
-      final added = await repo.addParticipantByInstructor(
+      final added = await groupLiftRepo.addParticipantByInstructor(
         campId: 'camp-adulti-2027',
         firstName: 'Vlad',
         lastName: 'Test',
@@ -1336,7 +1342,7 @@ void main() {
       expect(find.byKey(const Key('camp_invite_code_input')), findsNothing);
 
       // Part 2: Admin views 4 dynamic tabs (Pending, Active, Deactivated, Blocked) + warning badge in CampDetailScreen
-      final repo = LocalDemoCampRepository();
+      final store = LocalDemoStore();
       const adminUser = AppUser(
         uid: 'admin-1',
         role: UserRole.admin,
@@ -1365,8 +1371,8 @@ void main() {
         blocked: true,
       );
       // Deactivate kDemoInstructorUser ('instr-alex') who is enrolled in camp-adulti-2027
-      repo.setPendingUsersForTesting([pendingUser, blockedUser]);
-      await repo.setUserActiveStatus(
+      store.setPendingUsersForTesting([pendingUser, blockedUser]);
+      await LocalDemoUserAdminRepository(store).setUserActiveStatus(
         uid: kDemoInstructorUser.uid,
         active: false,
         actor: adminUser,
@@ -1374,7 +1380,7 @@ void main() {
 
       // Direct enrollment must reject deactivated user
       await expectLater(
-        repo.submitCampVerificationRequest(
+        LocalDemoCampRepository(store).submitCampVerificationRequest(
           joinCode: 'pdfiarna',
           user: deactivatedSelf,
         ),
@@ -1388,7 +1394,7 @@ void main() {
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
-            campRepositoryProvider.overrideWithValue(repo),
+            demoStoreProvider.overrideWithValue(store),
           ],
           child: const PdfPointsApp(),
         ),
@@ -1471,7 +1477,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final repo = LocalDemoCampRepository();
+      final store = LocalDemoStore();
       const adminUser = AppUser(
         uid: 'admin-1',
         role: UserRole.admin,
@@ -1487,7 +1493,7 @@ void main() {
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
-            campRepositoryProvider.overrideWithValue(repo),
+            demoStoreProvider.overrideWithValue(store),
           ],
           child: const PdfPointsApp(),
         ),
@@ -1668,7 +1674,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final repo = LocalDemoCampRepository();
+      final store = LocalDemoStore();
       const adminUser = AppUser(
         uid: 'admin-1',
         role: UserRole.admin,
@@ -1677,7 +1683,7 @@ void main() {
         email: 'admin@example.com',
         active: true,
       );
-      await repo.setUserActiveStatus(
+      await LocalDemoUserAdminRepository(store).setUserActiveStatus(
         uid: kDemoInstructorUser.uid,
         active: false,
         actor: adminUser,
@@ -1689,7 +1695,7 @@ void main() {
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
-            campRepositoryProvider.overrideWithValue(repo),
+            demoStoreProvider.overrideWithValue(store),
           ],
           child: const PdfPointsApp(),
         ),
@@ -1736,7 +1742,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       final fakeBridge = _FakeModalHistoryBridge();
-      final repo = LocalDemoCampRepository();
+      final store = LocalDemoStore();
       const adminUser = AppUser(
         uid: 'admin-1',
         role: UserRole.admin,
@@ -1752,7 +1758,7 @@ void main() {
             firebaseReadyProvider.overrideWithValue(false),
             isOnlineProvider.overrideWith((ref) => Stream.value(true)),
             currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
-            campRepositoryProvider.overrideWithValue(repo),
+            demoStoreProvider.overrideWithValue(store),
             modalHistoryBridgeProvider.overrideWithValue(fakeBridge),
           ],
           child: const PdfPointsApp(),

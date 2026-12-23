@@ -1,8 +1,6 @@
 [
   "max-file-lines::lib/core/providers/tracking_controller.dart",
   "max-file-lines::lib/core/router/app_router.dart",
-  "max-file-lines::lib/data/demo/demo_repository.dart",
-  "max-file-lines::lib/data/firebase/firebase_repository.dart",
   "max-file-lines::lib/domain/logic/excel_camp_parser.dart",
   "max-file-lines::lib/domain/logic/gpx_logic.dart",
   "max-file-lines::lib/features/auth/login_screen.dart",

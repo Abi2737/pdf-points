@@ -1,0 +1,128 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+
+import '../../domain/models/tracking_models.dart';
+import '../../domain/repositories/tracking_alert_repository.dart';
+import 'firebase_doc_helpers.dart';
+
+class FirebaseTrackingAlertRepository implements TrackingAlertRepository {
+  final FirebaseFirestore _db;
+  final FirebaseStorage _storage;
+
+  FirebaseTrackingAlertRepository({
+    FirebaseFirestore? db,
+    FirebaseStorage? storage,
+  })  : _db = db ?? FirebaseFirestore.instance,
+        _storage = storage ?? FirebaseStorage.instance;
+
+  @override
+  Stream<List<CampAlert>> watchAlerts(String campId) {
+    return _db
+        .collection('camps')
+        .doc(campId)
+        .collection('alerts')
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs
+          .map((d) => CampAlert.fromJson(normalizeFirestoreDoc(d.id, d.data())))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  @override
+  Stream<List<LiveLocation>> watchLiveLocations(String campId) {
+    return _db
+        .collection('camps')
+        .doc(campId)
+        .collection('liveLocations')
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs.map((d) {
+        final m = normalizeFirestoreDoc(d.id, d.data());
+        m['instructorUid'] ??= d.id;
+        return LiveLocation.fromJson(m);
+      }).toList()
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      return list;
+    });
+  }
+
+  @override
+  Stream<List<GpxTrack>> watchGpxTracks(String campId) {
+    return _db
+        .collection('camps')
+        .doc(campId)
+        .collection('gpxTracks')
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs
+          .map((d) => GpxTrack.fromJson(normalizeFirestoreDoc(d.id, d.data())))
+          .toList()
+        ..sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
+      return list;
+    });
+  }
+
+  @override
+  Future<void> addAlert({
+    required String campId,
+    required CampAlert alert,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('alerts')
+        .doc(alert.id)
+        .set(alert.toJson());
+  }
+
+  @override
+  Future<void> resolveAlert({
+    required String campId,
+    required String alertId,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('alerts')
+        .doc(alertId)
+        .update({
+      'status': 'resolved',
+      'resolvedAt': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  @override
+  Future<void> upsertLiveLocation({
+    required String campId,
+    required LiveLocation location,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('liveLocations')
+        .doc(location.instructorUid)
+        .set(location.toJson(), SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> saveGpxTrack({
+    required String campId,
+    required GpxTrack track,
+    required String gpxXmlContent,
+  }) async {
+    final storageRef = _storage.ref(track.storagePath);
+    await storageRef.putString(
+      gpxXmlContent,
+      metadata: SettableMetadata(contentType: 'application/gpx+xml'),
+    );
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('gpxTracks')
+        .doc(track.id)
+        .set(track.toJson());
+  }
+}
