@@ -181,7 +181,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get valPhoneInvalidRo10 =>
-      'Numărul trebuie să aibă 10 cifre (07xx xxx xxx)';
+      '10 cifre pt. RO (07xx...) sau +prefix pt. străinătate (ex. +44...)';
 
   @override
   String get valPhoneTooShort => 'Prea scurt (minim 8 cifre)';

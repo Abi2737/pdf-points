@@ -401,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @valPhoneInvalidRo10.
   ///
   /// In en, this message translates to:
-  /// **'RO mobile number must have 10 digits'**
+  /// **'10 digits for RO (07xx...) or use +country code (e.g. +44...)'**
   String get valPhoneInvalidRo10;
 
   /// No description provided for @valPhoneTooShort.

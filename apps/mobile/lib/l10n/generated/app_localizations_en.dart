@@ -178,7 +178,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get valPhoneInvalidRo40 => 'Invalid +40 number (9 digits after +40)';
 
   @override
-  String get valPhoneInvalidRo10 => 'RO mobile number must have 10 digits';
+  String get valPhoneInvalidRo10 =>
+      '10 digits for RO (07xx...) or use +country code (e.g. +44...)';
 
   @override
   String get valPhoneTooShort => 'Too short (min. 8 digits)';

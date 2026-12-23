@@ -59,7 +59,7 @@
   "valPhoneRequired": "Phone number is required",
   "valPhoneInvalid": "Invalid phone format (e.g. +40 722 123 456)",
   "valPhoneInvalidRo40": "Invalid +40 number (9 digits after +40)",
-  "valPhoneInvalidRo10": "RO mobile number must have 10 digits",
+  "valPhoneInvalidRo10": "10 digits for RO (07xx...) or use +country code (e.g. +44...)",
   "valPhoneTooShort": "Too short (min. 8 digits)",
   "valPhoneTooLong": "Too long (max. 15 digits)",
   "valEmailRequired": "Enter your email address",
