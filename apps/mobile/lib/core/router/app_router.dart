@@ -18,6 +18,12 @@ import '../auth/biometric_controller.dart';
 import '../providers/app_providers.dart';
 import '../providers/tracking_controller.dart';
 import '../theme/app_theme.dart';
+import 'modal_back_observer.dart';
+
+/// Injectable browser modal history bridge (overridable in widget tests).
+final modalHistoryBridgeProvider = Provider<ModalHistoryBridge>(
+  (ref) => const PlatformModalHistoryBridge(),
+);
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
@@ -29,11 +35,18 @@ class _RouterRefreshNotifier extends ChangeNotifier {
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier(ref);
-  ref.onDispose(refreshNotifier.dispose);
+  final modalCoordinator = ModalBackCoordinator(
+    bridge: ref.watch(modalHistoryBridgeProvider),
+  );
+  ref.onDispose(() {
+    refreshNotifier.dispose();
+    modalCoordinator.dispose();
+  });
 
   return GoRouter(
     initialLocation: '/login',
     refreshListenable: refreshNotifier,
+    observers: [modalCoordinator.createObserver()],
     redirect: (context, state) {
       final isDemo = ref.read(isDemoModeProvider);
       final user = ref.read(currentUserProvider).valueOrNull;
@@ -81,6 +94,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         branches: [
           // Tab 0: Grupa Mea (active camp point-logging screen)
           StatefulShellBranch(
+            observers: [modalCoordinator.createObserver()],
             routes: [
               GoRoute(
                 path: '/group',
@@ -90,6 +104,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           // Tab 1: Tabere (enrolled camps or all camps for Admin + Camp Details)
           StatefulShellBranch(
+            observers: [modalCoordinator.createObserver()],
             routes: [
               GoRoute(
                 path: '/camps',
@@ -107,6 +122,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           // Tab 2: Hartă & GPX (in-camp or Solo Mode)
           StatefulShellBranch(
+            observers: [modalCoordinator.createObserver()],
             routes: [
               GoRoute(
                 path: '/map',
@@ -116,6 +132,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           // Tab 3: Setări
           StatefulShellBranch(
+            observers: [modalCoordinator.createObserver()],
             routes: [
               GoRoute(
                 path: '/settings',

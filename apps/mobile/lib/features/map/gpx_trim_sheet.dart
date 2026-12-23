@@ -31,6 +31,7 @@ Future<SavedGpxResult?> showGpxTrimAndExportSheet({
 }) async {
   return WoltModalSheet.show<SavedGpxResult?>(
     context: context,
+    useRootNavigator: true,
     modalTypeBuilder: appModalTypeBuilder,
     barrierDismissible: false,
     pageListBuilder: (sheetCtx) => [

@@ -8,6 +8,8 @@ import 'package:pdf_points/app.dart';
 import 'package:pdf_points/core/auth/biometric_controller.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
+import 'package:pdf_points/core/router/app_router.dart';
+import 'package:pdf_points/core/router/modal_back_observer.dart';
 import 'package:pdf_points/core/ui/app_modal.dart';
 import 'package:pdf_points/data/demo/demo_repository.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
@@ -1724,6 +1726,114 @@ void main() {
       expect((wActive - wDeact).abs(), lessThan(1.0));
     },
   );
+
+  testWidgets(
+    'ModalBackCoordinator: browser/PWA Back gesture closes open modals (including nested dialogs) without popping the background page',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final fakeBridge = _FakeModalHistoryBridge();
+      final repo = LocalDemoCampRepository();
+      const adminUser = AppUser(
+        uid: 'admin-1',
+        role: UserRole.admin,
+        firstName: 'Admin',
+        lastName: 'Pdf',
+        email: 'admin@example.com',
+        active: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            firebaseReadyProvider.overrideWithValue(false),
+            isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+            currentUserProvider.overrideWith((ref) => Stream.value(adminUser)),
+            campRepositoryProvider.overrideWithValue(repo),
+            modalHistoryBridgeProvider.overrideWithValue(fakeBridge),
+          ],
+          child: const PdfPointsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Navigate into CampDetailScreen (/camps/camp-adulti-2027) -> 0 modal guards pushed for GoRoute pages
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit_camp_btn')), findsOneWidget);
+      expect(fakeBridge.activeTokens, isEmpty);
+
+      // Open Edit Camp modal -> pushes 1 guard token
+      await tester.tap(find.byKey(const Key('edit_camp_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit_camp_name_input')), findsOneWidget);
+      expect(fakeBridge.activeTokens.length, 1);
+
+      // Open nested Delete confirmation dialog inside Edit Camp -> pushes 2nd guard token
+      final deleteBtn = find.byKey(const Key('delete_camp_btn'));
+      await tester.ensureVisible(deleteBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(deleteBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('Ștergi definitiv tabăra?'), findsOneWidget);
+      expect(fakeBridge.activeTokens.length, 2);
+
+      // Browser Back #1 -> closes ONLY Delete dialog; Edit Camp & CampDetailScreen stay open!
+      fakeBridge.simulateBrowserBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Ștergi definitiv tabăra?'), findsNothing);
+      expect(find.byKey(const Key('edit_camp_name_input')), findsOneWidget);
+      expect(fakeBridge.activeTokens.length, 1);
+
+      // Browser Back #2 -> closes Edit Camp; CampDetailScreen remains open (NOT popped to SelectCampScreen!)
+      fakeBridge.simulateBrowserBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit_camp_name_input')), findsNothing);
+      expect(find.byKey(const Key('edit_camp_btn')), findsOneWidget);
+      expect(fakeBridge.activeTokens, isEmpty);
+
+      // Open Edit Camp again and close via X button -> programmatically pops guard token cleanly
+      await tester.tap(find.byKey(const Key('edit_camp_btn')));
+      await tester.pumpAndSettle();
+      expect(fakeBridge.activeTokens.length, 1);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(fakeBridge.activeTokens, isEmpty);
+      expect(find.byKey(const Key('edit_camp_btn')), findsOneWidget);
+    },
+  );
+}
+
+class _FakeModalHistoryBridge implements ModalHistoryBridge {
+  void Function(int token)? _handler;
+  int _nextToken = 1;
+  final List<int> activeTokens = [];
+
+  @override
+  void setBackHandler(void Function(int token)? handler) {
+    _handler = handler;
+  }
+
+  @override
+  int pushModal() {
+    final token = _nextToken++;
+    activeTokens.add(token);
+    return token;
+  }
+
+  @override
+  void popModal(int token) {
+    activeTokens.remove(token);
+  }
+
+  void simulateBrowserBack() {
+    if (activeTokens.isEmpty) return;
+    final token = activeTokens.removeLast();
+    _handler?.call(token);
+  }
 }
 
 

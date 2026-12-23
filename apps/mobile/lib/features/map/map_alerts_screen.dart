@@ -284,6 +284,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
 
     await WoltModalSheet.show<void>(
       context: context,
+      useRootNavigator: true,
       modalTypeBuilder: appModalTypeBuilder,
       pageListBuilder: (sheetCtx) => [
         WoltModalSheetPage(
@@ -487,6 +488,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
 
     await WoltModalSheet.show<void>(
       context: context,
+      useRootNavigator: true,
       modalTypeBuilder: appModalTypeBuilder,
       pageListBuilder: (sheetCtx) => [
         WoltModalSheetPage(
@@ -597,6 +599,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final color = _alertColor(alert.type);
     await WoltModalSheet.show<void>(
       context: context,
+      useRootNavigator: true,
       modalTypeBuilder: appModalTypeBuilder,
       pageListBuilder: (sheetCtx) => [
         WoltModalSheetPage(
@@ -782,9 +785,11 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final l10n = s.l10n;
     await WoltModalSheet.show<void>(
       context: context,
+      useRootNavigator: true,
       pageIndexNotifier: pageIndexNotifier,
       modalTypeBuilder: appModalTypeBuilder,
-      onModalDismissedWithBarrierTap: () => Navigator.of(context).pop(),
+      onModalDismissedWithBarrierTap: () =>
+          Navigator.of(context, rootNavigator: true).pop(),
       pageListBuilder: (sheetCtx) {
         final theme = Theme.of(sheetCtx);
         return [
@@ -1236,6 +1241,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
 
     await WoltModalSheet.show<void>(
       context: context,
+      useRootNavigator: true,
       modalTypeBuilder: appModalTypeBuilder,
       pageListBuilder: (sheetCtx) => [
         WoltModalSheetPage(
