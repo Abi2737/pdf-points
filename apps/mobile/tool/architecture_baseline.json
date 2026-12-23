@@ -1,12 +1,6 @@
 [
   "max-file-lines::lib/domain/logic/excel_camp_parser.dart",
   "max-file-lines::lib/domain/logic/gpx_logic.dart",
-  "max-file-lines::lib/features/camps/camp_creation_sheets.dart",
-  "max-file-lines::lib/features/camps/camp_detail_screen.dart",
-  "max-file-lines::lib/features/camps/pending_requests_widgets.dart",
-  "max-file-lines::lib/features/group/add_lift_sheet.dart",
-  "max-file-lines::lib/features/group/group_screen.dart",
-  "max-file-lines::lib/features/group/person_lifts_sheet.dart",
   "max-file-lines::lib/features/map/gpx_trim_sheet.dart",
   "max-file-lines::lib/features/map/map_alerts_screen.dart"
 ]
