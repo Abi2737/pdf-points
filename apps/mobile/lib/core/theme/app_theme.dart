@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
@@ -246,6 +247,15 @@ class AppTheme {
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
         ),
+        AppSnackBarTheme(
+          surfaceColor: Colors.white,
+          textColor: inkDark,
+          successColor: emerald,
+          errorColor: crimson,
+          warningColor: amber,
+          infoColor: sprucePrimary,
+          borderRadius: radiusCard,
+        ),
       ],
     );
   }
@@ -374,6 +384,15 @@ class AppTheme {
         WoltModalSheetThemeData(
           backgroundColor: darkSurface,
           surfaceTintColor: Colors.transparent,
+        ),
+        AppSnackBarTheme(
+          surfaceColor: darkSurfaceAlt,
+          textColor: Color(0xFFEDF5F4),
+          successColor: emerald,
+          errorColor: Color(0xFFF87171),
+          warningColor: Color(0xFFFBBF24),
+          infoColor: darkPrimary,
+          borderRadius: radiusCard,
         ),
       ],
     );

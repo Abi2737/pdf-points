@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,9 +23,7 @@ Future<void> showManageCampManagersSheet(
         .toList();
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(behavior: SnackBarBehavior.floating, content: Text('$e')),
-      );
+      AppSnackBar.instance.showError('$e');
     }
     return;
   }

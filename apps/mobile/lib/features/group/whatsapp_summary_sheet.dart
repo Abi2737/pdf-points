@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,12 +77,7 @@ class WhatsAppSummarySheet {
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: reportText));
                       if (modalContext.mounted) {
-                        ScaffoldMessenger.of(modalContext).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text(l10n.copied),
-                          ),
-                        );
+                        AppSnackBar.instance.showSuccess(l10n.copied);
                       }
                     },
                     icon: const Icon(Icons.copy_rounded),

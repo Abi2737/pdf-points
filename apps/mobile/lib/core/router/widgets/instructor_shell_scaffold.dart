@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,8 +22,49 @@ class InstructorShellScaffold extends ConsumerStatefulWidget {
 
 class _InstructorShellScaffoldState
     extends ConsumerState<InstructorShellScaffold> {
+  final GlobalKey _dockMeasureKey = GlobalKey();
+  final ValueNotifier<double> _snackExtraBottomOffset =
+      ValueNotifier<double>(0.0);
   String? _autoResolvedUid;
   bool _resolving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppSnackBar.instance.attachExtraBottomOffset(_snackExtraBottomOffset);
+      _syncSnackBarInsets();
+    });
+  }
+
+  void _syncSnackBarInsets() {
+    if (!mounted) return;
+    final renderObj = _dockMeasureKey.currentContext?.findRenderObject();
+    if (renderObj is RenderBox && renderObj.hasSize) {
+      AppSnackBar.instance.updateBottomBarHeight(renderObj.size.height);
+    }
+    // Tabs 0 (Group), 1 (Camps), and 2 (Map) display floating FABs/controls
+    // directly above the dock; lift AppSnackBar cleanly above them.
+    final idx = widget.navigationShell.currentIndex;
+    final targetExtra = idx == 3 ? 0.0 : 68.0;
+    if (_snackExtraBottomOffset.value != targetExtra) {
+      _snackExtraBottomOffset.value = targetExtra;
+    }
+  }
+
+  @override
+  void dispose() {
+    final notifier = _snackExtraBottomOffset;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppSnackBar.instance.extraBottomOffsetListenable == notifier) {
+        AppSnackBar.instance.attachExtraBottomOffset(null);
+      }
+      AppSnackBar.instance.updateBottomBarHeight(0.0);
+      notifier.dispose();
+    });
+    super.dispose();
+  }
 
   Future<void> _tryAutoSelectCamp(String uid, List<Camp> camps) async {
     if (_autoResolvedUid == uid || _resolving) return;
@@ -148,18 +190,23 @@ class _InstructorShellScaffoldState
       ),
     ];
 
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncSnackBarInsets());
+
     return Scaffold(
       extendBody: true,
       body: widget.navigationShell,
-      bottomNavigationBar: FloatingGlassDock(
-        selectedIndex: widget.navigationShell.currentIndex,
-        items: items,
-        onSelected: (idx) {
-          widget.navigationShell.goBranch(
-            idx,
-            initialLocation: idx == widget.navigationShell.currentIndex,
-          );
-        },
+      bottomNavigationBar: KeyedSubtree(
+        key: _dockMeasureKey,
+        child: FloatingGlassDock(
+          selectedIndex: widget.navigationShell.currentIndex,
+          items: items,
+          onSelected: (idx) {
+            widget.navigationShell.goBranch(
+              idx,
+              initialLocation: idx == widget.navigationShell.currentIndex,
+            );
+          },
+        ),
       ),
     );
   }

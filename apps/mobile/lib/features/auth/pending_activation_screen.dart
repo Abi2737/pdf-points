@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -119,15 +120,10 @@ class _PendingActivationScreenState
           await persistActiveCampId(result.campId);
           if (!mounted) return;
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              result.autoApproved
-                  ? l10n.pendingDirectEnrolledSnack(result.campName)
-                  : l10n.pendingRequestSent(result.campName),
-            ),
-          ),
+        AppSnackBar.instance.showSuccess(
+          result.autoApproved
+              ? l10n.pendingDirectEnrolledSnack(result.campName)
+              : l10n.pendingRequestSent(result.campName),
         );
       }
     } on FormatException catch (e) {
@@ -172,30 +168,18 @@ class _PendingActivationScreenState
             _errorCode = null;
           }
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(l10n.pendingDetailsSaved),
-          ),
-        );
+        AppSnackBar.instance.showSuccess(l10n.pendingDetailsSaved);
       }
     } on FormatException catch (e) {
       if (mounted) {
         final msg = e.message == 'PHONE_ALREADY_IN_USE'
             ? l10n.pendingErrPhoneInUse
             : l10n.pendingErrSaveProfileFailed;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(behavior: SnackBarBehavior.floating, content: Text(msg)),
-        );
+        AppSnackBar.instance.showError(msg);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(l10n.pendingErrSaveProfileFailed),
-          ),
-        );
+        AppSnackBar.instance.showError(l10n.pendingErrSaveProfileFailed);
       }
     } finally {
       if (mounted) setState(() => _busyProfile = false);

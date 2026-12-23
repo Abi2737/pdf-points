@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -268,16 +269,9 @@ Future<void> showImportExcelCampsDialog(
                           }
                           if (dCtx.mounted) Navigator.of(dCtx).pop();
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                duration: const Duration(seconds: 5),
-                                content: Text(
-                                  l10n.importExcelSuccessSnack(
-                                    parsedCamps.length,
-                                  ),
-                                ),
-                              ),
+                            AppSnackBar.instance.showSuccess(
+                              l10n.importExcelSuccessSnack(parsedCamps.length),
+                              duration: const Duration(seconds: 5),
                             );
                             context.go('/camps');
                           }

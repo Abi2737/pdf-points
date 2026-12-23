@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -161,17 +162,8 @@ class _CampInfoCardState extends State<CampInfoCard> {
                   ),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: camp.joinCode));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        behavior: SnackBarBehavior.floating,
-                        margin: const EdgeInsets.fromLTRB(
-                          16,
-                          0,
-                          16,
-                          AppTheme.floatingDockClearance + 12,
-                        ),
-                        content: Text(l10n.codeCopiedHiddenSnack),
-                      ),
+                    AppSnackBar.instance.showSuccess(
+                      l10n.codeCopiedHiddenSnack,
                     );
                   },
                   icon: const Icon(Icons.copy_rounded, size: 15),

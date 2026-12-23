@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
@@ -134,11 +135,8 @@ Future<void> showCreateCampManuallySheet(
                             Navigator.of(modalContext).pop();
                           }
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text(l10n.campCreatedHiddenSnack),
-                              ),
+                            AppSnackBar.instance.showSuccess(
+                              l10n.campCreatedHiddenSnack,
                             );
                           }
                         } catch (e) {

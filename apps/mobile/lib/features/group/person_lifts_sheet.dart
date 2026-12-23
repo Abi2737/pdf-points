@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
@@ -320,19 +321,8 @@ class _PersonLiftsContent extends ConsumerWidget {
                     );
                 if (context.mounted) {
                   Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      behavior: SnackBarBehavior.floating,
-                      margin: EdgeInsets.fromLTRB(
-                        16,
-                        0,
-                        16,
-                        AppTheme.dockClearance(context),
-                      ),
-                      content: Text(
-                        l10n.studentRemovedFromGroupSnack(livePerson.fullName),
-                      ),
-                    ),
+                  AppSnackBar.instance.showInfo(
+                    l10n.studentRemovedFromGroupSnack(livePerson.fullName),
                   );
                 }
               },

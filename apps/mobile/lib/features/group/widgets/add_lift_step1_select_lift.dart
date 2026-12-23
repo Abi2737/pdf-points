@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
@@ -67,12 +68,7 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                         state.costRonCtrl.text.trim().replaceAll(',', '.')) ??
                     0;
                 if (lname.isEmpty || cost <= 0) {
-                  ScaffoldMessenger.of(modalContext).showSnackBar(
-                    SnackBar(
-                      behavior: SnackBarBehavior.floating,
-                      content: Text(l10n.enterLiftAndCostError),
-                    ),
-                  );
+                  AppSnackBar.instance.showWarning(l10n.enterLiftAndCostError);
                   return;
                 }
               }

@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -65,22 +66,6 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     }
   }
 
-  void _showSnack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          AppTheme.floatingDockClearance + 12,
-        ),
-        content: Text(message),
-      ),
-    );
-  }
-
   Future<void> _callPhone(String phone) async {
     final uri = Uri(scheme: 'tel', path: phone.trim());
     if (await canLaunchUrl(uri)) {
@@ -105,10 +90,12 @@ class _ManageUsersScreenState extends ConsumerState<ManageUsersScreen> {
     setState(() => _busyUids.add(uid));
     try {
       await action();
-      if (successSnack != null) _showSnack(successSnack);
+      if (successSnack != null) {
+        AppSnackBar.instance.showSuccess(successSnack);
+      }
       await _loadUsers();
     } catch (e) {
-      _showSnack('$e');
+      AppSnackBar.instance.showError('$e');
     } finally {
       if (mounted) setState(() => _busyUids.remove(uid));
     }

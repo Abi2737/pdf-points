@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -41,22 +42,6 @@ class PendingRequestsCard extends ConsumerStatefulWidget {
 class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
   final Set<String> _busyUids = {};
 
-  void _showSnack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          AppTheme.floatingDockClearance + 12,
-        ),
-        content: Text(message),
-      ),
-    );
-  }
-
   Future<void> _approve(AppUser pendingUser) async {
     final l10n = ref.read(l10nProvider);
     setState(() => _busyUids.add(pendingUser.uid));
@@ -65,7 +50,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
             pendingUser: pendingUser,
             actor: widget.actor,
           );
-      _showSnack(
+      AppSnackBar.instance.showSuccess(
         l10n.pendingApprovedSnack(
           pendingUser.fullName.isEmpty
               ? pendingUser.email
@@ -74,7 +59,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
       );
       widget.onActionCompleted?.call();
     } catch (e) {
-      _showSnack('$e');
+      AppSnackBar.instance.showError('$e');
     } finally {
       if (mounted) setState(() => _busyUids.remove(pendingUser.uid));
     }
@@ -96,7 +81,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
             uid: pendingUser.uid,
             campName: campLabel,
           );
-      _showSnack(
+      AppSnackBar.instance.showInfo(
         l10n.pendingRejectedSnack(
           pendingUser.fullName.isEmpty
               ? pendingUser.email
@@ -105,7 +90,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
       );
       widget.onActionCompleted?.call();
     } catch (e) {
-      _showSnack('$e');
+      AppSnackBar.instance.showError('$e');
     } finally {
       if (mounted) setState(() => _busyUids.remove(pendingUser.uid));
     }
@@ -126,7 +111,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
             uid: pendingUser.uid,
             phone: pendingUser.phone,
           );
-      _showSnack(
+      AppSnackBar.instance.showWarning(
         l10n.pendingBlockedSnack(
           pendingUser.fullName.isEmpty
               ? pendingUser.email
@@ -135,7 +120,7 @@ class _PendingRequestsCardState extends ConsumerState<PendingRequestsCard> {
       );
       widget.onActionCompleted?.call();
     } catch (e) {
-      _showSnack('$e');
+      AppSnackBar.instance.showError('$e');
     } finally {
       if (mounted) setState(() => _busyUids.remove(pendingUser.uid));
     }

@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -139,18 +140,9 @@ class GroupScreen extends ConsumerWidget {
                         instructorCardBalances: myCardBalances,
                       );
                       if (added != null && added > 0 && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            margin: EdgeInsets.fromLTRB(
-                              16,
-                              0,
-                              16,
-                              AppTheme.dockClearance(context, extra: 12),
-                            ),
-                            duration: const Duration(seconds: 2),
-                            content: Text(l10n.liftSavedForCountSnack(added)),
-                          ),
+                        AppSnackBar.instance.showSuccess(
+                          l10n.liftSavedForCountSnack(added),
+                          duration: const Duration(seconds: 2),
                         );
                       }
                     },

@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,24 +27,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _uploadingAvatar = false;
   bool _biometricBusy = false;
 
-  void _showFloatingSnack(String message, {bool aboveDock = true}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: aboveDock
-            ? const EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                AppTheme.floatingDockClearance + 12,
-              )
-            : null,
-        content: Text(message),
-      ),
-    );
-  }
-
   Future<void> _openEditProfileSheet(AppUser user) async {
     final l10n = ref.read(l10nProvider);
     final repo = ref.read(authRepositoryProvider);
@@ -56,7 +39,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       l10n: l10n,
     );
     if (updated && mounted) {
-      _showFloatingSnack(l10n.profileUpdatedSnack);
+      AppSnackBar.instance.showSuccess(l10n.profileUpdatedSnack);
     }
   }
 
@@ -70,12 +53,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           user,
           reason: l10n.biometricEnableReason,
         );
-        _showFloatingSnack(
-          ok ? l10n.biometricEnabledSnack : l10n.biometricEnableFailedSnack,
-        );
+        if (ok) {
+          AppSnackBar.instance.showSuccess(l10n.biometricEnabledSnack);
+        } else {
+          AppSnackBar.instance.showWarning(l10n.biometricEnableFailedSnack);
+        }
       } else {
         await ctrl.disable();
-        _showFloatingSnack(l10n.biometricDisabledSnack);
+        AppSnackBar.instance.showInfo(l10n.biometricDisabledSnack);
       }
     } finally {
       if (mounted) setState(() => _biometricBusy = false);
@@ -99,9 +84,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final bytes = await picked.readAsBytes();
       setState(() => _uploadingAvatar = true);
       await repo.updateProfilePhoto(bytes: bytes);
-      _showFloatingSnack(l10n.profilePhotoUpdatedSnack, aboveDock: false);
+      AppSnackBar.instance.showSuccess(l10n.profilePhotoUpdatedSnack);
     } catch (e) {
-      _showFloatingSnack('$e', aboveDock: false);
+      AppSnackBar.instance.showError('$e');
     } finally {
       if (mounted) setState(() => _uploadingAvatar = false);
     }

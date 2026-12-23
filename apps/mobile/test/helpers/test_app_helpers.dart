@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,7 +103,11 @@ void configureTestViewport(
   }
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = devicePixelRatio;
-  addTearDown(tester.view.reset);
+  addTearDown(() async {
+    AppSnackBar.instance.clear();
+    await tester.pump(const Duration(milliseconds: 250));
+    tester.view.reset();
+  });
 }
 
 /// Pumps [PdfPointsApp] wrapped in a [ProviderScope] with the supplied [overrides] and settles.

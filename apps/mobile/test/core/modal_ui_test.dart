@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
@@ -302,6 +303,38 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('3'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'AppSnackBarHost renders themed floating notifications above FloatingGlassDock and FABs',
+    (WidgetTester tester) async {
+      configureTestViewport(tester, size: const Size(412, 915));
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+
+      expect(AppTheme.light().extension<AppSnackBarTheme>(), isNotNull);
+      expect(AppTheme.dark().extension<AppSnackBarTheme>(), isNotNull);
+
+      final store = LocalDemoStore();
+      await pumpPdfPointsApp(
+        tester,
+        overrides: [
+          firebaseReadyProvider.overrideWithValue(false),
+          isDemoModeProvider.overrideWith((ref) => true),
+          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          demoStoreProvider.overrideWithValue(store),
+        ],
+      );
+
+      AppSnackBar.instance.showSuccess('Test floating notification');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Test floating notification'), findsOneWidget);
+      final snackRect = tester.getRect(find.text('Test floating notification'));
+      final fabRect = tester.getRect(find.byKey(const Key('fab_join_with_code')));
+      expect(snackRect.bottom, lessThanOrEqualTo(fabRect.top));
     },
   );
 }

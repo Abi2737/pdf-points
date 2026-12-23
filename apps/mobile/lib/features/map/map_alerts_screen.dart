@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,13 +51,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
 
   void _showSnack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-        content: Text(msg),
-      ),
-    );
+    AppSnackBar.instance.showInfo(msg);
   }
 
   Future<void> _openTrimForDraft(GpxDraftForTrim draft) async {
@@ -67,7 +62,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         : DateTime.now().toIso8601String().substring(0, 10);
     final l10n = ref.read(l10nProvider);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    AppSnackBar.instance.clear();
 
     final myGroup = bundle != null && user != null
         ? bundle.groups.where((g) => g.instructorUid == user.uid).firstOrNull

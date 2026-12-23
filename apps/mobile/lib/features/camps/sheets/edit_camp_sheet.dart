@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -130,11 +131,8 @@ Future<void> showEditCampSheet(
                             Navigator.of(modalContext).pop();
                           }
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text(l10n.campUpdatedSnack),
-                              ),
+                            AppSnackBar.instance.showSuccess(
+                              l10n.campUpdatedSnack,
                             );
                           }
                         } catch (e) {

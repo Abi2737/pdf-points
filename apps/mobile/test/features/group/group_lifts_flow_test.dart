@@ -143,6 +143,10 @@ void main() {
 
       expect(find.text('Elevii grupei (1)'), findsOneWidget);
 
+      // Let the removal AppSnackBar auto-dismiss cleanly before opening Add Student sheet
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
       // 7. Add a missing student -> verify Save is disabled until phone OR skip checkbox is ticked!
       await tester.tap(find.byKey(const Key('open_add_student_btn')));
       await tester.pumpAndSettle();
@@ -180,11 +184,7 @@ void main() {
       expect(find.textContaining('Adăugat de '), findsOneWidget);
       expect(find.text('Adăugat de instructor'), findsNothing);
 
-      // Wait for previous removal SnackBar to dismiss so it doesn't obscure modal buttons
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-
-      // Opening Edit Student Details enforces note char limit and disposes safely on save
+      // Opening Edit Student Details enforces note char limit and saves cleanly via Page 1
       await tester.ensureVisible(find.byKey(const Key('edit_student_details_btn')));
       await tester.tap(find.byKey(const Key('edit_student_details_btn')));
       await tester.pumpAndSettle();

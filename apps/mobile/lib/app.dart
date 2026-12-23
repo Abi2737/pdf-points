@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,6 +26,9 @@ class PdfPointsApp extends ConsumerWidget {
       locale: Locale(lang == AppLang.en ? 'en' : 'ro'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
+      builder: (context, child) => AppSnackBarHost(
+        child: child ?? const SizedBox.shrink(),
+      ),
       routerConfig: router,
     );
   }

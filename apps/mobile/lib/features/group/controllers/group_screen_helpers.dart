@@ -1,3 +1,4 @@
+import 'package:floating_app_snackbar/floating_app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -107,19 +108,11 @@ Future<void> pickAndUpdateGroupPhoto(
           photoBytes: bytes,
         );
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-          content: Text(l10n.groupPhotoUpdatedSnack),
-        ),
-      );
+      AppSnackBar.instance.showSuccess(l10n.groupPhotoUpdatedSnack);
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(behavior: SnackBarBehavior.floating, content: Text('$e')),
-      );
+      AppSnackBar.instance.showError('$e');
     }
   }
 }
