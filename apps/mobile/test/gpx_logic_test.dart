@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/constants/poiana_constants.dart';
-import 'package:pdf_points/core/l10n/app_strings.dart';
+import 'package:pdf_points/core/l10n/app_lang.dart';
+import 'package:pdf_points/core/l10n/l10n_formatters.dart';
 import 'package:pdf_points/domain/logic/gpx_logic.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
 import 'package:pdf_points/domain/models/tracking_models.dart';
@@ -111,11 +112,11 @@ void main() {
         currentGroupName: 'Alex',
       );
 
-      final msg = GpxLogic.formatAlertWhatsAppMessage(
+      final msg = GpxL10nFormatter.formatAlertWhatsAppMessage(
         alert: alert,
         participant: student,
         campName: 'Schi Adulți 1',
-        lang: AppLang.ro,
+        l10n: AppLang.ro.l10n,
       );
 
       expect(msg, contains('PARTICIPANT RĂTĂCIT'));

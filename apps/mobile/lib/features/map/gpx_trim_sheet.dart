@@ -10,13 +10,14 @@ import 'package:latlong2/latlong.dart' hide Path;
 import 'package:share_plus/share_plus.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
-import '../../core/l10n/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_modal.dart';
 import '../../core/utils/gpx_platform_helper.dart';
+import '../../core/l10n/l10n_formatters.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/models/camp_models.dart';
 
@@ -232,8 +233,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
     }
   }
 
-  Future<void> _confirmDiscard(AppStrings s) async {
-    final l10n = s.l10n;
+  Future<void> _confirmDiscard(AppLocalizations l10n) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -242,7 +242,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(s.cancel),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             key: const Key('confirm_discard_gpx_btn'),
@@ -260,8 +260,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.watch(l10nProvider);
     final tileProvider = ref.watch(mapTileProviderProvider);
     final theme = Theme.of(context);
     final pts = widget.draft.points;
@@ -462,7 +461,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      widget.draft.suggestion.explanation(s.lang),
+                      widget.draft.suggestion.localizedExplanation(l10n),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -608,7 +607,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                 .map(
                   (t) => AlpineDropdownItem<GpxActivityType>(
                     value: t,
-                    label: t.label(s.lang),
+                    label: t.localizedLabel(l10n),
                   ),
                 )
                 .toList(),
@@ -664,7 +663,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             child: TextButton.icon(
               key: const Key('trim_discard_btn'),
               style: TextButton.styleFrom(foregroundColor: AppTheme.crimson),
-              onPressed: _busy ? null : () => _confirmDiscard(s),
+              onPressed: _busy ? null : () => _confirmDiscard(l10n),
               icon: const Icon(Icons.delete_outline, size: 18),
               label: Text(l10n.gpxDiscardBtn),
             ),

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../core/l10n/app_lang.dart';
 import '../../core/validation/form_validators.dart';
 import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
@@ -1741,7 +1742,7 @@ class FirebaseCampRepository implements CampDataRepository {
     if (newCode.isNotEmpty) {
       final codeErr = FormValidators.validateCampInviteCode(
         newCode,
-        isRo: adminUser.preferredLanguage != 'en',
+        l10n: AppLangX.fromCode(adminUser.preferredLanguage).l10n,
       );
       if (codeErr != null) {
         throw FormatException(codeErr);

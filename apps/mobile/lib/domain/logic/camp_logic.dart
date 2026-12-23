@@ -1,15 +1,9 @@
-import 'dart:ui';
-
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
-import '../../l10n/generated/app_localizations.dart';
 import '../models/camp_models.dart';
 import '../models/lift_models.dart';
 
 /// Pure business logic for the mobile instructor app (zero Firebase or Flutter UI deps).
 class CampLogic {
-  static AppLocalizations _l10n(AppLang lang) =>
-      lookupAppLocalizations(Locale(lang == AppLang.en ? 'en' : 'ro'));
 
   /// Computes live estimated remaining points for each physical card.
   static List<CardBalanceInfo> computeCardBalances({
@@ -114,113 +108,6 @@ class CampLogic {
       map[ev.personId] = (map[ev.personId] ?? 0) + ev.points;
     }
     return map;
-  }
-
-  /// Formats a clean WhatsApp daily report compatible with reception's Excel workflow.
-  /// Reports lifts recorded by [instructor] so physical card totals reconcile 1-to-1
-  /// without double-counting when a student switches groups mid-day.
-  static String formatWhatsAppDailyReport({
-    required Camp camp,
-    required String day,
-    required Participant instructor,
-    required List<Participant> groupStudents,
-    required List<Participant> allParticipants,
-    required List<LiftEvent> liftEvents,
-    required AppLang lang,
-  }) {
-    final l10n = _l10n(lang);
-    final dayEvents = liftEvents.where((e) => !e.deleted && e.day == day).toList();
-    bool isRecordedByMe(LiftEvent e) =>
-        e.recordedByUid == instructor.id ||
-        (instructor.linkedUserId != null &&
-            e.recordedByUid == instructor.linkedUserId);
-
-    final myDayEvents = dayEvents.where(isRecordedByMe).toList();
-    final allPtsMap = pointsByPersonForDay(liftEvents: dayEvents, day: day);
-    final myPtsMap = pointsByPersonForDay(liftEvents: myDayEvents, day: day);
-
-    final buf = StringBuffer();
-    buf.writeln('${camp.name} — ${instructor.firstName} (${formatIsoDateDisplay(day)})');
-    buf.writeln('');
-
-    int myCardTotalPts = 0;
-    for (final s in groupStudents) {
-      final myPts = myPtsMap[s.id] ?? 0;
-      final allPts = allPtsMap[s.id] ?? 0;
-      myCardTotalPts += myPts;
-      final ronLifts = myDayEvents
-          .where((e) => e.personId == s.id && e.pricingMode == LiftPricingMode.directRon)
-          .toList();
-      final ronSuffix = _formatRonSuffix(ronLifts, l10n);
-      final splitNote = allPts != myPts
-          ? ' (${l10n.reportDayTotal}: $allPts ${l10n.ptsUnit})'
-          : '';
-      buf.writeln('${s.fullName}: $myPts ${l10n.ptsUnit}$ronSuffix$splitNote');
-    }
-
-    final instrPts = myPtsMap[instructor.id] ?? allPtsMap[instructor.id] ?? 0;
-    myCardTotalPts += instrPts;
-    buf.writeln(
-      '${instructor.fullName} (Instructor): $instrPts ${l10n.ptsUnit}',
-    );
-
-    // Include guest lifts & students transferred away mid-day whose morning lifts were on my card
-    final studentIds = groupStudents.map((s) => s.id).toSet();
-    final otherEventsByPerson = <String, List<LiftEvent>>{};
-    for (final ev in myDayEvents) {
-      if (!ev.personIsInstructor && !studentIds.contains(ev.personId)) {
-        otherEventsByPerson.putIfAbsent(ev.personId, () => []).add(ev);
-      }
-    }
-
-    if (otherEventsByPerson.isNotEmpty) {
-      final peopleById = {for (final p in allParticipants) p.id: p};
-      buf.writeln('');
-      buf.writeln(l10n.reportGuestsHeader);
-      for (final entry in otherEventsByPerson.entries) {
-        final person = peopleById[entry.key];
-        final pts = entry.value
-            .where((e) => e.pricingMode == LiftPricingMode.points)
-            .fold<int>(0, (s, e) => s + e.points);
-        myCardTotalPts += pts;
-        final ronLifts = entry.value
-            .where((e) => e.pricingMode == LiftPricingMode.directRon)
-            .toList();
-        final ronSuffix = _formatRonSuffix(ronLifts, l10n);
-        final grp =
-            person?.currentGroupName != null ? ' (${person!.currentGroupName})' : '';
-        buf.writeln(
-          '• ${person?.fullName ?? entry.key}$grp: $pts ${l10n.ptsUnit}$ronSuffix',
-        );
-      }
-    }
-
-    buf.writeln('');
-    buf.writeln('Total: $myCardTotalPts ${l10n.ptsUnit}');
-    return buf.toString().trimRight();
-  }
-
-  static String _formatRonSuffix(
-    List<LiftEvent> ronLifts,
-    AppLocalizations l10n,
-  ) {
-    if (ronLifts.isEmpty) return '';
-    final billed = ronLifts
-        .where((e) => !e.paidDirectlyByParticipant)
-        .fold<double>(0, (s, e) => s + e.directCostRon);
-    final direct = ronLifts
-        .where((e) => e.paidDirectlyByParticipant)
-        .fold<double>(0, (s, e) => s + e.directCostRon);
-    final parts = <String>[];
-    if (billed > 0) {
-      parts.add('+${billed.toStringAsFixed(0)} RON');
-    }
-    if (direct > 0) {
-      parts.add(
-        '${direct.toStringAsFixed(0)} RON ${l10n.reportPaidDirectly}',
-      );
-    }
-    return parts.isEmpty ? '' : ' (${parts.join(', ')})';
   }
 
   /// Classifies a camp relative to [now] (defaults to local current date):
@@ -365,22 +252,6 @@ class CampLogic {
     if (skiDays.isEmpty) return '';
     final range = extractCampDateRange(skiDays);
     return '${formatDateDots(range.startDate)} → ${formatDateDots(range.endDate)}';
-  }
-
-  /// Formats a date with localized weekday and `dd.MM.yyyy` (e.g. `Mie 23.12.2026` / `Wed 23.12.2026`).
-  static String formatCampDate(DateTime dt, AppLang lang) {
-    final l10n = _l10n(lang);
-    final days = [
-      l10n.weekdayMon,
-      l10n.weekdayTue,
-      l10n.weekdayWed,
-      l10n.weekdayThu,
-      l10n.weekdayFri,
-      l10n.weekdaySat,
-      l10n.weekdaySun,
-    ];
-    final weekdayLabel = days[dt.weekday - 1];
-    return '$weekdayLabel ${formatDateDots(dt)}';
   }
 
   /// Default `(startDate, endDate)` for a new camp matching v1:

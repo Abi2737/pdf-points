@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/l10n/app_strings.dart';
+import '../../core/l10n/l10n_formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
 import '../../domain/logic/camp_logic.dart';
@@ -47,14 +47,14 @@ List<AlpineDropdownItem<CampType>> buildCampTypeDropdownItems({
 class CampDateRangeSection extends StatelessWidget {
   final DateTime startDate;
   final DateTime endDate;
-  final AppLang lang;
+  final AppLocalizations l10n;
   final void Function(DateTime startDate, DateTime endDate) onChanged;
 
   const CampDateRangeSection({
     super.key,
     required this.startDate,
     required this.endDate,
-    required this.lang,
+    required this.l10n,
     required this.onChanged,
   });
 
@@ -66,9 +66,6 @@ class CampDateRangeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = lookupAppLocalizations(
-      Locale(lang == AppLang.en ? 'en' : 'ro'),
-    );
     final primary = AppTheme.accentPrimary(context);
     final muted = AppTheme.mutedText(context);
     final border = AppTheme.subtleBorder(context);
@@ -103,7 +100,7 @@ class CampDateRangeSection extends StatelessWidget {
                 key: const Key('camp_start_date_row'),
                 icon: Icons.calendar_today_rounded,
                 label: l10n.campStartDate,
-                valueText: CampLogic.formatCampDate(startDate, lang),
+                valueText: CampL10nFormatter.formatCampDate(startDate, l10n),
                 primary: primary,
                 muted: muted,
                 borderRadius: const BorderRadius.vertical(
@@ -127,7 +124,7 @@ class CampDateRangeSection extends StatelessWidget {
                 key: const Key('camp_end_date_row'),
                 icon: Icons.event_available_rounded,
                 label: l10n.campEndDate,
-                valueText: CampLogic.formatCampDate(endDate, lang),
+                valueText: CampL10nFormatter.formatCampDate(endDate, l10n),
                 primary: primary,
                 muted: muted,
                 borderRadius: const BorderRadius.vertical(

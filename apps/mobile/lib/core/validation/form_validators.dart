@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -97,9 +96,6 @@ class FormValidators {
   static final RegExp _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
   static final RegExp _allowedPhoneChars = RegExp(r'^\+?[\d\s\-().]+$');
 
-  static AppLocalizations _l10n(bool isRo) =>
-      lookupAppLocalizations(Locale(isRo ? 'ro' : 'en'));
-
   /// Trims and collapses repeated whitespace without altering letter casing.
   static String normalizeName(String raw) =>
       raw.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -177,20 +173,18 @@ class FormValidators {
   /// - no mandatory capitalization requirement (keyboard defaults via TextCapitalization.words)
   static String? validatePersonName(
     String? value, {
-    required bool isRo,
     required bool isFirstName,
-    AppLocalizations? l10n,
+    required AppLocalizations l10n,
   }) {
-    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      return isFirstName ? loc.valEnterFirstName : loc.valEnterLastName;
+      return isFirstName ? l10n.valEnterFirstName : l10n.valEnterLastName;
     }
     if (trimmed.length < 2) {
-      return loc.valMin2Letters;
+      return l10n.valMin2Letters;
     }
     if (!_allowedNameChars.hasMatch(trimmed)) {
-      return loc.valLettersOnly;
+      return l10n.valLettersOnly;
     }
     return null;
   }
@@ -198,43 +192,41 @@ class FormValidators {
   /// Validates Romanian & international phone numbers.
   static String? validatePhone(
     String? value, {
-    required bool isRo,
     bool required = true,
-    AppLocalizations? l10n,
+    required AppLocalizations l10n,
   }) {
-    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
       if (!required) return null;
-      return loc.valPhoneRequired;
+      return l10n.valPhoneRequired;
     }
     if (!_allowedPhoneChars.hasMatch(trimmed)) {
-      return loc.valPhoneInvalid;
+      return l10n.valPhoneInvalid;
     }
     final openParens = '('.allMatches(trimmed).length;
     final closeParens = ')'.allMatches(trimmed).length;
     if (openParens != closeParens) {
-      return loc.valPhoneInvalid;
+      return l10n.valPhoneInvalid;
     }
     final digits = trimmed.replaceAll(RegExp(r'\D'), '');
     if (trimmed.startsWith('+40') || trimmed.startsWith('0040')) {
       final expectedDigits = trimmed.startsWith('0040') ? 13 : 11;
       if (digits.length != expectedDigits) {
-        return loc.valPhoneInvalidRo40;
+        return l10n.valPhoneInvalidRo40;
       }
       return null;
     }
     if (digits.startsWith('07') && !trimmed.startsWith('+')) {
       if (digits.length != 10) {
-        return loc.valPhoneInvalidRo10;
+        return l10n.valPhoneInvalidRo10;
       }
       return null;
     }
     if (digits.length < 8) {
-      return loc.valPhoneTooShort;
+      return l10n.valPhoneTooShort;
     }
     if (digits.length > 15) {
-      return loc.valPhoneTooLong;
+      return l10n.valPhoneTooLong;
     }
     return null;
   }
@@ -242,16 +234,14 @@ class FormValidators {
   /// Validates email address with proper domain & TLD check.
   static String? validateEmail(
     String? value, {
-    required bool isRo,
-    AppLocalizations? l10n,
+    required AppLocalizations l10n,
   }) {
-    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      return loc.valEmailRequired;
+      return l10n.valEmailRequired;
     }
     if (!_emailRegex.hasMatch(trimmed)) {
-      return loc.valEmailInvalid;
+      return l10n.valEmailInvalid;
     }
     return null;
   }
@@ -259,33 +249,29 @@ class FormValidators {
   /// Validates the unified Login field accepting either an Email address or a Phone number.
   static String? validateLoginIdentifier(
     String? value, {
-    required bool isRo,
-    AppLocalizations? l10n,
+    required AppLocalizations l10n,
   }) {
-    final loc = l10n ?? _l10n(isRo);
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      return loc.valLoginIdRequired;
+      return l10n.valLoginIdRequired;
     }
     if (looksLikePhone(trimmed)) {
-      return validatePhone(trimmed, isRo: isRo, required: true, l10n: loc);
+      return validatePhone(trimmed, required: true, l10n: l10n);
     }
-    return validateEmail(trimmed, isRo: isRo, l10n: loc);
+    return validateEmail(trimmed, l10n: l10n);
   }
 
   /// Validates minimum password length.
   static String? validatePassword(
     String? value, {
-    required bool isRo,
-    AppLocalizations? l10n,
+    required AppLocalizations l10n,
   }) {
-    final loc = l10n ?? _l10n(isRo);
     final text = value ?? '';
     if (text.isEmpty) {
-      return loc.valPasswordRequired;
+      return l10n.valPasswordRequired;
     }
     if (text.length < 6) {
-      return loc.valPasswordMin6;
+      return l10n.valPasswordMin6;
     }
     return null;
   }
@@ -300,19 +286,17 @@ class FormValidators {
   /// (no spaces, diacritics, or `/`).
   static String? validateCampInviteCode(
     String? value, {
-    required bool isRo,
-    AppLocalizations? l10n,
+    required AppLocalizations l10n,
   }) {
-    final loc = l10n ?? _l10n(isRo);
     final normalized = normalizeCampInviteCode(value ?? '');
     if (normalized.isEmpty) {
-      return loc.inviteCodeErrEmpty;
+      return l10n.inviteCodeErrEmpty;
     }
     if (normalized.length < 3 || normalized.length > 32) {
-      return loc.inviteCodeErrLength;
+      return l10n.inviteCodeErrLength;
     }
     if (!_campInviteCodeRegex.hasMatch(normalized)) {
-      return loc.inviteCodeErrChars;
+      return l10n.inviteCodeErrChars;
     }
     return null;
   }

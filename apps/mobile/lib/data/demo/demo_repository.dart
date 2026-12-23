@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../core/l10n/app_lang.dart';
 import '../../core/validation/form_validators.dart';
 import '../../domain/logic/excel_camp_parser.dart';
 import '../../domain/models/camp_models.dart';
@@ -822,7 +823,7 @@ class LocalDemoCampRepository implements CampDataRepository {
     if (newCode.isNotEmpty) {
       final err = FormValidators.validateCampInviteCode(
         newCode,
-        isRo: adminUser.preferredLanguage != 'en',
+        l10n: AppLangX.fromCode(adminUser.preferredLanguage).l10n,
       );
       if (err != null) {
         throw FormatException(err);

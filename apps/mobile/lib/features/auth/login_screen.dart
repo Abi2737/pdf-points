@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/auth/biometric_controller.dart';
-import '../../core/l10n/app_strings.dart';
+import '../../core/l10n/app_lang.dart';
+import '../../core/ui/language_toggle.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
@@ -253,8 +254,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     final l10n = ref.watch(l10nProvider);
-    final lang = ref.watch(appLangProvider);
-    final isRo = lang == AppLang.ro;
     final currentUser = ref.watch(currentUserProvider).valueOrNull;
     final biometric = ref.watch(biometricControllerProvider);
     final isBiometricLocked = biometric.isLockedFor(currentUser?.uid);
@@ -557,7 +556,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           validator: (v) =>
                                               FormValidators.validatePersonName(
                                             v,
-                                            isRo: isRo,
                                             isFirstName: true,
                                             l10n: ref.read(l10nProvider),
                                           ),
@@ -579,7 +577,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           validator: (v) =>
                                               FormValidators.validatePersonName(
                                             v,
-                                            isRo: isRo,
                                             isFirstName: false,
                                             l10n: ref.read(l10nProvider),
                                           ),
@@ -604,7 +601,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     validator: (v) =>
                                         FormValidators.validatePhone(
                                       v,
-                                      isRo: isRo,
                                       required: true,
                                       l10n: ref.read(l10nProvider),
                                     ),
@@ -639,12 +635,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   validator: (v) => _isRegister
                                       ? FormValidators.validateEmail(
                                           v,
-                                          isRo: isRo,
                                           l10n: ref.read(l10nProvider),
                                         )
                                       : FormValidators.validateLoginIdentifier(
                                           v,
-                                          isRo: isRo,
                                           l10n: ref.read(l10nProvider),
                                         ),
                                 ),
@@ -677,7 +671,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   validator: (v) =>
                                       FormValidators.validatePassword(
                                     v,
-                                    isRo: isRo,
                                     l10n: ref.read(l10nProvider),
                                   ),
                                 ),
@@ -834,21 +827,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Positioned(
               top: 10,
               right: 16,
-              child: SegmentedButton<AppLang>(
-                key: const Key('login_lang_switch'),
-                style: const ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                ),
-                segments: const [
-                  ButtonSegment(value: AppLang.ro, label: Text('RO')),
-                  ButtonSegment(value: AppLang.en, label: Text('EN')),
-                ],
-                selected: {lang},
-                onSelectionChanged: (set) {
-                  ref.read(appLangProvider.notifier).setLang(set.first);
-                },
-                showSelectedIcon: false,
-              ),
+              child: const LanguageToggle(key: Key('login_lang_switch')),
             ),
           ],
         ),

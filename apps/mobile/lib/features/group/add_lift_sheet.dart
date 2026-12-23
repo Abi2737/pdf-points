@@ -4,7 +4,7 @@ import 'package:uuid/uuid.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/lift_preferences_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -233,7 +233,7 @@ class _AddLiftState extends ChangeNotifier {
     );
   }
 
-  String summaryLabel(AppStrings s) {
+  String summaryLabel(AppLocalizations l10n) {
     if (mode == LiftPricingMode.directRon) {
       final loc = locationCtrl.text.trim();
       final name = customLiftCtrl.text.trim();
@@ -242,7 +242,7 @@ class _AddLiftState extends ChangeNotifier {
     }
     final lift = selectedLift;
     if (lift == null) return '';
-    return '${lift.name} · ${effectivePoints(lift)} ${s.ptsUnit}';
+    return '${lift.name} · ${effectivePoints(lift)} ${l10n.ptsUnit}';
   }
 
   @override
@@ -297,28 +297,28 @@ class AddLiftModal {
         Navigator.of(context, rootNavigator: true).pop();
       },
       pageListBuilder: (modalContext) {
-        final s = ref.read(stringsProvider);
+        final l10n = ref.read(l10nProvider);
         return [
-          _buildStep1SelectLiftPage(modalContext, ref, state, pageIndexNotifier, s),
-          _buildStep2ParticipantsPage(modalContext, ref, state, pageIndexNotifier, s),
-          _buildStep3GuestSearchPage(modalContext, ref, state, pageIndexNotifier, s),
+          _buildStep1SelectLiftPage(modalContext, ref, state, pageIndexNotifier, l10n),
+          _buildStep2ParticipantsPage(modalContext, ref, state, pageIndexNotifier, l10n),
+          _buildStep3GuestSearchPage(modalContext, ref, state, pageIndexNotifier, l10n),
         ];
       },
     );
   }
 
-  static String _catLabel(LiftType type, AppStrings s) {
+  static String _catLabel(LiftType type, AppLocalizations l10n) {
     switch (type) {
       case LiftType.cableCar:
-        return s.liftCatCableCar;
+        return l10n.liftCatCableCar;
       case LiftType.gondola:
-        return s.liftCatGondola;
+        return l10n.liftCatGondola;
       case LiftType.chairlift:
-        return s.liftCatChairlift;
+        return l10n.liftCatChairlift;
       case LiftType.skilift:
-        return s.liftCatSkilift;
+        return l10n.liftCatSkilift;
       case LiftType.other:
-        return s.liftCatGondola;
+        return l10n.liftCatGondola;
     }
   }
 
@@ -327,7 +327,7 @@ class AddLiftModal {
     WidgetRef ref,
     _AddLiftState state,
     LiftDefinition lift,
-    AppStrings s,
+    AppLocalizations l10n,
   ) async {
     int pts = state.effectivePoints(lift);
     bool saveAsCampDefault = true;
@@ -337,12 +337,12 @@ class AddLiftModal {
       builder: (dCtx) => StatefulBuilder(
         builder: (dCtx, setDialogState) {
           return AlertDialog(
-            title: Text(s.l10n.editLiftPointsTitle(lift.name)),
+            title: Text(l10n.editLiftPointsTitle(lift.name)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  s.l10n.editLiftPointsHelp,
+                  l10n.editLiftPointsHelp,
                   style: Theme.of(dCtx).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
@@ -359,7 +359,7 @@ class AddLiftModal {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 22),
                       child: Text(
-                        '$pts ${s.ptsUnit}',
+                        '$pts ${l10n.ptsUnit}',
                         key: const Key('edit_pts_value'),
                         style: const TextStyle(
                           fontSize: 24,
@@ -384,7 +384,7 @@ class AddLiftModal {
                       setDialogState(() => saveAsCampDefault = v ?? true),
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(
-                    s.l10n.editLiftPointsGlobalToggle,
+                    l10n.editLiftPointsGlobalToggle,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -393,12 +393,12 @@ class AddLiftModal {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dCtx).pop(false),
-                child: Text(s.cancel),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 key: const Key('confirm_edit_pts_btn'),
                 onPressed: () => Navigator.of(dCtx).pop(true),
-                child: Text(s.l10n.confirmPointsBtn(pts, s.ptsUnit)),
+                child: Text(l10n.confirmPointsBtn(pts, l10n.ptsUnit)),
               ),
             ],
           );
@@ -427,7 +427,7 @@ class AddLiftModal {
     BuildContext modalContext,
     WidgetRef ref,
     _AddLiftState state,
-    AppStrings s,
+    AppLocalizations l10n,
   ) async {
     final user = ref.read(currentUserProvider).valueOrNull;
     if (user == null) return;
@@ -480,16 +480,16 @@ class AddLiftModal {
       final proceed = await showDialog<bool>(
         context: modalContext,
         builder: (ctx) => AlertDialog(
-          title: Text(s.duplicateWarningTitle),
+          title: Text(l10n.duplicateWarningTitle),
           content: Text(dupNames.join(', ')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(s.cancel),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(s.saveAnyway),
+              child: Text(l10n.saveAnyway),
             ),
           ],
         ),
@@ -568,7 +568,7 @@ class AddLiftModal {
     WidgetRef ref,
     _AddLiftState state,
     ValueNotifier<int> pageIndexNotifier,
-    AppStrings s,
+    AppLocalizations l10n,
   ) {
     return WoltModalSheetPage(
       isTopBarLayerAlwaysVisible: true,
@@ -577,13 +577,13 @@ class AddLiftModal {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            s.selectLift,
+            l10n.selectLift,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
           ),
           Text(
-            '${s.l10n.step1Of2Label} · ${CampLogic.formatIsoDateDisplay(state.day)}',
+            '${l10n.step1Of2Label} · ${CampLogic.formatIsoDateDisplay(state.day)}',
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -621,7 +621,7 @@ class AddLiftModal {
                     ScaffoldMessenger.of(modalContext).showSnackBar(
                       SnackBar(
                         behavior: SnackBarBehavior.floating,
-                        content: Text(s.l10n.enterLiftAndCostError),
+                        content: Text(l10n.enterLiftAndCostError),
                       ),
                     );
                     return;
@@ -632,7 +632,7 @@ class AddLiftModal {
               },
               icon: const Icon(Icons.arrow_forward_rounded),
               iconAlignment: IconAlignment.end,
-              label: Text(s.next),
+              label: Text(l10n.next),
             ),
           );
         },
@@ -656,12 +656,12 @@ class AddLiftModal {
                     segments: [
                       ButtonSegment(
                         value: LiftPricingMode.points,
-                        label: Text(s.pointsPoiana),
+                        label: Text(l10n.pointsPoiana),
                         icon: const Icon(Icons.confirmation_number_outlined),
                       ),
                       ButtonSegment(
                         value: LiftPricingMode.directRon,
-                        label: Text(s.otherResortRon),
+                        label: Text(l10n.otherResortRon),
                         icon: const Icon(Icons.payments_outlined),
                       ),
                     ],
@@ -733,7 +733,7 @@ class AddLiftModal {
                                 ),
                                 subtitle: !verifiedToday
                                     ? Text(
-                                        s.l10n.liftUnverifiedTodayHint,
+                                        l10n.liftUnverifiedTodayHint,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -753,7 +753,7 @@ class AddLiftModal {
                                       ref,
                                       state,
                                       lift,
-                                      s,
+                                      l10n,
                                     );
                                   },
                                   child: Container(
@@ -772,7 +772,7 @@ class AddLiftModal {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          '$pts ${s.ptsUnit}',
+                                          '$pts ${l10n.ptsUnit}',
                                           style: TextStyle(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w800,
@@ -842,7 +842,7 @@ class AddLiftModal {
                                           ),
                                           const SizedBox(height: 3),
                                           Text(
-                                            _catLabel(c, s),
+                                            _catLabel(c, l10n),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
@@ -871,7 +871,7 @@ class AddLiftModal {
                     children: [
                       TextField(
                         controller: state.locationCtrl,
-                        decoration: InputDecoration(labelText: s.locationLabel),
+                        decoration: InputDecoration(labelText: l10n.locationLabel),
                         onChanged: (_) => state.persist(),
                       ),
                       const SizedBox(height: 12),
@@ -881,7 +881,7 @@ class AddLiftModal {
                             flex: 2,
                             child: TextField(
                               controller: state.customLiftCtrl,
-                              decoration: InputDecoration(labelText: s.liftNameLabel),
+                              decoration: InputDecoration(labelText: l10n.liftNameLabel),
                               onChanged: (_) => state.persist(),
                             ),
                           ),
@@ -892,7 +892,7 @@ class AddLiftModal {
                               keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true,
                               ),
-                              decoration: InputDecoration(labelText: s.costRonLabel),
+                              decoration: InputDecoration(labelText: l10n.costRonLabel),
                               onChanged: (_) => state.persist(),
                             ),
                           ),
@@ -904,7 +904,7 @@ class AddLiftModal {
                         value: state.paidDirectly,
                         onChanged: (v) => state.setPaidDirectly(v ?? false),
                         title: Text(
-                          s.paidDirectlyLabel,
+                          l10n.paidDirectlyLabel,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -928,7 +928,7 @@ class AddLiftModal {
     WidgetRef ref,
     _AddLiftState state,
     ValueNotifier<int> pageIndexNotifier,
-    AppStrings s,
+    AppLocalizations l10n,
   ) {
     return WoltModalSheetPage(
       isTopBarLayerAlwaysVisible: true,
@@ -949,13 +949,13 @@ class AddLiftModal {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                s.selectParticipants,
+                l10n.selectParticipants,
                 style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
               ),
               Text(
-                state.summaryLabel(s),
+                state.summaryLabel(l10n),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -990,7 +990,7 @@ class AddLiftModal {
               ),
               onPressed: (state.saving || count == 0)
                   ? null
-                  : () => _saveLifts(modalContext, ref, state, s),
+                  : () => _saveLifts(modalContext, ref, state, l10n),
               icon: state.saving
                   ? const SizedBox(
                       width: 18,
@@ -1001,7 +1001,7 @@ class AddLiftModal {
                       ),
                     )
                   : const Icon(Icons.check_rounded),
-              label: Text('${s.saveLift} ($count)'),
+              label: Text('${l10n.saveLift} ($count)'),
             ),
           );
         },
@@ -1031,7 +1031,7 @@ class AddLiftModal {
                   children: [
                     Expanded(
                       child: Text(
-                        '${s.l10n.myGroupLabel} (${state.selectedPersonIds.length}/${state.groupMembers.length})',
+                        '${l10n.myGroupLabel} (${state.selectedPersonIds.length}/${state.groupMembers.length})',
                         style: theme.textTheme.labelLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -1041,7 +1041,7 @@ class AddLiftModal {
                     TextButton(
                       onPressed: state.toggleSelectAllGroup,
                       child: Text(
-                        allGroupSelected ? s.l10n.clearAll : s.l10n.selectAll,
+                        allGroupSelected ? l10n.clearAll : l10n.selectAll,
                       ),
                     ),
                   ],
@@ -1103,8 +1103,8 @@ class AddLiftModal {
                   icon: const Icon(Icons.person_search_outlined),
                   label: Text(
                     state.guestPersonIds.isEmpty
-                        ? s.addGuestTitle
-                        : '${s.addGuestTitle} (${state.guestPersonIds.length})',
+                        ? l10n.addGuestTitle
+                        : '${l10n.addGuestTitle} (${state.guestPersonIds.length})',
                   ),
                 ),
                 if (selectedGuests.isNotEmpty) ...[
@@ -1130,12 +1130,12 @@ class AddLiftModal {
                   const SizedBox(height: 14),
                   AlpineDropdownField<String?>(
                     value: state.cardOverrideId,
-                    labelText: s.cardOverride,
+                    labelText: l10n.cardOverride,
                     prefixIcon: Icons.credit_card_rounded,
                     items: [
                       AlpineDropdownItem<String?>(
                         value: null,
-                        label: s.cardAuto,
+                        label: l10n.cardAuto,
                         icon: Icons.auto_awesome_rounded,
                       ),
                       ...state.bundle.cards.map((c) {
@@ -1167,7 +1167,7 @@ class AddLiftModal {
     WidgetRef ref,
     _AddLiftState state,
     ValueNotifier<int> pageIndexNotifier,
-    AppStrings s,
+    AppLocalizations l10n,
   ) {
     return WoltModalSheetPage(
       isTopBarLayerAlwaysVisible: true,
@@ -1187,7 +1187,7 @@ class AddLiftModal {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              s.l10n.guestStudentTitle,
+              l10n.guestStudentTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
@@ -1195,7 +1195,7 @@ class AddLiftModal {
                   ),
             ),
             Text(
-              s.l10n.guestSelectedCount(state.guestPersonIds.length),
+              l10n.guestSelectedCount(state.guestPersonIds.length),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -1219,7 +1219,7 @@ class AddLiftModal {
             minimumSize: const Size(0, 38),
             padding: const EdgeInsets.symmetric(horizontal: 14),
           ),
-          child: Text(s.l10n.done),
+          child: Text(l10n.done),
         ),
       ),
       child: ListenableBuilder(
@@ -1247,7 +1247,7 @@ class AddLiftModal {
                   autofocus: true,
                   onChanged: state.setGuestSearch,
                   decoration: InputDecoration(
-                    hintText: s.searchParticipant,
+                    hintText: l10n.searchParticipant,
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: state.guestSearch.isNotEmpty
                         ? IconButton(
@@ -1265,7 +1265,7 @@ class AddLiftModal {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Text(
-                      s.l10n.noOtherGroupParticipants,
+                      l10n.noOtherGroupParticipants,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -1289,8 +1289,8 @@ class AddLiftModal {
                       ),
                       subtitle: Text(
                         p.currentGroupName != null
-                            ? '${s.l10n.groupLabel}: ${p.currentGroupName}'
-                            : s.l10n.unassigned,
+                            ? '${l10n.groupLabel}: ${p.currentGroupName}'
+                            : l10n.unassigned,
                       ),
                       onChanged: (v) => state.toggleGuest(p.id, v == true),
                     );

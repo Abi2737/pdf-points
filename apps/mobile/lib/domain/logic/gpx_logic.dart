@@ -1,15 +1,9 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import '../models/camp_models.dart';
 import '../models/tracking_models.dart';
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
-import '../../l10n/generated/app_localizations.dart';
-
-AppLocalizations _gpxL10n(AppLang lang) =>
-    lookupAppLocalizations(Locale(lang == AppLang.en ? 'en' : 'ro'));
 
 /// Strava-compatible GPX `<type>` activity options (including Walk/Run/Ride for off-snow testing).
 enum GpxActivityType {
@@ -23,24 +17,6 @@ enum GpxActivityType {
   final String gpxTypeValue;
 
   const GpxActivityType(this.gpxTypeValue);
-
-  String label(AppLang lang) {
-    final l10n = _gpxL10n(lang);
-    switch (this) {
-      case GpxActivityType.alpineSki:
-        return l10n.gpxActivityAlpineSki;
-      case GpxActivityType.snowboard:
-        return l10n.gpxActivitySnowboard;
-      case GpxActivityType.backcountrySki:
-        return l10n.gpxActivityBackcountrySki;
-      case GpxActivityType.walk:
-        return l10n.gpxActivityWalk;
-      case GpxActivityType.run:
-        return l10n.gpxActivityRun;
-      case GpxActivityType.ride:
-        return l10n.gpxActivityRide;
-    }
-  }
 
   static GpxActivityType defaultForCamp(CampType campType) {
     switch (campType) {
@@ -119,27 +95,6 @@ class GpxTrimSuggestion {
   });
 
   bool get hasSuggestion => reason != GpxTrimReason.none;
-
-  String explanation(AppLang lang) {
-    final l10n = _gpxL10n(lang);
-    switch (reason) {
-      case GpxTrimReason.none:
-        return '';
-      case GpxTrimReason.stationaryEnd:
-        return l10n.gpxTrimReasonStationaryEnd(trimmedEndMinutes);
-      case GpxTrimReason.stationaryStart:
-        return l10n.gpxTrimReasonStationaryStart(trimmedStartMinutes);
-      case GpxTrimReason.stationaryBoth:
-        return l10n.gpxTrimReasonStationaryBoth(
-          trimmedStartMinutes,
-          trimmedEndMinutes,
-        );
-      case GpxTrimReason.leftPoianaResort:
-        return l10n.gpxTrimReasonLeftPoiana(trimmedEndMinutes);
-      case GpxTrimReason.stationaryStartAndLeftResort:
-        return l10n.gpxTrimReasonStartAndLeftPoiana(trimmedStartMinutes);
-    }
-  }
 }
 
 /// Pure geospatial, GPX 1.1 XML generation, geofencing, auto-trim, and WhatsApp alert formatting logic.
@@ -452,52 +407,5 @@ class GpxLogic {
     buf.writeln('  </trk>');
     buf.writeln('</gpx>');
     return buf.toString();
-  }
-
-  /// Formats a crisp WhatsApp-ready alert message with optional student info + Google Maps pin.
-  static String formatAlertWhatsAppMessage({
-    required CampAlert alert,
-    Participant? participant,
-    required String campName,
-    required AppLang lang,
-  }) {
-    final l10n = _gpxL10n(lang);
-    String title;
-    switch (alert.type) {
-      case AlertType.lostParticipant:
-        title = l10n.alertWaTitleLost;
-      case AlertType.emergency:
-        title = l10n.alertWaTitleEmergency;
-      case AlertType.lowPoints:
-        title = l10n.alertWaTitleLowPoints;
-      case AlertType.meetup:
-        title = l10n.alertWaTitleMeetup;
-    }
-
-    final buf = StringBuffer();
-    buf.writeln('$title — $campName');
-    buf.writeln('${l10n.alertWaInstructorLabel}: ${alert.createdByName}');
-    if (alert.participantName != null &&
-        alert.participantName!.trim().isNotEmpty) {
-      final grp = participant?.currentGroupName != null
-          ? ' (${l10n.alertWaGroupWord} ${participant!.currentGroupName})'
-          : '';
-      final phone = participant?.phone != null &&
-              participant!.phone!.trim().isNotEmpty
-          ? ' · Tel: ${participant.phone!.trim()}'
-          : '';
-      buf.writeln(
-        '${l10n.alertWaParticipantLabel}: ${alert.participantName}$grp$phone',
-      );
-    }
-    if (alert.message.trim().isNotEmpty) {
-      buf.writeln('${l10n.alertWaDetailsLabel}: ${alert.message.trim()}');
-    }
-    if (alert.lat != null && alert.lng != null) {
-      buf.writeln(
-        '${l10n.alertWaLocationLabel}: https://maps.google.com/?q=${alert.lat!.toStringAsFixed(5)},${alert.lng!.toStringAsFixed(5)}',
-      );
-    }
-    return buf.toString().trimRight();
   }
 }

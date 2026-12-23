@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
@@ -58,8 +57,7 @@ Future<void> showImportExcelCampsDialog(
   WidgetRef ref, {
   required AppUser creator,
 }) async {
-  final s = ref.read(stringsProvider);
-  final l10n = s.l10n;
+  final l10n = ref.read(l10nProvider);
   bool shiftTo2027 = true;
   bool emptyCamp = true;
   bool showPreviewCodes = false;
@@ -291,7 +289,7 @@ Future<void> showImportExcelCampsDialog(
             actions: [
               TextButton(
                 onPressed: importing ? null : () => Navigator.of(dCtx).pop(),
-                child: Text(s.cancel),
+                child: Text(l10n.cancel),
               ),
               FilledButton.icon(
                 key: const Key('confirm_import_excel_btn'),
@@ -355,8 +353,7 @@ Future<void> showCreateCampManuallySheet(
   WidgetRef ref, {
   required AppUser creator,
 }) async {
-  final s = ref.read(stringsProvider);
-  final l10n = s.l10n;
+  final l10n = ref.read(l10nProvider);
   final nameCtrl = TextEditingController();
   final codeCtrl = TextEditingController();
 
@@ -399,7 +396,6 @@ Future<void> showCreateCampManuallySheet(
             final saving = savingNotifier.value;
             final codeErr = FormValidators.validateCampInviteCode(
               codeCtrl.text,
-              isRo: s.lang == AppLang.ro,
               l10n: l10n,
             );
             final canCreate = !saving &&
@@ -418,7 +414,6 @@ Future<void> showCreateCampManuallySheet(
                         final validationErr =
                             FormValidators.validateCampInviteCode(
                           code,
-                          isRo: s.lang == AppLang.ro,
                           l10n: l10n,
                         );
                         if (validationErr != null) {
@@ -520,7 +515,6 @@ Future<void> showCreateCampManuallySheet(
               final codeErr = showCodeError
                   ? FormValidators.validateCampInviteCode(
                       codeCtrl.text,
-                      isRo: s.lang == AppLang.ro,
                       l10n: l10n,
                     )
                   : null;
@@ -668,7 +662,7 @@ Future<void> showCreateCampManuallySheet(
                     CampDateRangeSection(
                       startDate: startDate,
                       endDate: endDate,
-                      lang: s.lang,
+                      l10n: l10n,
                       onChanged: (nextStart, nextEnd) {
                         startDate = nextStart;
                         endDate = nextEnd;

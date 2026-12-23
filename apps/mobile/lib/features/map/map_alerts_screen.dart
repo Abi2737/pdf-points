@@ -12,13 +12,14 @@ import 'package:uuid/uuid.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
 import '../../core/utils/gpx_platform_helper.dart';
 import '../../domain/logic/camp_logic.dart';
+import '../../core/l10n/l10n_formatters.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/tracking_models.dart';
@@ -71,16 +72,16 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     }
   }
 
-  String _alertLabel(AlertType type, AppStrings s) {
+  String _alertLabel(AlertType type, AppLocalizations l10n) {
     switch (type) {
       case AlertType.lostParticipant:
-        return s.alertLost;
+        return l10n.alertLost;
       case AlertType.emergency:
-        return s.alertEmergency;
+        return l10n.alertEmergency;
       case AlertType.meetup:
-        return s.alertMeetup;
+        return l10n.alertMeetup;
       case AlertType.lowPoints:
-        return s.alertLowPoints;
+        return l10n.alertLowPoints;
     }
   }
 
@@ -96,12 +97,12 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     return parts.isNotEmpty ? parts.first : fullName;
   }
 
-  String _relativeMinutes(String iso, AppStrings s) {
+  String _relativeMinutes(String iso, AppLocalizations l10n) {
     final dt = DateTime.tryParse(iso);
     if (dt == null) return '';
     final diff = DateTime.now().toUtc().difference(dt.toUtc());
     final mins = diff.inMinutes;
-    if (mins < 1) return s.l10n.timeNowShort;
+    if (mins < 1) return l10n.timeNowShort;
     if (mins < 60) return '${mins}m';
     final hrs = diff.inHours;
     return '${hrs}h';
@@ -118,7 +119,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   Future<void> _shareAlertOnWhatsApp({
     required CampAlert alert,
     required CampBundle bundle,
-    required AppStrings s,
+    required AppLocalizations l10n,
   }) async {
     Participant? participant;
     if (alert.participantId != null) {
@@ -129,11 +130,11 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         }
       }
     }
-    final text = GpxLogic.formatAlertWhatsAppMessage(
+    final text = GpxL10nFormatter.formatAlertWhatsAppMessage(
       alert: alert,
       participant: participant,
       campName: bundle.camp.name,
-      lang: s.lang,
+      l10n: l10n,
     );
     try {
       await Share.share(text);
@@ -474,9 +475,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   Future<void> _openInstructorPinSheet(
     LiveLocation loc,
     CampBundle bundle,
-    AppStrings s,
+    AppLocalizations l10n,
   ) async {
-    final l10n = s.l10n;
     Participant? instrParticipant;
     for (final p in bundle.participants) {
       if (p.linkedUserId == loc.instructorUid || p.id == loc.instructorUid) {
@@ -519,7 +519,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                       ),
                     _MetaChip(
                       icon: Icons.schedule_rounded,
-                      label: _relativeMinutes(loc.updatedAt, s),
+                      label: _relativeMinutes(loc.updatedAt, l10n),
                     ),
                     if (loc.altitudeMeters != null)
                       _MetaChip(
@@ -594,7 +594,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   Future<void> _openAlertDetailSheet(
     CampAlert alert,
     CampBundle bundle,
-    AppStrings s,
+    AppLocalizations l10n,
   ) async {
     final color = _alertColor(alert.type);
     await WoltModalSheet.show<void>(
@@ -611,7 +611,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  _alertLabel(alert.type, s),
+                  _alertLabel(alert.type, l10n),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                 ),
@@ -630,7 +630,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${alert.createdByName} · ${_relativeMinutes(alert.createdAt, s)}',
+                  '${alert.createdByName} · ${_relativeMinutes(alert.createdAt, l10n)}',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: Theme.of(sheetCtx).colorScheme.onSurfaceVariant,
@@ -678,7 +678,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
                         },
                         icon: const Icon(Icons.check_circle_outline, size: 18),
-                        label: Text(s.resolve),
+                        label: Text(l10n.resolve),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -689,7 +689,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           await _shareAlertOnWhatsApp(
                             alert: alert,
                             bundle: bundle,
-                            s: s,
+                            l10n: l10n,
                           );
                         },
                         icon: const Icon(Icons.share_rounded, size: 18),
@@ -710,7 +710,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   Future<void> _openAlertsComposerSheet(
     CampBundle bundle,
     AppUser user,
-    AppStrings s,
+    AppLocalizations l10n,
   ) async {
     final pageIndexNotifier = ValueNotifier<int>(0);
     AlertType selectedType = AlertType.lostParticipant;
@@ -741,7 +741,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
       final lat = pos?.lat ?? kPoianaGeofenceLat;
       final lng = pos?.lng ?? kPoianaGeofenceLng;
 
-      final defaultMsg = _defaultAlertMessage(selectedType, selectedParticipant, s);
+      final defaultMsg = _defaultAlertMessage(selectedType, selectedParticipant, l10n);
       final finalMsg = note.trim().isEmpty ? defaultMsg : note.trim();
 
       final alert = CampAlert(
@@ -776,13 +776,11 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
       }
 
       if (alsoShareWhatsApp) {
-        await _shareAlertOnWhatsApp(alert: alert, bundle: bundle, s: s);
+        await _shareAlertOnWhatsApp(alert: alert, bundle: bundle, l10n: l10n);
       } else {
-        _showSnack(s.l10n.alertPinAddedSnack);
+        _showSnack(l10n.alertPinAddedSnack);
       }
     }
-
-    final l10n = s.l10n;
     await WoltModalSheet.show<void>(
       context: context,
       useRootNavigator: true,
@@ -813,7 +811,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                 children: [
                   if (openAlerts.isNotEmpty) ...[
                     Text(
-                      '${s.activeAlerts} (${openAlerts.length})',
+                      '${l10n.activeAlerts} (${openAlerts.length})',
                       style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -841,8 +839,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   Expanded(
                                     child: Text(
                                       a.participantName != null
-                                          ? '${_alertLabel(a.type, s)} · ${a.participantName}'
-                                          : '${_alertLabel(a.type, s)} · ${a.createdByName}',
+                                          ? '${_alertLabel(a.type, l10n)} · ${a.participantName}'
+                                          : '${_alertLabel(a.type, l10n)} · ${a.createdByName}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -868,7 +866,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                     onPressed: () => _shareAlertOnWhatsApp(
                                       alert: a,
                                       bundle: bundle,
-                                      s: s,
+                                      l10n: l10n,
                                     ),
                                   ),
                                   TextButton(
@@ -884,7 +882,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                           );
                                       if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
                                     },
-                                    child: Text(s.resolve),
+                                    child: Text(l10n.resolve),
                                   ),
                                 ],
                               ),
@@ -915,7 +913,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     key: const Key('alert_type_lost'),
                     icon: Icons.person_search_rounded,
                     color: AppTheme.amber,
-                    title: s.alertLost,
+                    title: l10n.alertLost,
                     subtitle: l10n.alertLostSub,
                     onTap: () {
                       selectedType = AlertType.lostParticipant;
@@ -930,7 +928,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     key: const Key('alert_type_emergency'),
                     icon: Icons.emergency_rounded,
                     color: AppTheme.crimson,
-                    title: s.alertEmergency,
+                    title: l10n.alertEmergency,
                     subtitle: l10n.alertEmergencySub,
                     onTap: () {
                       selectedType = AlertType.emergency;
@@ -945,7 +943,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     key: const Key('alert_type_meetup'),
                     icon: Icons.place_rounded,
                     color: AppTheme.sprucePrimary,
-                    title: s.alertMeetup,
+                    title: l10n.alertMeetup,
                     subtitle: l10n.alertMeetupSub,
                     onTap: () {
                       selectedType = AlertType.meetup;
@@ -960,7 +958,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     key: const Key('alert_type_low_points'),
                     icon: Icons.credit_card_off_rounded,
                     color: AppTheme.sprucePrimary,
-                    title: s.alertLowPoints,
+                    title: l10n.alertLowPoints,
                     subtitle: l10n.alertLowPointsSub,
                     onTap: () {
                       selectedType = AlertType.lowPoints;
@@ -1039,7 +1037,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             ),
             topBarTitle: StatefulBuilder(
               builder: (_, __) => Text(
-                _alertLabel(selectedType, s),
+                _alertLabel(selectedType, l10n),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
               ),
             ),
@@ -1150,7 +1148,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                           hintText: _defaultAlertMessage(
                             selectedType,
                             selectedParticipant,
-                            s,
+                            l10n,
                           ),
                         ),
                       ),
@@ -1212,9 +1210,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   String _defaultAlertMessage(
     AlertType type,
     Participant? participant,
-    AppStrings s,
+    AppLocalizations l10n,
   ) {
-    final l10n = s.l10n;
     switch (type) {
       case AlertType.lostParticipant:
         final who = participant?.fullName ?? l10n.aStudentFallback;
@@ -1233,9 +1230,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   Future<void> _openGpxTracksSheet(
     List<GpxTrack> sourceTracks,
     String contextTitle,
-    AppStrings s,
+    AppLocalizations l10n,
   ) async {
-    final l10n = s.l10n;
     final tracks = List<GpxTrack>.from(sourceTracks)
       ..sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
 
@@ -1247,7 +1243,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         WoltModalSheetPage(
           hasSabGradient: false,
           topBarTitle: Text(
-            '${s.tabGpx} (${tracks.length})',
+            '${l10n.tabGpx} (${tracks.length})',
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
           isTopBarLayerAlwaysVisible: true,
@@ -1405,7 +1401,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(stringsProvider);
+    final l10n = ref.watch(l10nProvider);
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
     final user = ref.watch(currentUserProvider).valueOrNull;
     final tracking = ref.watch(trackingControllerProvider);
@@ -1466,7 +1462,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final markers = <Marker>[];
 
     for (final loc in otherInstructors) {
-      final age = _relativeMinutes(loc.updatedAt, s);
+      final age = _relativeMinutes(loc.updatedAt, l10n);
       markers.add(
         Marker(
           point: LatLng(loc.lat, loc.lng),
@@ -1475,7 +1471,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           alignment: Alignment.center,
           child: GestureDetector(
             key: Key('instructor_pin_${loc.instructorUid}'),
-            onTap: hasCamp ? () => _openInstructorPinSheet(loc, bundle, s) : null,
+            onTap: hasCamp ? () => _openInstructorPinSheet(loc, bundle, l10n) : null,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1579,7 +1575,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           height: 34,
           child: GestureDetector(
             key: Key('alert_pin_${alert.id}'),
-            onTap: hasCamp ? () => _openAlertDetailSheet(alert, bundle, s) : null,
+            onTap: hasCamp ? () => _openAlertDetailSheet(alert, bundle, l10n) : null,
             child: Container(
               decoration: BoxDecoration(
                 color: col,
@@ -1614,8 +1610,6 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         isDark ? const Color(0xEB172427) : Colors.white.withValues(alpha: 0.95);
     final borderColor =
         isDark ? const Color(0xFF283D42) : const Color(0xFFD5E0E5);
-
-    final l10n = s.l10n;
     final liveStats = tracking.liveStats;
     final String statusText;
     if (tracking.isRecordingGpx) {
@@ -1907,13 +1901,13 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                     const SizedBox(height: 8),
                     _MapIconFab(
                       key: const Key('open_gpx_tracks_btn'),
-                      tooltip: s.tabGpx,
+                      tooltip: l10n.tabGpx,
                       icon: Icons.route_rounded,
                       badgeCount: savedTracks.length,
                       active: _highlightedTrackId != null,
                       surfaceColor: surfaceCardColor,
                       borderColor: borderColor,
-                      onTap: () => _openGpxTracksSheet(savedTracks, contextTitle, s),
+                      onTap: () => _openGpxTracksSheet(savedTracks, contextTitle, l10n),
                     ),
                   ],
                 ),
@@ -2049,11 +2043,11 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                         const SizedBox(width: 8),
                         // Compact Alert Icon Button (replaces old giant 4-tile grid!)
                         Tooltip(
-                          message: s.sendAlert,
+                          message: l10n.sendAlert,
                           child: InkWell(
                             key: const Key('open_alerts_sheet_btn'),
                             borderRadius: BorderRadius.circular(12),
-                            onTap: () => _openAlertsComposerSheet(bundle, user, s),
+                            onTap: () => _openAlertsComposerSheet(bundle, user, l10n),
                             child: Container(
                               width: 46,
                               height: 44,

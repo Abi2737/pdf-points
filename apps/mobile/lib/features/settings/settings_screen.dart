@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/auth/biometric_controller.dart';
-import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/ui/language_toggle.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../core/validation/form_validators.dart';
@@ -26,8 +26,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _biometricBusy = false;
 
   Future<void> _openEditProfileSheet(AppUser user) async {
-    final s = ref.read(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.read(l10nProvider);
     final repo = ref.read(authRepositoryProvider);
     if (repo == null) return;
 
@@ -92,13 +91,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               textInputAction: TextInputAction.next,
                               onChanged: (_) => setSheetState(() {}),
                               decoration: InputDecoration(
-                                labelText: s.firstName,
+                                labelText: l10n.firstName,
                                 errorMaxLines: 2,
                               ),
                               validator: (v) =>
                                   FormValidators.validatePersonName(
                                 v,
-                                isRo: s.isRo,
                                 l10n: l10n,
                                 isFirstName: true,
                               ),
@@ -116,13 +114,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               textInputAction: TextInputAction.next,
                               onChanged: (_) => setSheetState(() {}),
                               decoration: InputDecoration(
-                                labelText: s.lastName,
+                                labelText: l10n.lastName,
                                 errorMaxLines: 2,
                               ),
                               validator: (v) =>
                                   FormValidators.validatePersonName(
                                 v,
-                                isRo: s.isRo,
                                 l10n: l10n,
                                 isFirstName: false,
                               ),
@@ -148,7 +145,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         validator: (v) => FormValidators.validatePhone(
                           v,
-                          isRo: s.isRo,
                           l10n: l10n,
                           required: true,
                         ),
@@ -230,7 +226,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ),
                               )
                             : const Icon(Icons.check_rounded),
-                        label: Text(s.save),
+                        label: Text(l10n.save),
                       ),
                     ],
                   ),
@@ -349,9 +345,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(stringsProvider);
-    final l10n = s.l10n;
-    final lang = ref.watch(appLangProvider);
+    final l10n = ref.watch(l10nProvider);
     final themeMode = ref.watch(themeModeProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
@@ -381,7 +375,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
               child: Text(
-                s.tabSettings,
+                l10n.tabSettings,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -508,7 +502,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         const SizedBox(height: 2),
                         Text(
-                          s.changeProfilePhoto,
+                          l10n.changeProfilePhoto,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -549,36 +543,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ListTile(
                       leading: Icon(Icons.language_rounded, color: primary),
                       title: Text(
-                        s.language,
+                        l10n.language,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
                       ),
-                      trailing: SegmentedButton<AppLang>(
-                        segments: const [
-                          ButtonSegment(value: AppLang.ro, label: Text('RO')),
-                          ButtonSegment(value: AppLang.en, label: Text('EN')),
-                        ],
-                        selected: {lang},
-                        onSelectionChanged: (set) {
-                          ref.read(appLangProvider.notifier).setLang(set.first);
-                        },
-                        showSelectedIcon: false,
-                      ),
+                      trailing: const LanguageToggle(compact: false),
                     ),
                     Divider(height: 1, color: border),
                     SwitchListTile(
                       secondary: Icon(Icons.dark_mode_outlined, color: primary),
                       title: Text(
-                        s.darkMode,
+                        l10n.darkMode,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
                       ),
                       subtitle: Text(
-                        s.darkModeSub,
+                        l10n.darkModeSub,
                         style: TextStyle(fontSize: 12, color: muted),
                       ),
                       value: themeMode == ThemeMode.dark,
@@ -709,7 +693,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ListTile(
                         leading: Icon(Icons.terrain_outlined, color: primary),
                         title: Text(
-                          s.changeCamp,
+                          l10n.changeCamp,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -752,7 +736,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         color: AppTheme.crimson,
                       ),
                       title: Text(
-                        biometricEnabled ? l10n.fullSignOut : s.logout,
+                        biometricEnabled ? l10n.fullSignOut : l10n.signOut,
                         style: const TextStyle(
                           color: AppTheme.crimson,
                           fontWeight: FontWeight.w700,

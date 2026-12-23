@@ -6,13 +6,13 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
 import '../../core/ui/app_avatar_image.dart';
 import '../../core/ui/app_modal.dart';
 import '../../core/validation/form_validators.dart';
+import '../../core/l10n/l10n_formatters.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -84,8 +84,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
   }
 
   Future<void> _openManageManagersSheet(Camp camp, AppUser actor) async {
-    final s = ref.read(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.read(l10nProvider);
     List<AppUser> users;
     try {
       final fetched = await ref.read(campRepositoryProvider).listAllUsers();
@@ -234,7 +233,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 ),
                               )
                             : const Icon(Icons.check_rounded),
-                        label: Text(s.save),
+                        label: Text(l10n.save),
                       ),
                     ),
                   ],
@@ -248,8 +247,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
   }
 
   Future<void> _openManageInstructorsSheet(Camp camp, AppUser adminUser) async {
-    final s = ref.read(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.read(l10nProvider);
     List<AppUser> users;
     try {
       final fetched = await ref.read(campRepositoryProvider).listAllUsers();
@@ -379,7 +377,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 ),
                               )
                             : const Icon(Icons.check_rounded),
-                        label: Text(s.save),
+                        label: Text(l10n.save),
                       ),
                     ),
                   ],
@@ -393,8 +391,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
   }
 
   Future<void> _openEditCampSheet(Camp camp, AppUser adminUser) async {
-    final s = ref.read(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.read(l10nProvider);
     final nameCtrl = TextEditingController(text: camp.name);
     final codeCtrl = TextEditingController(text: camp.joinCode);
 
@@ -438,7 +435,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
               final saving = savingNotifier.value;
               final codeError = FormValidators.validateCampInviteCode(
                 codeCtrl.text,
-                isRo: s.lang == AppLang.ro,
                 l10n: l10n,
               );
               final canSave = !saving &&
@@ -460,7 +456,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                           final validationErr =
                               FormValidators.validateCampInviteCode(
                             normalizedCode,
-                            isRo: s.lang == AppLang.ro,
                             l10n: l10n,
                           );
                           if (validationErr != null) {
@@ -534,7 +529,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                           ),
                         )
                       : const Icon(Icons.check_rounded),
-                  label: Text(s.save),
+                  label: Text(l10n.save),
                 ),
               );
             },
@@ -551,7 +546,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
               builder: (ctx, _, __) {
                 final codeError = FormValidators.validateCampInviteCode(
                   codeCtrl.text,
-                  isRo: s.lang == AppLang.ro,
                   l10n: l10n,
                 );
                 return Padding(
@@ -629,7 +623,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       CampDateRangeSection(
                         startDate: startDate,
                         endDate: endDate,
-                        lang: s.lang,
+                        l10n: l10n,
                         onChanged: (nextStart, nextEnd) {
                           startDate = nextStart;
                           endDate = nextEnd;
@@ -803,7 +797,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.of(cCtx).pop(false),
-                                    child: Text(s.cancel),
+                                    child: Text(l10n.cancel),
                                   ),
                                   FilledButton(
                                     key: const Key('confirm_delete_camp_btn'),
@@ -855,8 +849,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.watch(l10nProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final bundleAsync = ref.watch(campBundleByIdProvider(widget.campId));
     final allPendingRequests =
@@ -1191,7 +1184,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
-                                            '${CampLogic.formatCampDate(range.startDate, s.lang)}  →  ${CampLogic.formatCampDate(range.endDate, s.lang)}',
+                                            '${CampL10nFormatter.formatCampDate(range.startDate, l10n)}  →  ${CampL10nFormatter.formatCampDate(range.endDate, l10n)}',
                                             style: const TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w800,

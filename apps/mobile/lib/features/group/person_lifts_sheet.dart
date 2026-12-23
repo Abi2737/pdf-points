@@ -79,14 +79,14 @@ class _PersonLiftsContent extends ConsumerWidget {
     CampBundle liveBundle,
     Participant livePerson,
   ) async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     final phoneCtrl = TextEditingController(text: livePerson.phone ?? '');
     final commentCtrl = TextEditingController(text: livePerson.comment ?? '');
 
     final saved = await showDialog<bool>(
       context: context,
       builder: (dCtx) => AlertDialog(
-        title: Text('${s.editStudentDetails} · ${livePerson.fullName}'),
+        title: Text('${l10n.editStudentDetails} · ${livePerson.fullName}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -95,7 +95,7 @@ class _PersonLiftsContent extends ConsumerWidget {
               controller: phoneCtrl,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                labelText: s.phoneLabel,
+                labelText: l10n.phoneOptional,
                 prefixIcon: const Icon(Icons.phone_outlined),
               ),
             ),
@@ -105,7 +105,7 @@ class _PersonLiftsContent extends ConsumerWidget {
               controller: commentCtrl,
               maxLines: 2,
               decoration: InputDecoration(
-                labelText: s.commentLabel,
+                labelText: l10n.commentLabel,
                 prefixIcon: const Icon(Icons.notes_rounded),
               ),
             ),
@@ -114,12 +114,12 @@ class _PersonLiftsContent extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dCtx).pop(false),
-            child: Text(s.cancel),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             key: const Key('confirm_edit_student_btn'),
             onPressed: () => Navigator.of(dCtx).pop(true),
-            child: Text(s.save),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -142,7 +142,7 @@ class _PersonLiftsContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(stringsProvider);
+    final l10n = ref.watch(l10nProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final theme = Theme.of(context);
     final liveBundle = ref.watch(activeCampBundleProvider).valueOrNull ?? bundle;
@@ -184,7 +184,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                       ),
                     ),
                     child: Text(
-                      s.addedByInstructorBadge,
+                      l10n.addedByInstructorBadge,
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -231,7 +231,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '$totalPts ${s.ptsUnit}',
+                  '$totalPts ${l10n.ptsUnit}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
@@ -246,7 +246,7 @@ class _PersonLiftsContent extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Text(
-                s.noLiftsForDay,
+                l10n.noLiftsForDay,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -259,15 +259,15 @@ class _PersonLiftsContent extends ConsumerWidget {
               final card = ev.cardId != null ? cardsById[ev.cardId] : null;
               final valueLabel = ev.pricingMode == LiftPricingMode.directRon
                   ? '${ev.directCostRon.toStringAsFixed(0)} RON'
-                  : '${ev.points} ${s.ptsUnit}';
+                  : '${ev.points} ${l10n.ptsUnit}';
 
               final subParts = <String>[
                 _formatTime(ev.timestamp),
                 ev.locationName,
                 if (card != null)
                   '${card.cardType == PricingCategory.child ? 'C' : 'A'} ${card.serialNumber}',
-                if (ev.isGuestLift) s.guestBadge,
-                if (ev.paidDirectlyByParticipant) s.paidDirectBadge,
+                if (ev.isGuestLift) l10n.guestBadge,
+                if (ev.paidDirectlyByParticipant) l10n.paidDirectBadge,
               ].where((p) => p.isNotEmpty).toList();
 
               return Column(
@@ -315,7 +315,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                         if (!liveBundle.camp.isLocked && user != null)
                           IconButton(
                             key: Key('delete_lift_${ev.id}'),
-                            tooltip: s.l10n.deleteLiftTooltip,
+                            tooltip: l10n.deleteLiftTooltip,
                             icon: const Icon(
                               Icons.delete_outline,
                               color: AppTheme.crimson,
@@ -324,9 +324,9 @@ class _PersonLiftsContent extends ConsumerWidget {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (dCtx) => AlertDialog(
-                                  title: Text(s.l10n.confirmDeleteLiftTitle),
+                                  title: Text(l10n.confirmDeleteLiftTitle),
                                   content: Text(
-                                    s.l10n.confirmDeleteLiftBody(
+                                    l10n.confirmDeleteLiftBody(
                                       ev.liftName,
                                       valueLabel,
                                       livePerson.fullName,
@@ -336,7 +336,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.of(dCtx).pop(false),
-                                      child: Text(s.cancel),
+                                      child: Text(l10n.cancel),
                                     ),
                                     FilledButton(
                                       key: const Key('confirm_delete_lift_btn'),
@@ -346,7 +346,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                                       ),
                                       onPressed: () =>
                                           Navigator.of(dCtx).pop(true),
-                                      child: Text(s.l10n.delete),
+                                      child: Text(l10n.delete),
                                     ),
                                   ],
                                 ),
@@ -377,7 +377,7 @@ class _PersonLiftsContent extends ConsumerWidget {
             OutlinedButton.icon(
               key: const Key('edit_student_details_btn'),
               icon: const Icon(Icons.edit_outlined),
-              label: Text(s.editStudentDetails),
+              label: Text(l10n.editStudentDetails),
               onPressed: () =>
                   _showEditStudentDialog(context, ref, liveBundle, livePerson),
             ),
@@ -394,18 +394,18 @@ class _PersonLiftsContent extends ConsumerWidget {
                 side: BorderSide(color: AppTheme.crimson.withValues(alpha: 0.45)),
               ),
               icon: const Icon(Icons.person_remove_outlined),
-              label: Text(s.removeFromGroup),
+              label: Text(l10n.removeFromGroup),
               onPressed: () async {
                 final grpName = livePerson.currentGroupName ?? '';
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dCtx) => AlertDialog(
-                    title: Text(s.removeFromGroupTitle),
-                    content: Text(s.removeFromGroupBody(livePerson.fullName, grpName)),
+                    title: Text(l10n.removeFromGroupTitle),
+                    content: Text(l10n.removeFromGroupBody(livePerson.fullName, grpName)),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(dCtx).pop(false),
-                        child: Text(s.cancel),
+                        child: Text(l10n.cancel),
                       ),
                       FilledButton(
                         key: const Key('confirm_remove_from_group_btn'),
@@ -414,7 +414,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => Navigator.of(dCtx).pop(true),
-                        child: Text(s.l10n.removeBtn),
+                        child: Text(l10n.removeBtn),
                       ),
                     ],
                   ),
@@ -433,7 +433,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                       behavior: SnackBarBehavior.floating,
                       margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
                       content: Text(
-                        s.l10n.studentRemovedFromGroupSnack(livePerson.fullName),
+                        l10n.studentRemovedFromGroupSnack(livePerson.fullName),
                       ),
                     ),
                   );

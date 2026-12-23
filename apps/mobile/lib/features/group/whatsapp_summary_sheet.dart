@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
+import '../../core/l10n/l10n_formatters.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
@@ -20,16 +21,15 @@ class WhatsAppSummarySheet {
     required Participant instructor,
     required List<Participant> groupStudents,
   }) {
-    final s = ref.read(stringsProvider);
-    final lang = ref.read(appLangProvider);
-    final reportText = CampLogic.formatWhatsAppDailyReport(
+    final l10n = ref.read(l10nProvider);
+    final reportText = CampL10nFormatter.formatWhatsAppDailyReport(
       camp: bundle.camp,
       day: day,
       instructor: instructor,
       groupStudents: groupStudents,
       allParticipants: bundle.participants,
       liftEvents: bundle.liftEvents,
-      lang: lang,
+      l10n: l10n,
     );
 
     return WoltModalSheet.show<void>(
@@ -47,7 +47,7 @@ class WhatsAppSummarySheet {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                s.whatsappReport,
+                l10n.whatsappReport,
                 style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -79,13 +79,13 @@ class WhatsAppSummarySheet {
                         ScaffoldMessenger.of(modalContext).showSnackBar(
                           SnackBar(
                             behavior: SnackBarBehavior.floating,
-                            content: Text(s.copied),
+                            content: Text(l10n.copied),
                           ),
                         );
                       }
                     },
                     icon: const Icon(Icons.copy_rounded),
-                    label: Text(s.copy),
+                    label: Text(l10n.copy),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -99,7 +99,7 @@ class WhatsAppSummarySheet {
                       await Share.share(reportText);
                     },
                     icon: const Icon(Icons.send_rounded),
-                    label: Text(s.share),
+                    label: Text(l10n.share),
                   ),
                 ),
               ],

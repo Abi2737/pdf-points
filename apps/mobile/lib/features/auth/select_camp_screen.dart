@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/poiana_constants.dart';
-import '../../core/l10n/app_strings.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/logic/camp_logic.dart';
@@ -23,8 +23,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
   bool _fabExpanded = false;
 
   Future<void> _showJoinDialog(BuildContext context) async {
-    final s = ref.read(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.read(l10nProvider);
     final user = ref.read(currentUserProvider).valueOrNull;
     if (user == null) return;
 
@@ -39,7 +38,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              title: Text(s.joinWithCode),
+              title: Text(l10n.joinWithCode),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,7 +51,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration: InputDecoration(
-                      hintText: s.campCodeHint,
+                      hintText: l10n.campCodeHint,
                       prefixIcon: const Icon(Icons.key_rounded),
                       suffixIcon: IconButton(
                         key: const Key('toggle_join_camp_code_visibility'),
@@ -83,7 +82,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
               actions: [
                 TextButton(
                   onPressed: busy ? null : () => Navigator.of(ctx).pop(),
-                  child: Text(s.cancel),
+                  child: Text(l10n.cancel),
                 ),
                 FilledButton(
                   onPressed: busy
@@ -99,7 +98,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                 .joinCampByCode(joinCode: ctrl.text, user: user);
                             if (camp == null) {
                               setDialogState(() {
-                                error = s.invalidCampCode;
+                                error = l10n.invalidCampCode;
                                 busy = false;
                               });
                               return;
@@ -112,13 +111,13 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                           } on FormatException catch (e) {
                             setDialogState(() {
                               error = e.message == 'EXPIRED_CODE'
-                                  ? s.l10n.campCodeExpiredShort
-                                  : s.invalidCampCode;
+                                  ? l10n.campCodeExpiredShort
+                                  : l10n.invalidCampCode;
                               busy = false;
                             });
                           } catch (_) {
                             setDialogState(() {
-                              error = s.invalidCampCode;
+                              error = l10n.invalidCampCode;
                               busy = false;
                             });
                           }
@@ -132,7 +131,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : Text(s.join),
+                      : Text(l10n.join),
                 ),
               ],
             );
@@ -146,9 +145,8 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
   (String label, Color color) _statusBadge(
     Camp camp,
     CampTimeState timeState,
-    AppStrings s,
+    AppLocalizations l10n,
   ) {
-    final l10n = s.l10n;
     if (camp.status == CampStatus.locked) {
       return (l10n.campStatusBadgeLocked, AppTheme.crimson);
     }
@@ -167,8 +165,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(stringsProvider);
-    final l10n = s.l10n;
+    final l10n = ref.watch(l10nProvider);
     final user = ref.watch(currentUserProvider).valueOrNull;
     final campsAsync = ref.watch(enrolledCampsProvider);
     final pendingRequests =
@@ -243,7 +240,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                         _showJoinDialog(context);
                       },
                       icon: const Icon(Icons.qr_code_2_rounded),
-                      label: Text(s.joinWithCode),
+                      label: Text(l10n.joinWithCode),
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -270,7 +267,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                 shape: fabShape,
                 onPressed: () => _showJoinDialog(context),
                 icon: const Icon(Icons.qr_code_2_rounded),
-                label: Text(s.joinWithCode),
+                label: Text(l10n.joinWithCode),
               ),
       ),
       body: Stack(
@@ -331,7 +328,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
-                                    s.noCampsYet,
+                                    l10n.noCampsYet,
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(fontWeight: FontWeight.w800),
                                     textAlign: TextAlign.center,
@@ -350,7 +347,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                   FilledButton.icon(
                                     onPressed: () => _showJoinDialog(context),
                                     icon: const Icon(Icons.qr_code_2_rounded),
-                                    label: Text(s.joinWithCode),
+                                    label: Text(l10n.joinWithCode),
                                   ),
                                 ],
                               ),
@@ -567,7 +564,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                 final timeState =
                                     CampLogic.classifyCampTime(camp);
                                 final (badgeLabel, badgeColor) =
-                                    _statusBadge(camp, timeState, s);
+                                    _statusBadge(camp, timeState, l10n);
                                 final canManageCamp = camp.isManagedBy(user);
                                 final pendingForCamp =
                                     pendingCountByCampId[camp.id] ?? 0;

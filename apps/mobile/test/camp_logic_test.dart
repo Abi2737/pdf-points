@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/constants/poiana_constants.dart';
-import 'package:pdf_points/core/l10n/app_strings.dart';
+import 'package:pdf_points/core/l10n/app_lang.dart';
+import 'package:pdf_points/core/l10n/l10n_formatters.dart';
 import 'package:pdf_points/domain/logic/camp_logic.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
 import 'package:pdf_points/domain/models/lift_models.dart';
@@ -278,14 +279,14 @@ void main() {
         ),
       ];
 
-      final reportRo = CampLogic.formatWhatsAppDailyReport(
+      final reportRo = CampL10nFormatter.formatWhatsAppDailyReport(
         camp: kidsCamp,
         day: '2027-01-04',
         instructor: instructor,
         groupStudents: const [childStudent],
         allParticipants: const [childStudent, guestStudent, instructor],
         liftEvents: events,
-        lang: AppLang.ro,
+        l10n: AppLang.ro.l10n,
       );
 
       expect(reportRo, contains('Luca Stan: 12 pct (+85 RON, 120 RON plătit direct)'));
@@ -343,23 +344,23 @@ void main() {
         ),
       ];
 
-      final reportAlex = CampLogic.formatWhatsAppDailyReport(
+      final reportAlex = CampL10nFormatter.formatWhatsAppDailyReport(
         camp: kidsCamp,
         day: '2027-01-04',
         instructor: instructor,
         groupStudents: const [], // Luca already moved out of Alex's group
         allParticipants: const [movedStudent, instructor, instructorB],
         liftEvents: events,
-        lang: AppLang.ro,
+        l10n: AppLang.ro.l10n,
       );
-      final reportElena = CampLogic.formatWhatsAppDailyReport(
+      final reportElena = CampL10nFormatter.formatWhatsAppDailyReport(
         camp: kidsCamp,
         day: '2027-01-04',
         instructor: instructorB,
         groupStudents: const [movedStudent],
         allParticipants: const [movedStudent, instructor, instructorB],
         liftEvents: events,
-        lang: AppLang.ro,
+        l10n: AppLang.ro.l10n,
       );
 
       // Alex's physical card accounts for 12 pts
@@ -454,9 +455,9 @@ void main() {
       expect(range.endDate, DateTime(2026, 12, 26));
       expect(CampLogic.formatDateDots(range.startDate), '22.12.2026');
       expect(CampLogic.formatIsoDateDisplay('2026-12-22'), '22.12.2026');
-      expect(CampLogic.formatCampDate(range.startDate, AppLang.en), 'Tue 22.12.2026');
-      expect(CampLogic.formatCampDate(range.endDate, AppLang.en), 'Sat 26.12.2026');
-      expect(CampLogic.formatCampDate(range.startDate, AppLang.ro), 'Mar 22.12.2026');
+      expect(CampL10nFormatter.formatCampDate(range.startDate, AppLang.en.l10n), 'Tue 22.12.2026');
+      expect(CampL10nFormatter.formatCampDate(range.endDate, AppLang.en.l10n), 'Sat 26.12.2026');
+      expect(CampL10nFormatter.formatCampDate(range.startDate, AppLang.ro.l10n), 'Mar 22.12.2026');
     });
 
     test('buildSkiDaysFromRange and extractCampDateRange round-trip cleanly with classifyCampTime', () {

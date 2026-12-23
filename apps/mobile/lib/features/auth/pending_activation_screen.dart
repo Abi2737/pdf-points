@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/l10n/app_strings.dart';
+import '../../core/l10n/app_lang.dart';
+import '../../core/ui/language_toggle.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
@@ -243,8 +244,6 @@ class _PendingActivationScreenState
     });
 
     final l10n = ref.watch(l10nProvider);
-    final lang = ref.watch(appLangProvider);
-    final isRo = lang == AppLang.ro;
     final user = ref.watch(currentUserProvider).valueOrNull;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -326,18 +325,7 @@ class _PendingActivationScreenState
                           ],
                         ),
                       ),
-                      SegmentedButton<AppLang>(
-                        key: const Key('pending_lang_switch'),
-                        segments: const [
-                          ButtonSegment(value: AppLang.ro, label: Text('RO')),
-                          ButtonSegment(value: AppLang.en, label: Text('EN')),
-                        ],
-                        selected: {lang},
-                        onSelectionChanged: (set) {
-                          ref.read(appLangProvider.notifier).setLang(set.first);
-                        },
-                        showSelectedIcon: false,
-                      ),
+                      const LanguageToggle(key: Key('pending_lang_switch'), compact: false),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -1016,7 +1004,6 @@ class _PendingActivationScreenState
                                     validator: (v) =>
                                         FormValidators.validatePersonName(
                                       v,
-                                      isRo: isRo,
                                       isFirstName: true,
                                       l10n: ref.read(l10nProvider),
                                     ),
@@ -1040,7 +1027,6 @@ class _PendingActivationScreenState
                                     validator: (v) =>
                                         FormValidators.validatePersonName(
                                       v,
-                                      isRo: isRo,
                                       isFirstName: false,
                                       l10n: ref.read(l10nProvider),
                                     ),
@@ -1065,7 +1051,6 @@ class _PendingActivationScreenState
                               ),
                               validator: (v) => FormValidators.validatePhone(
                                 v,
-                                isRo: isRo,
                                 required: true,
                                 l10n: ref.read(l10nProvider),
                               ),

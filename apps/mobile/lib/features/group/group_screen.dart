@@ -67,7 +67,7 @@ class GroupScreen extends ConsumerWidget {
     required String campId,
     required SkiGroup group,
   }) async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
@@ -88,7 +88,7 @@ class GroupScreen extends ConsumerWidget {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-            content: Text(s.l10n.groupPhotoUpdatedSnack),
+            content: Text(l10n.groupPhotoUpdatedSnack),
           ),
         );
       }
@@ -109,7 +109,7 @@ class GroupScreen extends ConsumerWidget {
     required CampBundle bundle,
     required AppUser user,
   }) async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     String groupName = user.firstName;
     final photoBytesNotifier = ValueNotifier<Uint8List?>(null);
     final busyNotifier = ValueNotifier<bool>(false);
@@ -126,7 +126,7 @@ class GroupScreen extends ConsumerWidget {
           isTopBarLayerAlwaysVisible: true,
           hasSabGradient: false,
           topBarTitle: Text(
-            s.createMyGroup,
+            l10n.createMyGroup,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -172,7 +172,7 @@ class GroupScreen extends ConsumerWidget {
                         ),
                       )
                     : const Icon(Icons.check_rounded),
-                label: Text(s.createMyGroup),
+                label: Text(l10n.createMyGroup),
               ),
             ),
           ),
@@ -187,7 +187,7 @@ class GroupScreen extends ConsumerWidget {
                   initialValue: groupName,
                   autofocus: true,
                   onChanged: (v) => groupName = v,
-                  decoration: InputDecoration(labelText: s.groupNameLabel),
+                  decoration: InputDecoration(labelText: l10n.groupNameLabel),
                 ),
                 const SizedBox(height: 14),
                 ValueListenableBuilder<Uint8List?>(
@@ -220,7 +220,7 @@ class GroupScreen extends ConsumerWidget {
                           }
                         },
                         icon: const Icon(Icons.add_a_photo_outlined),
-                        label: Text(s.groupPhotoLabel),
+                        label: Text(l10n.groupPhotoLabel),
                       ),
                     ],
                   ),
@@ -242,12 +242,12 @@ class GroupScreen extends ConsumerWidget {
     required CampBundle bundle,
     required SkiGroup group,
   }) async {
-    final s = ref.read(stringsProvider);
+    final l10n = ref.read(l10nProvider);
     final isKidsCamp = bundle.camp.campType == CampType.kids;
     final phoneFieldLabel = isKidsCamp
-        ? s.l10n.studentParentPhoneLabel
-        : s.phoneLabel;
-    final skipPhoneLabel = s.l10n.skipPhoneCheckboxLabel;
+        ? l10n.studentParentPhoneLabel
+        : l10n.phoneOptional;
+    final skipPhoneLabel = l10n.skipPhoneCheckboxLabel;
 
     final pageIndexNotifier = ValueNotifier<int>(0);
     final searchNotifier = ValueNotifier<String>('');
@@ -275,7 +275,7 @@ class GroupScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                s.addStudentToGroup,
+                l10n.addStudentToGroup,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
@@ -283,7 +283,7 @@ class GroupScreen extends ConsumerWidget {
                     ),
               ),
               Text(
-                '${s.l10n.groupLabel} ${group.name}',
+                '${l10n.groupLabel} ${group.name}',
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -318,7 +318,7 @@ class GroupScreen extends ConsumerWidget {
                       autofocus: true,
                       onChanged: (v) => searchNotifier.value = v,
                       decoration: InputDecoration(
-                        hintText: s.searchParticipant,
+                        hintText: l10n.searchParticipant,
                         prefixIcon: const Icon(Icons.search),
                       ),
                     ),
@@ -326,7 +326,7 @@ class GroupScreen extends ConsumerWidget {
                     OutlinedButton.icon(
                       key: const Key('open_add_missing_student_btn'),
                       icon: const Icon(Icons.person_add_alt_1_rounded),
-                      label: Text(s.addMissingStudent),
+                      label: Text(l10n.addMissingStudent),
                       onPressed: () {
                         final q = search.trim();
                         if (q.isNotEmpty) {
@@ -343,7 +343,7 @@ class GroupScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 20),
                         child: Text(
-                          s.l10n.noStudentMatchHint,
+                          l10n.noStudentMatchHint,
                           textAlign: TextAlign.center,
                         ),
                       )
@@ -352,8 +352,8 @@ class GroupScreen extends ConsumerWidget {
                         final p = candidates[idx];
                         final hasPhone = (p.phone ?? '').trim().isNotEmpty;
                         final groupSub = p.currentGroupName != null
-                            ? '${s.l10n.currentGroupLabel}: ${p.currentGroupName}'
-                            : s.l10n.unassigned;
+                            ? '${l10n.currentGroupLabel}: ${p.currentGroupName}'
+                            : l10n.unassigned;
                         return Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -367,7 +367,7 @@ class GroupScreen extends ConsumerWidget {
                               subtitle: Text(
                                 hasPhone
                                     ? groupSub
-                                    : '$groupSub · ${s.l10n.noPhone}',
+                                    : '$groupSub · ${l10n.noPhone}',
                               ),
                               trailing: FilledButton(
                                 key: Key('assign_student_btn_${p.id}'),
@@ -395,7 +395,7 @@ class GroupScreen extends ConsumerWidget {
                                                     skipPhone;
                                             return AlertDialog(
                                               title: Text(
-                                                '${s.l10n.phoneWord} · ${p.fullName}',
+                                                '${l10n.phoneWord} · ${p.fullName}',
                                               ),
                                               content: Column(
                                                 mainAxisSize: MainAxisSize.min,
@@ -414,7 +414,7 @@ class GroupScreen extends ConsumerWidget {
                                                             BorderRadius.circular(8),
                                                       ),
                                                       child: Text(
-                                                        s.moveFromGroupBody(
+                                                        l10n.moveFromGroupBody(
                                                           p.fullName,
                                                           p.currentGroupName!,
                                                         ),
@@ -427,7 +427,7 @@ class GroupScreen extends ConsumerWidget {
                                                     ),
                                                   ],
                                                   Text(
-                                                    s.l10n.missingPhonePromptBody,
+                                                    l10n.missingPhonePromptBody,
                                                     style: Theme.of(dCtx)
                                                         .textTheme
                                                         .bodySmall,
@@ -486,7 +486,7 @@ class GroupScreen extends ConsumerWidget {
                                                       Navigator.of(dCtx).pop(
                                                     (confirmed: false, phone: null),
                                                   ),
-                                                  child: Text(s.cancel),
+                                                  child: Text(l10n.cancel),
                                                 ),
                                                 FilledButton(
                                                   key: const Key(
@@ -502,8 +502,8 @@ class GroupScreen extends ConsumerWidget {
                                                       : null,
                                                   child: Text(
                                                     isMoving
-                                                        ? s.move
-                                                        : s.l10n.addToGroupBtn,
+                                                        ? l10n.move
+                                                        : l10n.addToGroupBtn,
                                                   ),
                                                 ),
                                               ],
@@ -521,9 +521,9 @@ class GroupScreen extends ConsumerWidget {
                                     final ok = await showDialog<bool>(
                                       context: ctx,
                                       builder: (dCtx) => AlertDialog(
-                                        title: Text(s.moveFromGroupTitle),
+                                        title: Text(l10n.moveFromGroupTitle),
                                         content: Text(
-                                          s.moveFromGroupBody(
+                                          l10n.moveFromGroupBody(
                                             p.fullName,
                                             p.currentGroupName!,
                                           ),
@@ -532,12 +532,12 @@ class GroupScreen extends ConsumerWidget {
                                           TextButton(
                                             onPressed: () =>
                                                 Navigator.of(dCtx).pop(false),
-                                            child: Text(s.cancel),
+                                            child: Text(l10n.cancel),
                                           ),
                                           FilledButton(
                                             onPressed: () =>
                                                 Navigator.of(dCtx).pop(true),
-                                            child: Text(s.move),
+                                            child: Text(l10n.move),
                                           ),
                                         ],
                                       ),
@@ -564,7 +564,7 @@ class GroupScreen extends ConsumerWidget {
                                     Navigator.of(modalContext).pop();
                                   }
                                 },
-                                child: Text(s.l10n.addBtn),
+                                child: Text(l10n.addBtn),
                               ),
                             ),
                           ],
@@ -586,7 +586,7 @@ class GroupScreen extends ConsumerWidget {
             onPressed: () => pageIndexNotifier.value = 0,
           ),
           topBarTitle: Text(
-            s.l10n.newCampStudentTitle,
+            l10n.newCampStudentTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
@@ -644,7 +644,7 @@ class GroupScreen extends ConsumerWidget {
                           }
                         },
                   icon: const Icon(Icons.check_rounded),
-                  label: Text(s.save),
+                  label: Text(l10n.save),
                 ),
               );
             },
@@ -662,7 +662,7 @@ class GroupScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    s.l10n.addedByInstructorNotice(s.addedByInstructorBadge),
+                    l10n.addedByInstructorNotice(l10n.addedByInstructorBadge),
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -680,7 +680,7 @@ class GroupScreen extends ConsumerWidget {
                         autofocus: true,
                         textCapitalization: TextCapitalization.words,
                         onChanged: (v) => firstNameNotifier.value = v,
-                        decoration: InputDecoration(labelText: s.firstName),
+                        decoration: InputDecoration(labelText: l10n.firstName),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -690,7 +690,7 @@ class GroupScreen extends ConsumerWidget {
                         initialValue: lastName,
                         textCapitalization: TextCapitalization.words,
                         onChanged: (v) => lastName = v,
-                        decoration: InputDecoration(labelText: s.lastName),
+                        decoration: InputDecoration(labelText: l10n.lastName),
                       ),
                     ),
                   ],
@@ -735,7 +735,7 @@ class GroupScreen extends ConsumerWidget {
                   initialValue: comment,
                   onChanged: (v) => comment = v,
                   decoration: InputDecoration(
-                    labelText: s.commentLabel,
+                    labelText: l10n.commentLabel,
                     prefixIcon: const Icon(Icons.notes_rounded),
                   ),
                 ),
@@ -752,7 +752,7 @@ class GroupScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(stringsProvider);
+    final l10n = ref.watch(l10nProvider);
     final isDemo = ref.watch(isDemoModeProvider);
     final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? true;
     final user = ref.watch(currentUserProvider).valueOrNull;
@@ -776,7 +776,7 @@ class GroupScreen extends ConsumerWidget {
       data: (bundle) {
         if (bundle == null || user == null) {
           return Scaffold(
-            body: SafeArea(child: Center(child: Text(s.noCampsYet))),
+            body: SafeArea(child: Center(child: Text(l10n.noCampsYet))),
           );
         }
 
@@ -828,7 +828,7 @@ class GroupScreen extends ConsumerWidget {
         final selectedDayIndex = camp.skiDays.indexOf(selectedDay);
         final totalDayLabel = selectedDayIndex >= 0
             ? 'Total Z${selectedDayIndex + 1}'
-            : s.l10n.todayTotalLabel;
+            : l10n.todayTotalLabel;
         final groupDayTotal = (dayPts[instructor.id] ?? 0) +
             groupStudents.fold<int>(
               0,
@@ -854,7 +854,7 @@ class GroupScreen extends ConsumerWidget {
             child: FloatingActionButton.extended(
               key: const Key('open_add_lift_btn'),
               heroTag: 'group_add_lift_fab',
-              tooltip: s.addLift,
+              tooltip: l10n.addLift,
               backgroundColor: camp.isLocked
                   ? theme.colorScheme.surfaceContainerHighest
                   : primary,
@@ -888,13 +888,13 @@ class GroupScreen extends ConsumerWidget {
                               AppTheme.floatingDockClearance + 12,
                             ),
                             duration: const Duration(seconds: 2),
-                            content: Text(s.l10n.liftSavedForCountSnack(added)),
+                            content: Text(l10n.liftSavedForCountSnack(added)),
                           ),
                         );
                       }
                     },
               icon: const Icon(Icons.add_rounded, size: 22),
-              label: Text(s.l10n.addLiftFabLabel),
+              label: Text(l10n.addLiftFabLabel),
             ),
           ),
           body: SafeArea(
@@ -943,7 +943,7 @@ class GroupScreen extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             group != null
-                                ? '${s.l10n.groupLabel} ${group.name}'
+                                ? '${l10n.groupLabel} ${group.name}'
                                 : instructor.fullName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -995,7 +995,7 @@ class GroupScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  s.l10n.reportBtnShort,
+                                  l10n.reportBtnShort,
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w800,
@@ -1034,7 +1034,7 @@ class GroupScreen extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            s.campLocked,
+                            l10n.campLocked,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -1167,7 +1167,7 @@ class GroupScreen extends ConsumerWidget {
                                               ),
                                             ),
                                             Text(
-                                              '${info.estimatedRemaining} ${s.ptsUnit}',
+                                              '${info.estimatedRemaining} ${l10n.ptsUnit}',
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w800,
@@ -1199,7 +1199,7 @@ class GroupScreen extends ConsumerWidget {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        s.l10n.studentsInGroupCount(
+                                        l10n.studentsInGroupCount(
                                           groupStudents.length,
                                         ),
                                         style: TextStyle(
@@ -1225,7 +1225,7 @@ class GroupScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                '$groupDayTotal ${s.ptsUnit}',
+                                '$groupDayTotal ${l10n.ptsUnit}',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -1280,7 +1280,7 @@ class GroupScreen extends ConsumerWidget {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    s.transferNoticeText(
+                                    l10n.transferNoticeText(
                                       notice.participantName,
                                       notice.toGroupName ?? '-',
                                       notice.movedByName,
@@ -1302,7 +1302,7 @@ class GroupScreen extends ConsumerWidget {
                                           noticeId: notice.id,
                                         );
                                   },
-                                  child: Text(s.acknowledgeNotice),
+                                  child: Text(l10n.acknowledgeNotice),
                                 ),
                               ],
                             ),
@@ -1318,7 +1318,7 @@ class GroupScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          s.l10n.noGroupYetTitle,
+                          l10n.noGroupYetTitle,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14.5,
@@ -1334,7 +1334,7 @@ class GroupScreen extends ConsumerWidget {
                             user: user,
                           ),
                           icon: const Icon(Icons.group_add_rounded),
-                          label: Text(s.createMyGroup),
+                          label: Text(l10n.createMyGroup),
                         ),
                       ],
                     ),
@@ -1391,7 +1391,7 @@ class GroupScreen extends ConsumerWidget {
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
-                                      s.changeGroupPhoto,
+                                      l10n.changeGroupPhoto,
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 11.5,
@@ -1417,11 +1417,11 @@ class GroupScreen extends ConsumerWidget {
                   child: _PersonTileRow(
                     person: instructor,
                     photoUrl: user.photoUrl,
-                    subtitle: s.instructorRole,
+                    subtitle: l10n.instructorRole,
                     categoryBadge: 'IN',
                     pointsToday: dayPts[instructor.id] ?? 0,
                     ronToday: _ronTotal(dayEvents, instructor.id),
-                    ptsUnit: s.ptsUnit,
+                    ptsUnit: l10n.ptsUnit,
                     isInstructor: true,
                     onTap: () => PersonLiftsSheet.show(
                       context: context,
@@ -1438,7 +1438,7 @@ class GroupScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        s.l10n.groupStudentsHeader(groupStudents.length),
+                        l10n.groupStudentsHeader(groupStudents.length),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           fontSize: 13.5,
@@ -1449,7 +1449,7 @@ class GroupScreen extends ConsumerWidget {
                         !camp.isLocked &&
                         (group.photoUrl == null || group.photoUrl!.isEmpty))
                       IconButton(
-                        tooltip: s.groupPhotoLabel,
+                        tooltip: l10n.groupPhotoLabel,
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
                           Icons.add_a_photo_outlined,
@@ -1479,7 +1479,7 @@ class GroupScreen extends ConsumerWidget {
                         ),
                         icon: const Icon(Icons.person_add_outlined, size: 17),
                         label: Text(
-                          s.l10n.addStudentShortBtn,
+                          l10n.addStudentShortBtn,
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
@@ -1496,7 +1496,7 @@ class GroupScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(18),
                     decoration: AppTheme.cardDecoration(context),
                     child: Text(
-                      s.l10n.noStudentsInGroupHint,
+                      l10n.noStudentsInGroupHint,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: muted,
                       ),
@@ -1513,7 +1513,7 @@ class GroupScreen extends ConsumerWidget {
                         final subParts = <String>[
                           if (st.phone != null && st.phone!.trim().isNotEmpty)
                             st.phone!.trim(),
-                          if (st.addedByInstructor) s.addedByInstructorBadge,
+                          if (st.addedByInstructor) l10n.addedByInstructorBadge,
                           if (st.comment != null &&
                               st.comment!.trim().isNotEmpty)
                             st.comment!.trim(),
@@ -1531,7 +1531,7 @@ class GroupScreen extends ConsumerWidget {
                                   cat == PricingCategory.child ? 'C' : 'A',
                               pointsToday: dayPts[st.id] ?? 0,
                               ronToday: _ronTotal(dayEvents, st.id),
-                              ptsUnit: s.ptsUnit,
+                              ptsUnit: l10n.ptsUnit,
                               onCall: st.phone != null &&
                                       st.phone!.trim().isNotEmpty
                                   ? () => _callPhone(st.phone!)
@@ -1554,7 +1554,7 @@ class GroupScreen extends ConsumerWidget {
                 if (guestsToday.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Text(
-                    s.l10n.guestsTransferredTodayHeader(guestsToday.length),
+                    l10n.guestsTransferredTodayHeader(guestsToday.length),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
@@ -1581,12 +1581,12 @@ class GroupScreen extends ConsumerWidget {
                             _PersonTileRow(
                               person: g,
                               subtitle:
-                                  '${s.guestBadge}${g.currentGroupName != null ? ' · ${g.currentGroupName}' : ''}',
+                                  '${l10n.guestBadge}${g.currentGroupName != null ? ' · ${g.currentGroupName}' : ''}',
                               categoryBadge:
                                   cat == PricingCategory.child ? 'C' : 'A',
                               pointsToday: dayPts[g.id] ?? 0,
                               ronToday: _ronTotal(dayEvents, g.id),
-                              ptsUnit: s.ptsUnit,
+                              ptsUnit: l10n.ptsUnit,
                               statusBadge: linkedUser != null &&
                                       (!linkedUser.active || linkedUser.blocked)
                                   ? AccountStatusWarningButton(
