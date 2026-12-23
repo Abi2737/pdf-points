@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +18,7 @@ import '../../core/providers/tracking_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
 import '../../core/utils/gpx_platform_helper.dart';
+import '../../domain/logic/camp_logic.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/tracking_models.dart';
@@ -174,7 +174,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             mimeType: 'application/gpx+xml',
           ),
         ],
-        subject: 'GPX Strava — $campName (${track.day})',
+        subject:
+            'GPX Strava — $campName (${CampLogic.formatIsoDateDisplay(track.day)})',
         text:
             '${track.groupName ?? track.instructorName} · ${track.stats.distanceKm} km · ${track.stats.verticalDropM.toInt()}m↓',
       );
@@ -207,7 +208,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     }
     return GpxLogic.buildGpxXml(
       trackName:
-          '$campName · ${track.groupName ?? track.instructorName} (${track.day})',
+          '$campName · ${track.groupName ?? track.instructorName} (${CampLogic.formatIsoDateDisplay(track.day)})',
       points: points,
     );
   }
@@ -1290,7 +1291,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      '${t.groupName ?? t.instructorName} · ${t.day}',
+                                      '${t.groupName ?? t.instructorName} · ${CampLogic.formatIsoDateDisplay(t.day)}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w800,
                                         fontSize: 14,

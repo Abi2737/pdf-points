@@ -818,9 +818,21 @@ class LocalDemoCampRepository implements CampDataRepository {
     required AppUser adminUser,
   }) async {
     await _ensureLoaded();
+    final newCode = FormValidators.normalizeCampInviteCode(updatedCamp.joinCode);
+    if (newCode.isNotEmpty) {
+      final err = FormValidators.validateCampInviteCode(
+        newCode,
+        isRo: adminUser.preferredLanguage != 'en',
+      );
+      if (err != null) {
+        throw FormatException(err);
+      }
+    }
     final b = _bundles[updatedCamp.id];
     if (b == null) return;
-    _bundles[updatedCamp.id] = b.copyWith(camp: updatedCamp);
+    _bundles[updatedCamp.id] = b.copyWith(
+      camp: updatedCamp.copyWith(joinCode: newCode),
+    );
     await _persist();
   }
 

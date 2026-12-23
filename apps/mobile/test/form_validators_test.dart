@@ -108,5 +108,17 @@ void main() {
       expect(FormValidators.validatePassword('123', isRo: false), 'At least 6 characters');
       expect(FormValidators.validatePassword('123456', isRo: true), isNull);
     });
+
+    test('validateCampInviteCode enforces 3-32 safe ASCII chars (no spaces, slashes, or accents)', () {
+      expect(FormValidators.validateCampInviteCode('pdf2027', isRo: true), isNull);
+      expect(FormValidators.validateCampInviteCode('Poiana_Camp-2027', isRo: false), isNull);
+      expect(FormValidators.normalizeCampInviteCode('  Poiana-2027 '), 'poiana-2027');
+      expect(FormValidators.validateCampInviteCode('', isRo: true), isNotNull);
+      expect(FormValidators.validateCampInviteCode('ab', isRo: true), isNotNull);
+      expect(FormValidators.validateCampInviteCode('a' * 33, isRo: true), isNotNull);
+      expect(FormValidators.validateCampInviteCode('test cu spatii', isRo: true), isNotNull);
+      expect(FormValidators.validateCampInviteCode('camp/2027', isRo: true), isNotNull);
+      expect(FormValidators.validateCampInviteCode('tabără2027', isRo: true), isNotNull);
+    });
   });
 }

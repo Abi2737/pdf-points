@@ -452,9 +452,11 @@ void main() {
       );
       expect(range.startDate, DateTime(2026, 12, 22));
       expect(range.endDate, DateTime(2026, 12, 26));
-      expect(CampLogic.formatCampDate(range.startDate, AppLang.en), 'Tue 22-12-2026');
-      expect(CampLogic.formatCampDate(range.endDate, AppLang.en), 'Sat 26-12-2026');
-      expect(CampLogic.formatCampDate(range.startDate, AppLang.ro), 'Mar 22-12-2026');
+      expect(CampLogic.formatDateDots(range.startDate), '22.12.2026');
+      expect(CampLogic.formatIsoDateDisplay('2026-12-22'), '22.12.2026');
+      expect(CampLogic.formatCampDate(range.startDate, AppLang.en), 'Tue 22.12.2026');
+      expect(CampLogic.formatCampDate(range.endDate, AppLang.en), 'Sat 26.12.2026');
+      expect(CampLogic.formatCampDate(range.startDate, AppLang.ro), 'Mar 22.12.2026');
     });
 
     test('buildSkiDaysFromRange and extractCampDateRange round-trip cleanly with classifyCampTime', () {
@@ -464,6 +466,7 @@ void main() {
 
       final skiDays = CampLogic.buildSkiDaysFromRange(start, end);
       expect(skiDays, ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
+      expect(CampLogic.formatCampPeriod(skiDays), '22.12.2026 → 26.12.2026');
 
       final extracted = CampLogic.extractCampDateRange(skiDays);
       expect(extracted.startDate, start);

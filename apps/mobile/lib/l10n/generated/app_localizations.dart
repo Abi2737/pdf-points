@@ -3251,6 +3251,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Camp created ✓'**
   String get campCreatedHiddenSnack;
+
+  /// No description provided for @inviteCodeErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an invite code.'**
+  String get inviteCodeErrEmpty;
+
+  /// No description provided for @inviteCodeErrLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Code must be between 3 and 32 characters.'**
+  String get inviteCodeErrLength;
+
+  /// No description provided for @inviteCodeErrChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only letters (a-z), digits, \'-\' or \'_\' (no spaces, accents, or \'/\').'**
+  String get inviteCodeErrChars;
+
+  /// No description provided for @inviteCodeHelperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'3–32 chars: letters, digits, \'-\' or \'_\' (no spaces)'**
+  String get inviteCodeHelperHint;
+
+  /// No description provided for @lockCampToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock camp (read-only)'**
+  String get lockCampToggleTitle;
+
+  /// No description provided for @lockCampToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructors can no longer add or edit lifts and participants in this camp.'**
+  String get lockCampToggleSubtitle;
 }
 
 class _AppLocalizationsDelegate

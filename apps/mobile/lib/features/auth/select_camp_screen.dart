@@ -21,7 +21,6 @@ class SelectCampScreen extends ConsumerStatefulWidget {
 class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
   bool _showPastCamps = false;
   bool _fabExpanded = false;
-  final Set<String> _revealedCodeCampIds = {};
 
   Future<void> _showJoinDialog(BuildContext context) async {
     final s = ref.read(stringsProvider);
@@ -171,7 +170,6 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
     final s = ref.watch(stringsProvider);
     final l10n = s.l10n;
     final user = ref.watch(currentUserProvider).valueOrNull;
-    final activeCampId = ref.watch(activeCampIdProvider);
     final campsAsync = ref.watch(enrolledCampsProvider);
     final pendingRequests =
         ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
@@ -189,7 +187,6 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
     final primary = AppTheme.accentPrimary(context);
     final onPrimary = AppTheme.onAccentPrimary(context);
     final muted = AppTheme.mutedText(context);
-    final surfaceAlt = AppTheme.surfaceAltColor(context);
     final border = AppTheme.subtleBorder(context);
 
     final fabShape = RoundedRectangleBorder(
@@ -571,8 +568,6 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                     CampLogic.classifyCampTime(camp);
                                 final (badgeLabel, badgeColor) =
                                     _statusBadge(camp, timeState, s);
-                                final isSelectedActive =
-                                    activeCampId == camp.id;
                                 final canManageCamp = camp.isManagedBy(user);
                                 final pendingForCamp =
                                     pendingCountByCampId[camp.id] ?? 0;
@@ -583,16 +578,11 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                 return Container(
                                   decoration: AppTheme.cardDecoration(
                                     context,
-                                    borderColor: isSelectedActive
-                                        ? primary
-                                        : (pendingForCamp > 0
-                                            ? AppTheme.amber
-                                                .withValues(alpha: 0.55)
-                                            : border),
+                                    borderColor: pendingForCamp > 0
+                                        ? AppTheme.amber.withValues(alpha: 0.55)
+                                        : border,
                                     borderWidth:
-                                        (isSelectedActive || pendingForCamp > 0)
-                                            ? 1.6
-                                            : 1.0,
+                                        pendingForCamp > 0 ? 1.6 : 1.0,
                                   ),
                                   clipBehavior: Clip.antiAlias,
                                   child: Material(
@@ -824,7 +814,7 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                           ),
                                           Padding(
                                             padding: const EdgeInsets.fromLTRB(
-                                                12, 9, 10, 9),
+                                                12, 10, 12, 10),
                                             child: Row(
                                               children: [
                                                 Icon(
@@ -832,248 +822,30 @@ class _SelectCampScreenState extends ConsumerState<SelectCampScreen> {
                                                   size: 14,
                                                   color: muted,
                                                 ),
-                                                const SizedBox(width: 6),
+                                                const SizedBox(width: 7),
                                                 Expanded(
                                                   child: Text(
                                                     camp.skiDays.isEmpty
                                                         ? camp.campCode
-                                                        : '${camp.skiDays.first} → ${camp.skiDays.last}',
+                                                        : CampLogic
+                                                            .formatCampPeriod(
+                                                            camp.skiDays,
+                                                          ),
+                                                    key: Key(
+                                                      'camp_card_period_${camp.id}',
+                                                    ),
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                     style: TextStyle(
-                                                      fontSize: 12,
+                                                      fontSize: 12.5,
                                                       fontWeight:
-                                                          FontWeight.w600,
+                                                          FontWeight.w700,
                                                       color: muted,
-                                                    ),
-                                                  ),
-                                                ),
-                                                if (canManageCamp &&
-                                                    camp.joinCode
-                                                        .isNotEmpty) ...[
-                                                  const SizedBox(width: 4),
-                                                  Flexible(
-                                                    child: Builder(
-                                                      builder: (_) {
-                                                        final isRevealed =
-                                                            _revealedCodeCampIds
-                                                                .contains(
-                                                                    camp.id);
-                                                        return Container(
-                                                          constraints:
-                                                              const BoxConstraints(
-                                                            maxWidth: 124,
-                                                          ),
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color: primary
-                                                                .withValues(
-                                                                    alpha: 0.11),
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(8),
-                                                          ),
-                                                          child: Row(
-                                                            mainAxisSize:
-                                                                MainAxisSize.min,
-                                                            children: [
-                                                              Flexible(
-                                                                child: InkWell(
-                                                                  key: Key(
-                                                                    'copy_camp_card_code_${camp.id}',
-                                                                  ),
-                                                                  borderRadius:
-                                                                      const BorderRadius.horizontal(
-                                                                    left: Radius
-                                                                        .circular(
-                                                                            8),
-                                                                  ),
-                                                                  onTap: () {
-                                                                    Clipboard
-                                                                        .setData(
-                                                                      ClipboardData(
-                                                                        text: camp
-                                                                            .joinCode,
-                                                                      ),
-                                                                    );
-                                                                    ScaffoldMessenger.of(
-                                                                            context)
-                                                                        .showSnackBar(
-                                                                      SnackBar(
-                                                                        behavior:
-                                                                            SnackBarBehavior
-                                                                                .floating,
-                                                                        margin: const EdgeInsets
-                                                                            .fromLTRB(
-                                                                          16,
-                                                                          0,
-                                                                          16,
-                                                                          AppTheme.floatingDockClearance +
-                                                                              12,
-                                                                        ),
-                                                                        content:
-                                                                            Text(
-                                                                          l10n.codeCopiedHiddenSnack,
-                                                                        ),
-                                                                      ),
-                                                                    );
-                                                                  },
-                                                                  child: Padding(
-                                                                    padding:
-                                                                        const EdgeInsets
-                                                                            .fromLTRB(
-                                                                      5,
-                                                                      4,
-                                                                      3,
-                                                                      4,
-                                                                    ),
-                                                                    child: Row(
-                                                                      mainAxisSize:
-                                                                          MainAxisSize
-                                                                              .min,
-                                                                      children: [
-                                                                        Icon(
-                                                                          Icons
-                                                                              .key_rounded,
-                                                                          size:
-                                                                              12,
-                                                                          color:
-                                                                              primary,
-                                                                        ),
-                                                                        const SizedBox(
-                                                                          width:
-                                                                              3,
-                                                                        ),
-                                                                        Flexible(
-                                                                          child:
-                                                                              Text(
-                                                                            isRevealed
-                                                                                ? camp.joinCode
-                                                                                : '••••••',
-                                                                            key: Key(
-                                                                              'camp_card_code_text_${camp.id}',
-                                                                            ),
-                                                                            maxLines:
-                                                                                1,
-                                                                            overflow:
-                                                                                TextOverflow.ellipsis,
-                                                                            style:
-                                                                                TextStyle(
-                                                                              fontSize:
-                                                                                  11,
-                                                                              fontWeight:
-                                                                                  FontWeight.w800,
-                                                                              color:
-                                                                                  primary,
-                                                                            ),
-                                                                          ),
-                                                                        ),
-                                                                      ],
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                              InkWell(
-                                                                key: Key(
-                                                                  'toggle_camp_card_code_${camp.id}',
-                                                                ),
-                                                                borderRadius:
-                                                                    const BorderRadius.horizontal(
-                                                                  right: Radius
-                                                                      .circular(
-                                                                          8),
-                                                                ),
-                                                                onTap: () {
-                                                                  setState(() {
-                                                                    if (isRevealed) {
-                                                                      _revealedCodeCampIds
-                                                                          .remove(
-                                                                              camp.id);
-                                                                    } else {
-                                                                      _revealedCodeCampIds
-                                                                          .add(
-                                                                              camp.id);
-                                                                    }
-                                                                  });
-                                                                },
-                                                                child: Tooltip(
-                                                                  message: isRevealed
-                                                                      ? l10n
-                                                                          .hideCodeTooltip
-                                                                      : l10n
-                                                                          .showCodeTooltip,
-                                                                  child: Padding(
-                                                                    padding:
-                                                                        const EdgeInsets
-                                                                            .fromLTRB(
-                                                                      3,
-                                                                      4,
-                                                                      5,
-                                                                      4,
-                                                                    ),
-                                                                    child: Icon(
-                                                                      isRevealed
-                                                                          ? Icons
-                                                                              .visibility_off_outlined
-                                                                          : Icons
-                                                                              .visibility_outlined,
-                                                                      size: 13.5,
-                                                                      color:
-                                                                          primary,
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        );
-                                                      },
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 6),
-                                                ],
-                                                Material(
-                                                  color: isSelectedActive
-                                                      ? primary.withValues(
-                                                          alpha: 0.12)
-                                                      : surfaceAlt,
-                                                  borderRadius:
-                                                      BorderRadius.circular(9),
-                                                  child: InkWell(
-                                                    key: Key(
-                                                        'open_group_quick_${camp.id}'),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            9),
-                                                    onTap: () async {
-                                                      await selectActiveCamp(
-                                                          ref, camp);
-                                                      if (context.mounted) {
-                                                        context.go('/group');
-                                                      }
-                                                    },
-                                                    child: Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 7,
-                                                      ),
-                                                      child: Text(
-                                                        isSelectedActive
-                                                            ? l10n.campActiveCheckBadge
-                                                            : l10n.tabGroup,
-                                                        style: TextStyle(
-                                                          fontSize: 11.5,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color: isSelectedActive
-                                                              ? primary
-                                                              : theme
-                                                                  .colorScheme
-                                                                  .onSurface,
-                                                        ),
-                                                      ),
+                                                      fontFeatures: const [
+                                                        FontFeature
+                                                            .tabularFigures(),
+                                                      ],
                                                     ),
                                                   ),
                                                 ),

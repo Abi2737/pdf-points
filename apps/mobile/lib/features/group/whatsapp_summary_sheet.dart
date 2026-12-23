@@ -42,7 +42,7 @@ class WhatsAppSummarySheet {
       pageListBuilder: (modalContext) => [
         WoltModalSheetPage(
           isTopBarLayerAlwaysVisible: true,
-          hasSabGradient: true,
+          hasSabGradient: false,
           topBarTitle: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -53,7 +53,7 @@ class WhatsAppSummarySheet {
                     ),
               ),
               Text(
-                day,
+                CampLogic.formatIsoDateDisplay(day),
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -67,8 +67,8 @@ class WhatsAppSummarySheet {
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(modalContext).pop(),
           ),
-          stickyActionBar: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          stickyActionBar: AppModalFooterBar(
+            hideWhenKeyboardOpen: false,
             child: Row(
               children: [
                 Expanded(
@@ -106,7 +106,7 @@ class WhatsAppSummarySheet {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),

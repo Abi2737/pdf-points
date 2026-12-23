@@ -124,6 +124,7 @@ class GroupScreen extends ConsumerWidget {
       pageListBuilder: (modalContext) => [
         WoltModalSheetPage(
           isTopBarLayerAlwaysVisible: true,
+          hasSabGradient: false,
           topBarTitle: Text(
             s.createMyGroup,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
@@ -137,8 +138,7 @@ class GroupScreen extends ConsumerWidget {
           ),
           stickyActionBar: ValueListenableBuilder<bool>(
             valueListenable: busyNotifier,
-            builder: (_, busy, __) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            builder: (_, busy, __) => AppModalFooterBar(
               child: FilledButton.icon(
                 key: const Key('confirm_create_group_btn'),
                 onPressed: busy
@@ -579,6 +579,7 @@ class GroupScreen extends ConsumerWidget {
         // PAGE 1: Create missing student (addedByInstructor = true)
         WoltModalSheetPage(
           isTopBarLayerAlwaysVisible: true,
+          hasSabGradient: false,
           leadingNavBarWidget: IconButton(
             padding: const EdgeInsets.all(14),
             icon: const Icon(Icons.arrow_back_rounded),
@@ -610,8 +611,7 @@ class GroupScreen extends ConsumerWidget {
               final ph = phoneNotifier.value.trim();
               final skip = skipPhoneNotifier.value;
               final canSave = !busy && fn.isNotEmpty && (ph.isNotEmpty || skip);
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              return AppModalFooterBar(
                 child: FilledButton.icon(
                   key: const Key('save_missing_student_btn'),
                   onPressed: !canSave
@@ -747,15 +747,8 @@ class GroupScreen extends ConsumerWidget {
     );
   }
 
-  String _shortDayLabel(String isoDate) {
-    final dt = DateTime.tryParse(isoDate);
-    if (dt == null) return isoDate;
-    const months = [
-      'Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun',
-      'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${dt.day} ${months[dt.month - 1]}';
-  }
+  String _shortDayLabel(String isoDate) =>
+      CampLogic.formatShortDayMonth(isoDate);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

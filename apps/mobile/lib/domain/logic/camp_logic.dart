@@ -140,7 +140,7 @@ class CampLogic {
     final myPtsMap = pointsByPersonForDay(liftEvents: myDayEvents, day: day);
 
     final buf = StringBuffer();
-    buf.writeln('${camp.name} — ${instructor.firstName} ($day)');
+    buf.writeln('${camp.name} — ${instructor.firstName} (${formatIsoDateDisplay(day)})');
     buf.writeln('');
 
     int myCardTotalPts = 0;
@@ -318,12 +318,56 @@ class CampLogic {
   /// arrival evening on day 1 + 4 ski days through day 5).
   static const int defaultCampDaysLength = 5;
 
-  /// Formats a [DateTime] as `YYYY-MM-DD`.
+  /// Formats a [DateTime] as `YYYY-MM-DD` (storage/API ISO key).
   static String formatIsoDate(DateTime dt) =>
       '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
-  /// Formats a date in v1 style (`Tue 22-12-2026` / RO `Mar 22-12-2026`) without
-  /// requiring async `intl` locale initialization.
+  /// Formats a [DateTime] in Romanian/app-wide display format `dd.MM.yyyy`.
+  static String formatDateDots(DateTime dt) {
+    final dd = dt.day.toString().padLeft(2, '0');
+    final mm = dt.month.toString().padLeft(2, '0');
+    final yyyy = dt.year.toString().padLeft(4, '0');
+    return '$dd.$mm.$yyyy';
+  }
+
+  /// Converts an ISO date (`YYYY-MM-DD` or ISO timestamp) to `dd.MM.yyyy`.
+  static String formatIsoDateDisplay(String iso) {
+    final trimmed = iso.trim();
+    if (trimmed.length >= 10) {
+      final parts = trimmed.substring(0, 10).split('-');
+      if (parts.length == 3 &&
+          parts[0].length == 4 &&
+          parts[1].length == 2 &&
+          parts[2].length == 2) {
+        return '${parts[2]}.${parts[1]}.${parts[0]}';
+      }
+    }
+    final dt = DateTime.tryParse(trimmed);
+    if (dt != null) return formatDateDots(dt);
+    return iso;
+  }
+
+  /// Converts an ISO date (`YYYY-MM-DD`) to compact `dd.MM` for day tabs and summaries.
+  static String formatShortDayMonth(String iso) {
+    final trimmed = iso.trim();
+    if (trimmed.length >= 10) {
+      final parts = trimmed.substring(0, 10).split('-');
+      if (parts.length == 3 && parts[1].length == 2 && parts[2].length == 2) {
+        return '${parts[2]}.${parts[1]}';
+      }
+    }
+    return iso;
+  }
+
+  /// Formats the full camp calendar period (arrival eve through final ski day)
+  /// as `dd.MM.yyyy → dd.MM.yyyy`.
+  static String formatCampPeriod(List<String> skiDays) {
+    if (skiDays.isEmpty) return '';
+    final range = extractCampDateRange(skiDays);
+    return '${formatDateDots(range.startDate)} → ${formatDateDots(range.endDate)}';
+  }
+
+  /// Formats a date with localized weekday and `dd.MM.yyyy` (e.g. `Mie 23.12.2026` / `Wed 23.12.2026`).
   static String formatCampDate(DateTime dt, AppLang lang) {
     final l10n = _l10n(lang);
     final days = [
@@ -336,10 +380,7 @@ class CampLogic {
       l10n.weekdaySun,
     ];
     final weekdayLabel = days[dt.weekday - 1];
-    final dd = dt.day.toString().padLeft(2, '0');
-    final mm = dt.month.toString().padLeft(2, '0');
-    final yyyy = dt.year.toString().padLeft(4, '0');
-    return '$weekdayLabel $dd-$mm-$yyyy';
+    return '$weekdayLabel ${formatDateDots(dt)}';
   }
 
   /// Default `(startDate, endDate)` for a new camp matching v1:

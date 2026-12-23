@@ -572,7 +572,7 @@ class AddLiftModal {
   ) {
     return WoltModalSheetPage(
       isTopBarLayerAlwaysVisible: true,
-      hasSabGradient: true,
+      hasSabGradient: false,
       topBarTitle: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -583,7 +583,7 @@ class AddLiftModal {
                 ),
           ),
           Text(
-            '${s.l10n.step1Of2Label} · ${state.day}',
+            '${s.l10n.step1Of2Label} · ${CampLogic.formatIsoDateDisplay(state.day)}',
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -603,8 +603,7 @@ class AddLiftModal {
           final accent = state.mode == LiftPricingMode.points
               ? AppTheme.colorForLiftType(state.selectedCategory)
               : AppTheme.emerald;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          return AppModalFooterBar(
             child: FilledButton.icon(
               key: const Key('add_lift_next_btn'),
               style: FilledButton.styleFrom(
@@ -647,7 +646,7 @@ class AddLiftModal {
           final liftsInCat = state.liftsForCategory(cat);
 
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 86),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 104),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -933,7 +932,7 @@ class AddLiftModal {
   ) {
     return WoltModalSheetPage(
       isTopBarLayerAlwaysVisible: true,
-      hasSabGradient: true,
+      hasSabGradient: false,
       leadingNavBarWidget: IconButton(
         key: const Key('add_lift_back_btn'),
         padding: const EdgeInsets.all(14),
@@ -981,8 +980,7 @@ class AddLiftModal {
           final accent = state.mode == LiftPricingMode.points
               ? AppTheme.colorForLiftType(state.selectedCategory)
               : AppTheme.emerald;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          return AppModalFooterBar(
             child: FilledButton.icon(
               key: const Key('save_lift_btn'),
               style: FilledButton.styleFrom(
@@ -1024,7 +1022,7 @@ class AddLiftModal {
               : AppTheme.emerald;
 
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

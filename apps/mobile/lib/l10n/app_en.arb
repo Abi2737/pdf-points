@@ -845,5 +845,11 @@
   "showCodeTooltip": "Show code",
   "hideCodeTooltip": "Hide code",
   "codeCopiedHiddenSnack": "Invite code copied to clipboard ✓",
-  "campCreatedHiddenSnack": "Camp created ✓"
+  "campCreatedHiddenSnack": "Camp created ✓",
+  "inviteCodeErrEmpty": "Enter an invite code.",
+  "inviteCodeErrLength": "Code must be between 3 and 32 characters.",
+  "inviteCodeErrChars": "Use only letters (a-z), digits, '-' or '_' (no spaces, accents, or '/').",
+  "inviteCodeHelperHint": "3–32 chars: letters, digits, '-' or '_' (no spaces)",
+  "lockCampToggleTitle": "Lock camp (read-only)",
+  "lockCampToggleSubtitle": "Instructors can no longer add or edit lifts and participants in this camp."
 }

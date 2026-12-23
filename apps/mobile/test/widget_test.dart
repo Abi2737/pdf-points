@@ -8,6 +8,7 @@ import 'package:pdf_points/app.dart';
 import 'package:pdf_points/core/auth/biometric_controller.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
+import 'package:pdf_points/core/ui/app_modal.dart';
 import 'package:pdf_points/data/demo/demo_repository.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -489,8 +490,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Quick-open Adult Ski camp directly into Grupa Mea
-      await tester.tap(find.byKey(const Key('open_group_quick_camp-adulti-2027')));
+      // Open Adult Ski camp detail -> Open in My Group
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_camp_in_group_btn')));
       await tester.pumpAndSettle();
 
       // Verify exactly 4 permanent bottom navigation tabs in the Floating Glass Dock
@@ -917,11 +920,12 @@ void main() {
       expect(find.text('Preț/pct Copii'), findsNothing);
       expect(find.textContaining('Expiră:'), findsNothing);
 
-      // Open Edit Camp sheet -> verify AlpineDropdownField (type + status) + Start/End date rows + invite code clear button
+      // Open Edit Camp sheet -> verify AlpineDropdownField (type), Lock Camp switch (replaces status dropdown), Start/End date rows, and invite code clear button
       await tester.tap(find.byKey(const Key('edit_camp_btn')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('edit_camp_type_dropdown')), findsOneWidget);
-      expect(find.byKey(const Key('edit_camp_status_dropdown')), findsOneWidget);
+      expect(find.byKey(const Key('edit_camp_status_dropdown')), findsNothing);
+      expect(find.byKey(const Key('edit_camp_locked_switch')), findsOneWidget);
       expect(find.byKey(const Key('camp_start_date_row')), findsOneWidget);
       expect(find.byKey(const Key('camp_end_date_row')), findsOneWidget);
       expect(find.byKey(const Key('clear_edit_camp_code_btn')), findsOneWidget);
@@ -1488,31 +1492,27 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. SelectCampScreen camp card masks invite code by default
+      // 1. SelectCampScreen camp card shows ONLY full period in dd.MM.yyyy (no invite code chip, no Active button)
       expect(find.text('pdfiarna'), findsNothing);
-      final cardCodeText = tester.widget<Text>(
-        find.byKey(const Key('camp_card_code_text_camp-adulti-2027')),
-      );
-      expect(cardCodeText.data, '••••••');
-
-      // Reveal via eye toggle -> shows real code -> tap again to hide
-      await tester.tap(
-        find.byKey(const Key('toggle_camp_card_code_camp-adulti-2027')),
-      );
-      await tester.pumpAndSettle();
       expect(
-        tester
-            .widget<Text>(
-              find.byKey(const Key('camp_card_code_text_camp-adulti-2027')),
-            )
-            .data,
-        'pdfiarna',
+        find.byKey(const Key('camp_card_code_text_camp-adulti-2027')),
+        findsNothing,
       );
-      await tester.tap(
-        find.byKey(const Key('toggle_camp_card_code_camp-adulti-2027')),
+      expect(
+        find.byKey(const Key('open_group_quick_camp-adulti-2027')),
+        findsNothing,
       );
-      await tester.pumpAndSettle();
-      expect(find.text('pdfiarna'), findsNothing);
+      expect(find.text('Activă ✓'), findsNothing);
+      final periodText = tester
+          .widget<Text>(
+            find.byKey(const Key('camp_card_period_camp-adulti-2027')),
+          )
+          .data!;
+      expect(
+        RegExp(r'^\d{2}\.\d{2}\.\d{4} → \d{2}\.\d{2}\.\d{4}$')
+            .hasMatch(periodText),
+        isTrue,
+      );
 
       // 2. Create Camp sheet invite code field is obscured by default with eye toggle
       await tester.tap(find.byKey(const Key('add_camp_expand_fab')));
@@ -1560,7 +1560,7 @@ void main() {
         contains('pdfiarna'),
       );
 
-      // 4. Edit Camp sheet invite code field is obscured by default
+      // 4. Edit Camp sheet: obscured by default, live validation blocks spaces/slashes, saves valid 28-char code cleanly
       await tester.tap(find.byKey(const Key('edit_camp_btn')));
       await tester.pumpAndSettle();
       expect(
@@ -1569,8 +1569,92 @@ void main() {
             .obscureText,
         isTrue,
       );
-      await tester.tap(find.byIcon(Icons.close));
+
+      // Invalid code with spaces disables Save button & shows live error
+      await tester.enterText(
+        find.byKey(const Key('edit_camp_code_input')),
+        'cod cu spatii',
+      );
       await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('save_camp_edits_btn')))
+            .onPressed,
+        isNull,
+      );
+
+      // Valid long 28-char code enables Save and updates CampDetailScreen live without truncation
+      const longValidCode = 'poiana-brasov-2027-camp-code';
+      await tester.enterText(
+        find.byKey(const Key('edit_camp_code_input')),
+        longValidCode,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('save_camp_edits_btn')));
+      await tester.pumpAndSettle();
+
+      final updatedDetailText = tester.widget<Text>(
+        find.byKey(const Key('camp_detail_invite_code_text')),
+      );
+      expect(updatedDetailText.data, contains(longValidCode));
+      expect(updatedDetailText.maxLines, 3);
+    },
+  );
+
+  testWidgets(
+    'AppModalFooterBar hides automatically while soft keyboard is open (viewInsets or mobile web resize) and reappears when closed',
+    (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // 1. Native / iOS viewInsets reported on FlutterView (even inside Scaffold!)
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppModalFooterBar(
+              child: Text('SAVE_ACTION'),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('SAVE_ACTION'), findsNothing);
+
+      // Keyboard closes -> footer reappears
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppModalFooterBar(
+              child: Text('SAVE_ACTION'),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('SAVE_ACTION'), findsOneWidget);
+
+      // 2. Mobile web PWA resize-content mode (viewInsets == 0, height shrinks < 560 with TextField focused)
+      tester.view.physicalSize = const Size(412, 470);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                TextField(key: Key('kb_input'), autofocus: true),
+                AppModalFooterBar(child: Text('SAVE_ACTION')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('SAVE_ACTION'), findsNothing);
+
+      // Unfocus -> footer reappears immediately
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(find.text('SAVE_ACTION'), findsOneWidget);
     },
   );
 }

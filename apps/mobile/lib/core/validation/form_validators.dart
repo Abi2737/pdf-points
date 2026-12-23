@@ -289,4 +289,31 @@ class FormValidators {
     }
     return null;
   }
+
+  static final RegExp _campInviteCodeRegex = RegExp(r'^[a-z0-9_-]+$');
+
+  /// Normalizes a camp invite code (trimmed lowercase).
+  static String normalizeCampInviteCode(String raw) => raw.trim().toLowerCase();
+
+  /// Validates a camp invite code used as a Firestore `campInvites/{code}` doc ID:
+  /// 3–32 chars, strictly ASCII letters (`a-z`), digits (`0-9`), `-`, or `_`
+  /// (no spaces, diacritics, or `/`).
+  static String? validateCampInviteCode(
+    String? value, {
+    required bool isRo,
+    AppLocalizations? l10n,
+  }) {
+    final loc = l10n ?? _l10n(isRo);
+    final normalized = normalizeCampInviteCode(value ?? '');
+    if (normalized.isEmpty) {
+      return loc.inviteCodeErrEmpty;
+    }
+    if (normalized.length < 3 || normalized.length > 32) {
+      return loc.inviteCodeErrLength;
+    }
+    if (!_campInviteCodeRegex.hasMatch(normalized)) {
+      return loc.inviteCodeErrChars;
+    }
+    return null;
+  }
 }

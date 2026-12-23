@@ -1841,4 +1841,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get campCreatedHiddenSnack => 'Camp created ✓';
+
+  @override
+  String get inviteCodeErrEmpty => 'Enter an invite code.';
+
+  @override
+  String get inviteCodeErrLength => 'Code must be between 3 and 32 characters.';
+
+  @override
+  String get inviteCodeErrChars =>
+      'Use only letters (a-z), digits, \'-\' or \'_\' (no spaces, accents, or \'/\').';
+
+  @override
+  String get inviteCodeHelperHint =>
+      '3–32 chars: letters, digits, \'-\' or \'_\' (no spaces)';
+
+  @override
+  String get lockCampToggleTitle => 'Lock camp (read-only)';
+
+  @override
+  String get lockCampToggleSubtitle =>
+      'Instructors can no longer add or edit lifts and participants in this camp.';
 }

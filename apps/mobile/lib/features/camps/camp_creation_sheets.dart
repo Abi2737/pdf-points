@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
@@ -187,7 +188,7 @@ Future<void> showImportExcelCampsDialog(
                       const SizedBox(height: 12),
                       ...parsedCamps.map((pc) {
                         final expDate =
-                            pc.inviteExpiresAt.toIso8601String().substring(0, 10);
+                            CampLogic.formatDateDots(pc.inviteExpiresAt);
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(10),
@@ -366,6 +367,7 @@ Future<void> showCreateCampManuallySheet(
   bool allowDirectInstructorJoin = false;
   bool obscureCode = true;
   bool codeTouched = false;
+  String? saveError;
   final savingNotifier = ValueNotifier<bool>(false);
   final tickNotifier = ValueNotifier<int>(0);
 
@@ -379,6 +381,7 @@ Future<void> showCreateCampManuallySheet(
     pageListBuilder: (modalContext) => [
       WoltModalSheetPage(
         isTopBarLayerAlwaysVisible: true,
+        hasSabGradient: false,
         topBarTitle: Text(
           l10n.createNewCampTitle,
           style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
@@ -394,22 +397,41 @@ Future<void> showCreateCampManuallySheet(
           listenable: Listenable.merge([savingNotifier, tickNotifier]),
           builder: (_, __) {
             final saving = savingNotifier.value;
+            final codeErr = FormValidators.validateCampInviteCode(
+              codeCtrl.text,
+              isRo: s.lang == AppLang.ro,
+              l10n: l10n,
+            );
             final canCreate = !saving &&
                 nameCtrl.text.trim().isNotEmpty &&
-                codeCtrl.text.trim().isNotEmpty &&
+                codeErr == null &&
                 !startDate.isAfter(endDate);
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            return AppModalFooterBar(
               child: FilledButton.icon(
                 key: const Key('confirm_create_manual_camp_btn'),
                 onPressed: !canCreate
                     ? null
                     : () async {
+                        final code = FormValidators.normalizeCampInviteCode(
+                          codeCtrl.text,
+                        );
+                        final validationErr =
+                            FormValidators.validateCampInviteCode(
+                          code,
+                          isRo: s.lang == AppLang.ro,
+                          l10n: l10n,
+                        );
+                        if (validationErr != null) {
+                          saveError = validationErr;
+                          tickNotifier.value++;
+                          return;
+                        }
+                        saveError = null;
                         savingNotifier.value = true;
+                        tickNotifier.value++;
                         try {
                           final name = nameCtrl.text.trim();
                           final slug = _slugify(name);
-                          final code = _slugify(codeCtrl.text.trim());
                           final skiDays = CampLogic.buildSkiDaysFromRange(
                             startDate,
                             endDate,
@@ -460,14 +482,11 @@ Future<void> showCreateCampManuallySheet(
                             );
                           }
                         } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text('$e'),
-                              ),
-                            );
-                          }
+                          saveError = e.toString().replaceFirst(
+                                'FormatException: ',
+                                '',
+                              );
+                          tickNotifier.value++;
                         } finally {
                           savingNotifier.value = false;
                         }
@@ -497,12 +516,56 @@ Future<void> showCreateCampManuallySheet(
           child: ValueListenableBuilder<int>(
             valueListenable: tickNotifier,
             builder: (ctx, _, __) {
+              final showCodeError = codeTouched || codeCtrl.text.isNotEmpty;
+              final codeErr = showCodeError
+                  ? FormValidators.validateCampInviteCode(
+                      codeCtrl.text,
+                      isRo: s.lang == AppLang.ro,
+                      l10n: l10n,
+                    )
+                  : null;
               return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (saveError != null) ...[
+                      Container(
+                        key: const Key('create_camp_error_banner'),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.crimson.withValues(alpha: 0.10),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSmall),
+                          border: Border.all(
+                            color: AppTheme.crimson.withValues(alpha: 0.40),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 18,
+                              color: AppTheme.crimson,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                saveError!,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.crimson,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     TextField(
                       key: const Key('create_camp_name_input'),
                       controller: nameCtrl,
@@ -512,8 +575,12 @@ Future<void> showCreateCampManuallySheet(
                         CapitalizeFirstLetterInputFormatter(),
                       ],
                       onChanged: (v) {
+                        saveError = null;
                         if (!codeTouched) {
-                          codeCtrl.text = _slugify(v);
+                          final suggested = _slugify(v);
+                          codeCtrl.text = suggested.length > 32
+                              ? suggested.substring(0, 32)
+                              : suggested;
                         }
                         tickNotifier.value++;
                       },
@@ -542,12 +609,18 @@ Future<void> showCreateCampManuallySheet(
                       obscureText: obscureCode,
                       enableSuggestions: false,
                       autocorrect: false,
+                      maxLength: 32,
                       onChanged: (_) {
                         codeTouched = true;
+                        saveError = null;
                         tickNotifier.value++;
                       },
                       decoration: InputDecoration(
                         labelText: l10n.instructorInviteCodeLabel,
+                        helperText: l10n.inviteCodeHelperHint,
+                        helperMaxLines: 2,
+                        errorText: codeErr,
+                        errorMaxLines: 2,
                         prefixIcon: const Icon(Icons.key_rounded),
                         suffixIcon: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -583,6 +656,7 @@ Future<void> showCreateCampManuallySheet(
                                 onPressed: () {
                                   codeCtrl.clear();
                                   codeTouched = true;
+                                  saveError = null;
                                   tickNotifier.value++;
                                 },
                               ),

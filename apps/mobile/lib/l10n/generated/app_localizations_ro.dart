@@ -1856,4 +1856,26 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get campCreatedHiddenSnack => 'Tabără creată ✓';
+
+  @override
+  String get inviteCodeErrEmpty => 'Introdu codul de invitație.';
+
+  @override
+  String get inviteCodeErrLength =>
+      'Codul trebuie să aibă între 3 și 32 de caractere.';
+
+  @override
+  String get inviteCodeErrChars =>
+      'Folosește doar litere (a-z), cifre, \'-\' sau \'_\' (fără spații, diacritice sau \'/\').';
+
+  @override
+  String get inviteCodeHelperHint =>
+      '3–32 caractere: litere, cifre, \'-\' sau \'_\' (fără spații)';
+
+  @override
+  String get lockCampToggleTitle => 'Blochează tabăra (doar citire)';
+
+  @override
+  String get lockCampToggleSubtitle =>
+      'Instructorii nu mai pot adăuga sau modifica urcări și participanți în această tabără.';
 }

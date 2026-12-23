@@ -1734,8 +1734,19 @@ class FirebaseCampRepository implements CampDataRepository {
     required AppUser adminUser,
   }) async {
     final nowIso = DateTime.now().toUtc().toIso8601String();
-    final newCode = updatedCamp.joinCode.trim().toLowerCase();
-    final oldCode = previousJoinCode?.trim().toLowerCase();
+    final newCode = FormValidators.normalizeCampInviteCode(updatedCamp.joinCode);
+    final oldCode = previousJoinCode == null
+        ? null
+        : FormValidators.normalizeCampInviteCode(previousJoinCode);
+    if (newCode.isNotEmpty) {
+      final codeErr = FormValidators.validateCampInviteCode(
+        newCode,
+        isRo: adminUser.preferredLanguage != 'en',
+      );
+      if (codeErr != null) {
+        throw FormatException(codeErr);
+      }
+    }
     final campToSave = updatedCamp.copyWith(joinCode: newCode);
 
     // Default invite expiration if not explicitly provided: last ski day + 1 day
@@ -1756,9 +1767,6 @@ class FirebaseCampRepository implements CampDataRepository {
       SetOptions(merge: true),
     );
 
-    if (oldCode != null && oldCode.isNotEmpty && oldCode != newCode) {
-      batch.delete(_db.collection('campInvites').doc(oldCode));
-    }
     if (newCode.isNotEmpty) {
       batch.set(
         _db.collection('campInvites').doc(newCode),
@@ -1777,6 +1785,17 @@ class FirebaseCampRepository implements CampDataRepository {
     }
 
     await batch.commit();
+
+    // Clean up old invite doc separately (best-effort) so a missing/legacy doc
+    // or non-admin delete rule can never roll back the camp + new invite write.
+    if (oldCode != null &&
+        oldCode.isNotEmpty &&
+        oldCode != newCode &&
+        !oldCode.contains('/')) {
+      try {
+        await _db.collection('campInvites').doc(oldCode).delete();
+      } catch (_) {}
+    }
   }
 
   @override

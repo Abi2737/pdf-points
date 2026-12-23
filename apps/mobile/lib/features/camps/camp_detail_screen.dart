@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/constants/poiana_constants.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/alpine_dropdown_field.dart';
@@ -398,12 +399,13 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final codeCtrl = TextEditingController(text: camp.joinCode);
 
     CampType campType = camp.campType;
-    CampStatus status = camp.status;
+    bool isLocked = camp.status == CampStatus.locked;
     final initialRange = CampLogic.extractCampDateRange(camp.skiDays);
     DateTime startDate = initialRange.startDate;
     DateTime endDate = initialRange.endDate;
     bool allowDirectInstructorJoin = camp.allowDirectInstructorJoin;
     bool obscureCode = true;
+    String? saveError;
 
     final savingNotifier = ValueNotifier<bool>(false);
     final formTickNotifier = ValueNotifier<int>(0);
@@ -418,6 +420,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
       pageListBuilder: (modalContext) => [
         WoltModalSheetPage(
           isTopBarLayerAlwaysVisible: true,
+          hasSabGradient: false,
           topBarTitle: Text(
             l10n.editCampTitle,
             style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
@@ -433,11 +436,16 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
             listenable: Listenable.merge([savingNotifier, formTickNotifier]),
             builder: (_, __) {
               final saving = savingNotifier.value;
+              final codeError = FormValidators.validateCampInviteCode(
+                codeCtrl.text,
+                isRo: s.lang == AppLang.ro,
+                l10n: l10n,
+              );
               final canSave = !saving &&
                   nameCtrl.text.trim().isNotEmpty &&
+                  codeError == null &&
                   !startDate.isAfter(endDate);
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              return AppModalFooterBar(
                 child: FilledButton.icon(
                   key: const Key('save_camp_edits_btn'),
                   onPressed: !canSave
@@ -445,7 +453,24 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       : () async {
                           final newName = nameCtrl.text.trim();
                           if (newName.isEmpty) return;
+                          final normalizedCode =
+                              FormValidators.normalizeCampInviteCode(
+                            codeCtrl.text,
+                          );
+                          final validationErr =
+                              FormValidators.validateCampInviteCode(
+                            normalizedCode,
+                            isRo: s.lang == AppLang.ro,
+                            l10n: l10n,
+                          );
+                          if (validationErr != null) {
+                            saveError = validationErr;
+                            formTickNotifier.value++;
+                            return;
+                          }
+                          saveError = null;
                           savingNotifier.value = true;
+                          formTickNotifier.value++;
                           try {
                             final skiDays = CampLogic.buildSkiDaysFromRange(
                               startDate,
@@ -454,6 +479,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                             final inviteExpiry = CampLogic.defaultInviteExpiry(
                               skiDays,
                             );
+                            final nextStatus = isLocked
+                                ? CampStatus.locked
+                                : CampStatus.active;
                             final updated = camp.copyWith(
                               name: newName,
                               campType: campType,
@@ -463,9 +491,9 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               locationMode: campType == CampType.skiTouring
                                   ? 'multi_location'
                                   : 'poiana_brasov',
-                              status: status,
+                              status: nextStatus,
                               skiDays: skiDays,
-                              joinCode: codeCtrl.text.trim().toLowerCase(),
+                              joinCode: normalizedCode,
                               allowDirectInstructorJoin:
                                   allowDirectInstructorJoin,
                             );
@@ -487,14 +515,11 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               );
                             }
                           } catch (e) {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  content: Text('$e'),
-                                ),
-                              );
-                            }
+                            saveError = e.toString().replaceFirst(
+                                  'FormatException: ',
+                                  '',
+                                );
+                            formTickNotifier.value++;
                           } finally {
                             savingNotifier.value = false;
                           }
@@ -524,12 +549,53 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
             child: ValueListenableBuilder<int>(
               valueListenable: formTickNotifier,
               builder: (ctx, _, __) {
+                final codeError = FormValidators.validateCampInviteCode(
+                  codeCtrl.text,
+                  isRo: s.lang == AppLang.ro,
+                  l10n: l10n,
+                );
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (saveError != null) ...[
+                        Container(
+                          key: const Key('edit_camp_error_banner'),
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.crimson.withValues(alpha: 0.10),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.radiusSmall),
+                            border: Border.all(
+                              color: AppTheme.crimson.withValues(alpha: 0.40),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                size: 18,
+                                color: AppTheme.crimson,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  saveError!,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.crimson,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       TextField(
                         key: const Key('edit_camp_name_input'),
                         controller: nameCtrl,
@@ -537,7 +603,10 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         inputFormatters: const [
                           CapitalizeFirstLetterInputFormatter(),
                         ],
-                        onChanged: (_) => formTickNotifier.value++,
+                        onChanged: (_) {
+                          saveError = null;
+                          formTickNotifier.value++;
+                        },
                         decoration: InputDecoration(
                           labelText: l10n.campNameLabel,
                         ),
@@ -553,35 +622,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         ),
                         onChanged: (v) {
                           campType = v;
-                          formTickNotifier.value++;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      AlpineDropdownField<CampStatus>(
-                        key: const Key('edit_camp_status_dropdown'),
-                        value: status == CampStatus.draft
-                            ? CampStatus.active
-                            : status,
-                        labelText: l10n.campStatusLabel,
-                        items: [
-                          AlpineDropdownItem(
-                            value: CampStatus.active,
-                            label: l10n.campStatusOptionActive,
-                            icon: Icons.play_circle_outline_rounded,
-                          ),
-                          AlpineDropdownItem(
-                            value: CampStatus.locked,
-                            label: l10n.campStatusOptionLocked,
-                            icon: Icons.lock_outline_rounded,
-                          ),
-                          AlpineDropdownItem(
-                            value: CampStatus.archived,
-                            label: l10n.campStatusOptionArchived,
-                            icon: Icons.inventory_2_outlined,
-                          ),
-                        ],
-                        onChanged: (v) {
-                          status = v;
                           formTickNotifier.value++;
                         },
                       ),
@@ -603,9 +643,17 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                         obscureText: obscureCode,
                         enableSuggestions: false,
                         autocorrect: false,
-                        onChanged: (_) => formTickNotifier.value++,
+                        maxLength: 32,
+                        onChanged: (_) {
+                          saveError = null;
+                          formTickNotifier.value++;
+                        },
                         decoration: InputDecoration(
                           labelText: l10n.instructorInviteCodeLabel,
+                          helperText: l10n.inviteCodeHelperHint,
+                          helperMaxLines: 2,
+                          errorText: codeError,
+                          errorMaxLines: 2,
                           prefixIcon: const Icon(Icons.key_rounded),
                           suffixIcon: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -640,10 +688,54 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   ),
                                   onPressed: () {
                                     codeCtrl.clear();
+                                    saveError = null;
                                     formTickNotifier.value++;
                                   },
                                 ),
                             ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: Theme.of(ctx).brightness == Brightness.dark
+                              ? AppTheme.darkSurfaceAlt
+                              : AppTheme.snowCanvas,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSmall),
+                          border: Border.all(
+                            color: AppTheme.subtleBorder(ctx),
+                          ),
+                        ),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: SwitchListTile(
+                            key: const Key('edit_camp_locked_switch'),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 2,
+                            ),
+                            value: isLocked,
+                            onChanged: (v) {
+                              isLocked = v;
+                              formTickNotifier.value++;
+                            },
+                            title: Text(
+                              l10n.lockCampToggleTitle,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              l10n.lockCampToggleSubtitle,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppTheme.mutedText(ctx),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -766,7 +858,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
     final s = ref.watch(stringsProvider);
     final l10n = s.l10n;
     final user = ref.watch(currentUserProvider).valueOrNull;
-    final activeCampId = ref.watch(activeCampIdProvider);
     final bundleAsync = ref.watch(campBundleByIdProvider(widget.campId));
     final allPendingRequests =
         ref.watch(visiblePendingRequestsProvider).valueOrNull ?? const <AppUser>[];
@@ -802,7 +893,6 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
         final canManage = camp.isManagedBy(user);
 
         final timeState = CampLogic.classifyCampTime(camp);
-        final isCurrentActive = activeCampId == camp.id;
         final students =
             bundle.participants.where((p) => !p.isInstructor).toList();
         final campInstructors =
@@ -967,11 +1057,14 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                           Text(
                             camp.skiDays.isEmpty
                                 ? camp.campCode
-                                : '${camp.skiDays.first} → ${camp.skiDays.last}',
+                                : CampLogic.formatCampPeriod(camp.skiDays),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.85),
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -1022,16 +1115,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                           context.go('/group');
                         }
                       },
-                      icon: Icon(
-                        isCurrentActive
-                            ? Icons.check_circle_rounded
-                            : Icons.groups_rounded,
-                      ),
-                      label: Text(
-                        isCurrentActive
-                            ? l10n.activeCampGoToGroupBtn
-                            : l10n.openInMyGroupBtn,
-                      ),
+                      icon: const Icon(Icons.groups_rounded),
+                      label: Text(l10n.openInMyGroupBtn),
                     ),
                     const SizedBox(height: 12),
 
@@ -1084,17 +1169,14 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                 final range = CampLogic.extractCampDateRange(
                                   camp.skiDays,
                                 );
-                                String shortDayMonth(String iso) {
-                                  final parts = iso.split('-');
-                                  return parts.length == 3
-                                      ? '${parts[2]}.${parts[1]}'
-                                      : iso;
-                                }
-
                                 final skiSummary = l10n.campSkiDaysSummary(
                                   camp.skiDays.length,
-                                  shortDayMonth(camp.skiDays.first),
-                                  shortDayMonth(camp.skiDays.last),
+                                  CampLogic.formatShortDayMonth(
+                                    camp.skiDays.first,
+                                  ),
+                                  CampLogic.formatShortDayMonth(
+                                    camp.skiDays.last,
+                                  ),
                                 );
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1156,6 +1238,7 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                               child: Divider(height: 1, color: border),
                             ),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Icon(
                                   Icons.key_rounded,
@@ -1167,7 +1250,8 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                                   child: Text(
                                     '${l10n.inviteCodeLabel}: ${_showInviteCode ? camp.joinCode : '••••••••'}',
                                     key: const Key('camp_detail_invite_code_text'),
-                                    maxLines: 1,
+                                    softWrap: true,
+                                    maxLines: _showInviteCode ? 3 : 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
