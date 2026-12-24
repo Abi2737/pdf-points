@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/app.dart';
 import 'package:pdf_points/core/l10n/app_lang.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
+import 'package:pdf_points/core/providers/map_style_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -113,6 +114,7 @@ List<Override> defaultMatrixDemoOverrides({
       isDemoModeProvider.overrideWith((ref) => demoMode),
       isOnlineProvider.overrideWith((ref) => Stream.value(true)),
       mapTileProviderProvider.overrideWithValue(TransparentTileProvider()),
+      vectorMapEnabledProvider.overrideWithValue(false),
       forceSimulatedGpsProvider.overrideWithValue(true),
       ...extra,
     ];

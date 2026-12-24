@@ -218,18 +218,20 @@ void main() {
     await captureEmulatorShot(binding, tester, '18_add_student_new_ro');
     await dismissOpenModal(tester);
 
-    // 19. MapAlertsScreen (Light RO — default Postăvarul Sus 180° + upright labels)
+    // 19. MapAlertsScreen (Light RO — default OpenFreeMap Vector Liberty + Postăvarul Sus 180°)
     await tester.tap(find.byKey(const Key('nav_tab_2')));
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle(const Duration(seconds: 2));
     await captureEmulatorShot(
       binding,
       tester,
       '19_map_ro_light',
-      settleDelay: const Duration(seconds: 1),
+      settleDelay: const Duration(seconds: 2),
     );
 
-    // 19b. Toggle orientation -> North Up (0°) and back -> Postăvarul Sus (180°)
+    // 19b. Toggle orientation -> North Up (0°) on Vector Light
     await tester.tap(find.byKey(const Key('toggle_map_orientation_btn')));
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle(const Duration(seconds: 1));
     await captureEmulatorShot(
       binding,
@@ -238,7 +240,22 @@ void main() {
       settleDelay: const Duration(seconds: 1),
     );
     await tester.tap(find.byKey(const Key('toggle_map_orientation_btn')));
-    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    // 19c. Toggle Base Mode -> ESRI HD Satellite (Postăvarul Sus 180°) and back -> Vector
+    await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await captureEmulatorShot(
+      binding,
+      tester,
+      '19c_map_satellite_ro_light',
+      settleDelay: const Duration(seconds: 1),
+    );
+    await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
 
     // 20 & 21. 1-Tap Alerts Composer Overview & Detail
     await tester.tap(find.byKey(const Key('open_alerts_sheet_btn')));
@@ -351,14 +368,15 @@ void main() {
     );
     await captureEmulatorShot(binding, tester, '32_group_en_dark');
 
-    // 33. MapAlertsScreen Dark Mode EN
+    // 33. MapAlertsScreen Dark Mode EN (OpenFreeMap Vector Dark + Postăvarul Sus 180°)
     await tester.tap(find.byKey(const Key('nav_tab_2')));
-    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
     await captureEmulatorShot(
       binding,
       tester,
       '33_map_en_dark',
-      settleDelay: const Duration(seconds: 1),
+      settleDelay: const Duration(seconds: 2),
     );
 
     // 34. SettingsScreen Admin Dark EN

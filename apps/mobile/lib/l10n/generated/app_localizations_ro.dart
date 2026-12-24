@@ -2135,4 +2135,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get mapOrientationNorthUpTooltip => 'Orientare: Nord sus';
+
+  @override
+  String get mapBaseVectorTooltip => 'Hartă: Vectorială (OpenFreeMap)';
+
+  @override
+  String get mapBaseSatelliteTooltip => 'Hartă: Satelit HD';
 }

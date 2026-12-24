@@ -613,5 +613,7 @@
   "gpxAddMissedLiftBtn": "Adaugă pentru grupă",
   "gpxMissedLiftAddedSnack": "Urcare {liftName} adăugată pentru {count} persoane din grupă",
   "mapOrientationPostavaruUpTooltip": "Orientare: Vârful Postăvarul sus",
-  "mapOrientationNorthUpTooltip": "Orientare: Nord sus"
+  "mapOrientationNorthUpTooltip": "Orientare: Nord sus",
+  "mapBaseVectorTooltip": "Hartă: Vectorială (OpenFreeMap)",
+  "mapBaseSatelliteTooltip": "Hartă: Satelit HD"
 }

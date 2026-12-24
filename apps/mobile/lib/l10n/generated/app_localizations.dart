@@ -3647,6 +3647,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Orientation: North up'**
   String get mapOrientationNorthUpTooltip;
+
+  /// No description provided for @mapBaseVectorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Map: Vector (OpenFreeMap)'**
+  String get mapBaseVectorTooltip;
+
+  /// No description provided for @mapBaseSatelliteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Map: HD Satellite'**
+  String get mapBaseSatelliteTooltip;
 }
 
 class _AppLocalizationsDelegate

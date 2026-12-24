@@ -11,32 +11,43 @@ import '../../../domain/logic/poiana_geo_corridors.dart';
 class PoianaMapLabelsLayer extends StatelessWidget {
   final double zoom;
   final bool showPisteAndLiftLabels;
+  final bool showSecondaryLandmarks;
 
   const PoianaMapLabelsLayer({
     super.key,
     required this.zoom,
     this.showPisteAndLiftLabels = true,
+    this.showSecondaryLandmarks = true,
   });
 
-  static const List<({LatLng point, String label, IconData icon, bool isPeak})>
-      _landmarks = [
+  static const List<
+      ({
+        LatLng point,
+        String label,
+        IconData icon,
+        bool isPeak,
+        bool showInVectorMode,
+      })> _landmarks = [
     (
       point: LatLng(45.5665, 25.5655),
       label: 'Vf. Postăvarul · 1799 m',
       icon: Icons.landscape_rounded,
       isPeak: true,
+      showInVectorMode: true,
     ),
     (
       point: LatLng(45.5734, 25.5546),
       label: 'Cabana Postăvarul · 1600 m',
       icon: Icons.cabin_rounded,
       isPeak: false,
+      showInVectorMode: true,
     ),
     (
       point: LatLng(45.5940, 25.5535),
       label: 'Poiana Brașov',
       icon: Icons.location_city_rounded,
       isPeak: false,
+      showInVectorMode: false,
     ),
   ];
 
@@ -170,6 +181,7 @@ class PoianaMapLabelsLayer extends StatelessWidget {
 
     // 1. Key Poiana Brașov & Postăvarul landmarks
     for (final lm in _landmarks) {
+      if (!lm.showInVectorMode && !showSecondaryLandmarks) continue;
       markers.add(
         Marker(
           point: lm.point,

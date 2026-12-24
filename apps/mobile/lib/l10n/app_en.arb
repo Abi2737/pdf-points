@@ -1021,5 +1021,7 @@
     }
   },
   "mapOrientationPostavaruUpTooltip": "Orientation: Postăvarul peak up",
-  "mapOrientationNorthUpTooltip": "Orientation: North up"
+  "mapOrientationNorthUpTooltip": "Orientation: North up",
+  "mapBaseVectorTooltip": "Map: Vector (OpenFreeMap)",
+  "mapBaseSatelliteTooltip": "Map: HD Satellite"
 }

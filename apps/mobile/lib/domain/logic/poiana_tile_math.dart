@@ -1,5 +1,12 @@
 import 'dart:math' as math;
 
+/// Visual base map mode rendered underneath the OpenSnowMap pistes overlay.
+/// Both modes support Postăvarul-Up (180°) and North-Up (0°) with upright text.
+enum PoianaMapBaseMode {
+  vector,
+  satellite,
+}
+
 /// Identifies which map tile layer a cached tile belongs to.
 enum PoianaTileLayerId {
   baseNoLabels(

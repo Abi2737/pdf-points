@@ -2117,4 +2117,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapOrientationNorthUpTooltip => 'Orientation: North up';
+
+  @override
+  String get mapBaseVectorTooltip => 'Map: Vector (OpenFreeMap)';
+
+  @override
+  String get mapBaseSatelliteTooltip => 'Map: HD Satellite';
 }

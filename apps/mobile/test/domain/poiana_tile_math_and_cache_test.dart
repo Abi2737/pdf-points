@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/services/map/offline_map_cache_io.dart';
+import 'package:pdf_points/core/services/map/poiana_vector_style_service.dart';
 import 'package:pdf_points/domain/logic/poiana_tile_math.dart';
 
 void main() {
@@ -34,6 +35,21 @@ void main() {
         tiles.last.url,
         contains('https://tiles.opensnowmap.org/pistes/'),
       );
+    });
+
+    test('PoianaVectorStyleService maps Light/Dark themes to OpenFreeMap styles', () {
+      expect(
+        PoianaVectorStyleService.styleUrlForBrightness(isDark: false),
+        'https://tiles.openfreemap.org/styles/liberty',
+      );
+      expect(
+        PoianaVectorStyleService.styleUrlForBrightness(isDark: true),
+        'https://tiles.openfreemap.org/styles/dark',
+      );
+      expect(PoianaMapBaseMode.values, containsAll([
+        PoianaMapBaseMode.vector,
+        PoianaMapBaseMode.satellite,
+      ]));
     });
   });
 

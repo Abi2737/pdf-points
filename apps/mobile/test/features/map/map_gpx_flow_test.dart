@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
+import 'package:pdf_points/core/providers/map_style_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
 import 'package:pdf_points/domain/models/camp_models.dart';
 
@@ -20,6 +21,7 @@ void main() {
           isDemoModeProvider.overrideWith((ref) => true),
           isOnlineProvider.overrideWith((ref) => Stream.value(true)),
           mapTileProviderProvider.overrideWithValue(TransparentTileProvider()),
+          vectorMapEnabledProvider.overrideWithValue(false),
           forceSimulatedGpsProvider.overrideWithValue(true),
         ],
       );
@@ -41,10 +43,20 @@ void main() {
       await tester.tap(find.text('Hartă'));
       await tester.pumpAndSettle();
 
-      // Map renders with seeded Poiana Brașov instructor pins
+      // Map renders with seeded Poiana Brașov instructor pins + Vector/Satellite toggle
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(find.byKey(const Key('instructor_pin_instr-elena')), findsOneWidget);
       expect(find.byKey(const Key('instructor_pin_instr-florin')), findsOneWidget);
+      expect(find.byKey(const Key('toggle_map_base_btn')), findsOneWidget);
+      expect(find.byKey(const Key('toggle_map_orientation_btn')), findsOneWidget);
+
+      // Toggle Vector <-> Satellite HD and confirm feedback SnackBar
+      await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Hartă: Satelit HD'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Hartă: Vectorială (OpenFreeMap)'), findsOneWidget);
 
       // Open GPX Tracks sheet and confirm Drumul Roșu demo track is listed
       await tester.tap(find.byKey(const Key('open_gpx_tracks_btn')));
@@ -140,6 +152,7 @@ void main() {
           currentUserProvider.overrideWith((ref) => Stream.value(campManagerUser)),
           isOnlineProvider.overrideWith((ref) => Stream.value(true)),
           mapTileProviderProvider.overrideWithValue(TransparentTileProvider()),
+          vectorMapEnabledProvider.overrideWithValue(false),
           forceSimulatedGpsProvider.overrideWithValue(true),
         ],
       );

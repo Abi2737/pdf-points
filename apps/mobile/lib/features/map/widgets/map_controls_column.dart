@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/logic/poiana_tile_math.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'map_ui_primitives.dart';
 
 /// Top-right vertical stack of compact map tool buttons:
-/// Postăvarul-Up ↔ North-Up orientation toggle, OpenSnowMap pistes overlay
-/// toggle, center on live GPS, and GPX tracks history.
+/// OpenSnowMap pistes overlay, Vector ↔ Satellite HD base toggle,
+/// Postăvarul-Up ↔ North-Up orientation toggle, center on live GPS, and GPX tracks.
 class MapControlsColumn extends StatelessWidget {
+  final PoianaMapBaseMode baseMode;
   final bool postavaruUp;
   final bool showPistesLayer;
   final bool hasCurrentPosition;
@@ -15,6 +17,7 @@ class MapControlsColumn extends StatelessWidget {
   final Color surfaceCardColor;
   final Color borderColor;
   final AppLocalizations l10n;
+  final VoidCallback onToggleBaseMode;
   final VoidCallback onToggleOrientation;
   final VoidCallback onTogglePistes;
   final VoidCallback onCenterGps;
@@ -22,6 +25,7 @@ class MapControlsColumn extends StatelessWidget {
 
   const MapControlsColumn({
     super.key,
+    required this.baseMode,
     required this.postavaruUp,
     required this.showPistesLayer,
     required this.hasCurrentPosition,
@@ -30,6 +34,7 @@ class MapControlsColumn extends StatelessWidget {
     required this.surfaceCardColor,
     required this.borderColor,
     required this.l10n,
+    required this.onToggleBaseMode,
     required this.onToggleOrientation,
     required this.onTogglePistes,
     required this.onCenterGps,
@@ -38,6 +43,7 @@ class MapControlsColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isSatellite = baseMode == PoianaMapBaseMode.satellite;
     return Positioned(
       top: 0,
       right: 12,
@@ -55,6 +61,18 @@ class MapControlsColumn extends StatelessWidget {
                 surfaceColor: surfaceCardColor,
                 borderColor: borderColor,
                 onTap: onTogglePistes,
+              ),
+              const SizedBox(height: 8),
+              MapIconFab(
+                key: const Key('toggle_map_base_btn'),
+                tooltip: isSatellite
+                    ? l10n.mapBaseSatelliteTooltip
+                    : l10n.mapBaseVectorTooltip,
+                icon: Icons.satellite_alt_rounded,
+                active: isSatellite,
+                surfaceColor: surfaceCardColor,
+                borderColor: borderColor,
+                onTap: onToggleBaseMode,
               ),
               const SizedBox(height: 8),
               MapIconFab(

@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/poiana_constants.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/providers/map_style_providers.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/logic/poiana_tile_math.dart';
@@ -21,7 +22,7 @@ import 'widgets/map_controls_column.dart';
 import 'widgets/map_gpx_recording_bar.dart';
 import 'widgets/map_markers_layer.dart';
 import 'widgets/map_top_status_overlay.dart';
-import 'widgets/poiana_map_labels_layer.dart';
+import 'widgets/poiana_map_canvas.dart';
 
 /// Unified full-screen "Hartă & GPX" tab (Postăvarul-Up default + upright labels).
 class MapAlertsScreen extends ConsumerStatefulWidget {
@@ -40,6 +41,20 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   bool _showPistesLayer = true;
   double _currentZoom = 13.7;
   String? _highlightedTrackId;
+
+  void _toggleBaseMode() {
+    final notifier = ref.read(mapBaseModeProvider.notifier);
+    final next = ref.read(mapBaseModeProvider) == PoianaMapBaseMode.vector
+        ? PoianaMapBaseMode.satellite
+        : PoianaMapBaseMode.vector;
+    notifier.setMode(next);
+    final l10n = ref.read(l10nProvider);
+    _showSnack(
+      next == PoianaMapBaseMode.satellite
+          ? l10n.mapBaseSatelliteTooltip
+          : l10n.mapBaseVectorTooltip,
+    );
+  }
 
   void _toggleOrientation() {
     final next = !_postavaruUp;
@@ -202,6 +217,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final user = ref.watch(currentUserProvider).valueOrNull;
     final tracking = ref.watch(trackingControllerProvider);
     final tileProvider = ref.watch(mapTileProviderProvider);
+    final baseMode = ref.watch(mapBaseModeProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasCamp = bundle != null && user != null;
 
@@ -274,46 +290,22 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          FlutterMap(
+          PoianaMapCanvas(
             mapController: _mapController,
-            options: MapOptions(
-              initialCenter: _poianaCenter,
-              initialZoom: 13.7,
-              initialRotation: _kPostavaruUpRotation,
-              minZoom: 11,
-              maxZoom: 18,
-              onPositionChanged: (camera, _) {
-                final qZoom = (camera.zoom * 4).round() / 4.0;
-                if ((qZoom - _currentZoom).abs() < 0.25 || !mounted) return;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted && (qZoom - _currentZoom).abs() >= 0.25) {
-                    setState(() => _currentZoom = qZoom);
-                  }
-                });
-              },
-            ),
-            children: [
-              TileLayer(
-                key: ValueKey(_postavaruUp ? 'voyager_nolabels' : 'osm'),
-                urlTemplate: _postavaruUp
-                    ? PoianaTileLayerId.baseNoLabels.urlTemplate
-                    : PoianaTileLayerId.osm.urlTemplate,
-                userAgentPackageName: 'ro.pdfcamps.pdfpoints',
-                tileProvider: tileProvider,
-              ),
-              if (_showPistesLayer)
-                TileLayer(
-                  urlTemplate: PoianaTileLayerId.pistes.urlTemplate,
-                  userAgentPackageName: 'ro.pdfcamps.pdfpoints',
-                  tileProvider: tileProvider,
-                ),
-              if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
-              PoianaMapLabelsLayer(
-                zoom: _currentZoom,
-                showPisteAndLiftLabels: _showPistesLayer,
-              ),
-              if (markers.isNotEmpty) MarkerLayer(markers: markers),
-            ],
+            initialCenter: _poianaCenter,
+            initialRotation: _kPostavaruUpRotation,
+            currentZoom: _currentZoom,
+            baseMode: baseMode,
+            postavaruUp: _postavaruUp,
+            showPistesLayer: _showPistesLayer,
+            tileProvider: tileProvider,
+            polylines: polylines,
+            markers: markers,
+            onZoomChanged: (qZoom) {
+              if (mounted && (qZoom - _currentZoom).abs() >= 0.25) {
+                setState(() => _currentZoom = qZoom);
+              }
+            },
           ),
           MapTopStatusOverlay(
             tracking: tracking,
@@ -332,6 +324,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             onOpenRecoveredDraft: _openTrimForDraft,
           ),
           MapControlsColumn(
+            baseMode: baseMode,
             postavaruUp: _postavaruUp,
             showPistesLayer: _showPistesLayer,
             hasCurrentPosition: tracking.currentPosition != null,
@@ -340,6 +333,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             surfaceCardColor: surfaceCardColor,
             borderColor: borderColor,
             l10n: l10n,
+            onToggleBaseMode: _toggleBaseMode,
             onToggleOrientation: _toggleOrientation,
             onTogglePistes: () =>
                 setState(() => _showPistesLayer = !_showPistesLayer),
