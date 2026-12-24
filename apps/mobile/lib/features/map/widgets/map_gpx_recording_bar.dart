@@ -32,6 +32,8 @@ class MapGpxRecordingBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
+    final onPrimary = AppTheme.onAccentPrimary(context);
     return Positioned(
       left: 14,
       right: 14,
@@ -63,7 +65,9 @@ class MapGpxRecordingBar extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: tracking.isRecordingGpx
                           ? AppTheme.crimson
-                          : AppTheme.sprucePrimary,
+                          : primary,
+                      foregroundColor:
+                          tracking.isRecordingGpx ? Colors.white : onPrimary,
                       minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       shape: RoundedRectangleBorder(
@@ -98,13 +102,14 @@ class MapGpxRecordingBar extends StatelessWidget {
                         minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         backgroundColor: tracking.isSharingLocation
-                            ? AppTheme.sprucePrimary.withValues(alpha: 0.12)
+                            ? primary.withValues(alpha: 0.14)
                             : null,
                         side: BorderSide(
                           color: tracking.isSearchBoostActive
                               ? AppTheme.amber
-                              : AppTheme.sprucePrimary.withValues(
-                                  alpha: tracking.isSharingLocation ? 0.8 : 0.35,
+                              : primary.withValues(
+                                  alpha:
+                                      tracking.isSharingLocation ? 0.8 : 0.45,
                                 ),
                         ),
                         shape: RoundedRectangleBorder(
@@ -119,7 +124,7 @@ class MapGpxRecordingBar extends StatelessWidget {
                         size: 18,
                         color: tracking.isSearchBoostActive
                             ? AppTheme.amber
-                            : AppTheme.sprucePrimary,
+                            : primary,
                       ),
                       label: Text(
                         tracking.isSearchBoostActive
@@ -134,7 +139,7 @@ class MapGpxRecordingBar extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: tracking.isSearchBoostActive
                               ? AppTheme.amber
-                              : AppTheme.sprucePrimary,
+                              : primary,
                         ),
                       ),
                     ),
@@ -153,13 +158,12 @@ class MapGpxRecordingBar extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: openAlertsCount > 0
                               ? AppTheme.amber.withValues(alpha: 0.14)
-                              : AppTheme.sprucePrimary.withValues(alpha: 0.08),
+                              : primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: openAlertsCount > 0
                                 ? AppTheme.amber.withValues(alpha: 0.55)
-                                : AppTheme.sprucePrimary
-                                    .withValues(alpha: 0.25),
+                                : primary.withValues(alpha: 0.35),
                           ),
                         ),
                         alignment: Alignment.center,
@@ -172,7 +176,7 @@ class MapGpxRecordingBar extends StatelessWidget {
                             size: 22,
                             color: openAlertsCount > 0
                                 ? AppTheme.amber
-                                : AppTheme.sprucePrimary,
+                                : primary,
                           ),
                         ),
                       ),

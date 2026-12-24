@@ -26,14 +26,16 @@ class MapIconFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
+    final onPrimary = AppTheme.onAccentPrimary(context);
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: active ? AppTheme.sprucePrimary : surfaceColor,
+        color: active ? primary : surfaceColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: active ? AppTheme.sprucePrimary : borderColor,
+            color: active ? primary : borderColor,
           ),
         ),
         elevation: 2,
@@ -47,13 +49,13 @@ class MapIconFab extends StatelessWidget {
             child: Center(
               child: Badge(
                 isLabelVisible: badgeCount > 0,
-                backgroundColor: active ? Colors.white : AppTheme.sprucePrimary,
-                textColor: active ? AppTheme.sprucePrimary : Colors.white,
+                backgroundColor: active ? onPrimary : primary,
+                textColor: active ? primary : onPrimary,
                 label: Text('$badgeCount'),
                 child: Icon(
                   icon,
                   size: 20,
-                  color: active ? Colors.white : AppTheme.sprucePrimary,
+                  color: active ? onPrimary : primary,
                 ),
               ),
             ),
@@ -73,23 +75,24 @@ class MapMetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+        color: primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.sprucePrimary),
+          Icon(icon, size: 14, color: primary),
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppTheme.sprucePrimary,
+              color: primary,
             ),
           ),
         ],
@@ -167,6 +170,7 @@ class AlertStudentOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
@@ -176,7 +180,7 @@ class AlertStudentOption extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
           side: BorderSide(
-            color: selected ? accent : const Color(0xFFD5E0E5),
+            color: selected ? accent : AppTheme.subtleBorder(context),
             width: selected ? 1.6 : 1,
           ),
         ),
@@ -187,7 +191,7 @@ class AlertStudentOption extends StatelessWidget {
           onTap: onTap,
           leading: Icon(
             selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: selected ? accent : AppTheme.sprucePrimary,
+            color: selected ? accent : primary,
             size: 20,
           ),
           title: Text(

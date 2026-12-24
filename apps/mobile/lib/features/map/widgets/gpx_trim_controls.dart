@@ -26,22 +26,23 @@ class GpxTrimAutoSuggestionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
     return Container(
       key: const Key('auto_trim_suggestion_banner'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+        color: primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: AppTheme.sprucePrimary.withValues(alpha: 0.3),
+          color: primary.withValues(alpha: 0.35),
         ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.auto_fix_high_rounded,
             size: 18,
-            color: AppTheme.sprucePrimary,
+            color: primary,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -110,10 +111,10 @@ class GpxTrimScrubberSection extends StatelessWidget {
                     : 'S: ${timeFmt.format(startPt.timestamp.toLocal())}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.sprucePrimary,
+                  color: AppTheme.accentPrimary(context),
                 ),
               ),
             ),
@@ -316,23 +317,24 @@ class _StatPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+        color: primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.sprucePrimary),
+          Icon(icon, size: 14, color: primary),
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppTheme.sprucePrimary,
+              color: primary,
             ),
           ),
         ],

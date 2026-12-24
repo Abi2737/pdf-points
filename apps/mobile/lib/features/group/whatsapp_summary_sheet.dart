@@ -40,96 +40,102 @@ class WhatsAppSummarySheet {
       onModalDismissedWithBarrierTap: () {
         Navigator.of(context, rootNavigator: true).pop();
       },
-      pageListBuilder: (modalContext) => [
-        WoltModalSheetPage(
-          isTopBarLayerAlwaysVisible: true,
-          hasSabGradient: false,
-          topBarTitle: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.whatsappReport,
-                style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
-              Text(
-                CampLogic.formatIsoDateDisplay(day),
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.sprucePrimary,
-                ),
-              ),
-            ],
-          ),
-          trailingNavBarWidget: IconButton(
-            padding: const EdgeInsets.all(14),
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(modalContext).pop(),
-          ),
-          stickyActionBar: AppModalFooterBar(
-            hideWhenKeyboardOpen: false,
-            child: Row(
+      pageListBuilder: (modalContext) {
+        final primary = AppTheme.accentPrimary(modalContext);
+        final onPrimary = AppTheme.onAccentPrimary(modalContext);
+        return [
+          WoltModalSheetPage(
+            isTopBarLayerAlwaysVisible: true,
+            hasSabGradient: false,
+            topBarTitle: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: reportText));
-                      if (modalContext.mounted) {
-                        AppSnackBar.instance.showSuccess(l10n.copied);
-                      }
-                    },
-                    icon: const Icon(Icons.copy_rounded),
-                    label: Text(l10n.copy),
-                  ),
+                Text(
+                  l10n.whatsappReport,
+                  style: Theme.of(modalContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.sprucePrimary,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () async {
-                      await Share.share(reportText);
-                    },
-                    icon: const Icon(Icons.send_rounded),
-                    label: Text(l10n.share),
+                Text(
+                  CampLogic.formatIsoDateDisplay(day),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
                   ),
                 ),
               ],
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              12,
-              16,
-              AppModalFooterBar.contentBottomPadding,
-            ),
-            child: Container(
-              width: double.infinity,
+            trailingNavBarWidget: IconButton(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.sprucePrimary.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppTheme.sprucePrimary.withValues(alpha: 0.25),
-                ),
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(modalContext).pop(),
+            ),
+            stickyActionBar: AppModalFooterBar(
+              hideWhenKeyboardOpen: false,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(text: reportText),
+                        );
+                        if (modalContext.mounted) {
+                          AppSnackBar.instance.showSuccess(l10n.copied);
+                        }
+                      },
+                      icon: const Icon(Icons.copy_rounded),
+                      label: Text(l10n.copy),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: primary,
+                        foregroundColor: onPrimary,
+                      ),
+                      onPressed: () async {
+                        await Share.share(reportText);
+                      },
+                      icon: const Icon(Icons.send_rounded),
+                      label: Text(l10n.share),
+                    ),
+                  ),
+                ],
               ),
-              child: SelectableText(
-                reportText,
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 13.5,
-                  height: 1.5,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                AppModalFooterBar.contentBottomPadding,
+              ),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: primary.withValues(alpha: 0.28),
+                  ),
+                ),
+                child: SelectableText(
+                  reportText,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 13.5,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ];
+      },
     );
   }
 }

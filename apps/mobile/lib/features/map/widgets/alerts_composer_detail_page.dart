@@ -58,7 +58,7 @@ class _AlertsComposerDetailPageState extends State<AlertsComposerDetailPage> {
         .toList();
 
     final canSubmit = !needsParticipant || _selectedParticipant != null;
-    final accent = mapAlertColor(widget.alertType);
+    final accent = mapAlertColor(widget.alertType, context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
@@ -91,7 +91,7 @@ class _AlertsComposerDetailPageState extends State<AlertsComposerDetailPage> {
                           l10n.myGroupNamedHeader(widget.myGroup?.name ?? ''),
                           style: theme.textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.sprucePrimary,
+                            color: AppTheme.accentPrimary(context),
                           ),
                         ),
                       ),
@@ -174,7 +174,10 @@ class _AlertsComposerDetailPageState extends State<AlertsComposerDetailPage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: widget.alertType == AlertType.emergency
                         ? AppTheme.crimson
-                        : AppTheme.sprucePrimary,
+                        : AppTheme.accentPrimary(context),
+                    foregroundColor: widget.alertType == AlertType.emergency
+                        ? Colors.white
+                        : AppTheme.onAccentPrimary(context),
                   ),
                   onPressed: canSubmit
                       ? () => widget.onSubmit(

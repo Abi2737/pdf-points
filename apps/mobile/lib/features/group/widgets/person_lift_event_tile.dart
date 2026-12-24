@@ -35,6 +35,7 @@ class PersonLiftEventTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = ref.watch(l10nProvider);
+    final primary = AppTheme.accentPrimary(context);
     final valueLabel = event.pricingMode == LiftPricingMode.directRon
         ? '${event.directCostRon.toStringAsFixed(0)} RON'
         : '${event.points} ${l10n.ptsUnit}';
@@ -52,13 +53,13 @@ class PersonLiftEventTile extends ConsumerWidget {
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
         radius: 18,
-        backgroundColor: AppTheme.sprucePrimary.withValues(alpha: 0.12),
+        backgroundColor: primary.withValues(alpha: 0.14),
         child: Icon(
           event.pricingMode == LiftPricingMode.directRon
               ? Icons.payments_outlined
               : Icons.terrain_rounded,
           size: 18,
-          color: AppTheme.sprucePrimary,
+          color: primary,
         ),
       ),
       title: Text(
@@ -75,14 +76,14 @@ class PersonLiftEventTile extends ConsumerWidget {
               vertical: 4,
             ),
             decoration: BoxDecoration(
-              color: AppTheme.sprucePrimary.withValues(alpha: 0.12),
+              color: primary.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               valueLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: AppTheme.sprucePrimary,
+                color: primary,
               ),
             ),
           ),

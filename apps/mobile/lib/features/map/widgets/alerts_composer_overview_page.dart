@@ -49,7 +49,7 @@ class AlertsComposerOverviewPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ...openAlerts.map((a) {
-              final col = mapAlertColor(a.type);
+              final col = mapAlertColor(a.type, context);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Container(
@@ -154,7 +154,7 @@ class AlertsComposerOverviewPage extends StatelessWidget {
           CompactAlertRow(
             key: const Key('alert_type_meetup'),
             icon: Icons.place_rounded,
-            color: AppTheme.sprucePrimary,
+            color: AppTheme.accentPrimary(context),
             title: l10n.alertMeetup,
             subtitle: l10n.alertMeetupSub,
             onTap: () => onSelectAlertType(AlertType.meetup),
@@ -163,56 +163,59 @@ class AlertsComposerOverviewPage extends StatelessWidget {
           CompactAlertRow(
             key: const Key('alert_type_low_points'),
             icon: Icons.credit_card_off_rounded,
-            color: AppTheme.sprucePrimary,
+            color: AppTheme.accentPrimary(context),
             title: l10n.alertLowPoints,
             subtitle: l10n.alertLowPointsSub,
             onTap: () => onSelectAlertType(AlertType.lowPoints),
           ),
           const SizedBox(height: 12),
           // Compact Search Boost toggle (20 min at 30s refresh)
-          Material(
-            color: isSearchBoostActive
-                ? AppTheme.amber.withValues(alpha: 0.14)
-                : AppTheme.sprucePrimary.withValues(alpha: 0.06),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
+          Builder(
+            builder: (context) {
+              final primary = AppTheme.accentPrimary(context);
+              return Material(
                 color: isSearchBoostActive
-                    ? AppTheme.amber.withValues(alpha: 0.45)
-                    : AppTheme.sprucePrimary.withValues(alpha: 0.18),
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              dense: true,
-              leading: Icon(
-                Icons.radar_rounded,
-                color: isSearchBoostActive
-                    ? AppTheme.amber
-                    : AppTheme.sprucePrimary,
-              ),
-              title: Text(
-                isSearchBoostActive
-                    ? l10n.searchBoostActiveTitle
-                    : l10n.searchBoostEnableTitle,
-                style:
-                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-              ),
-              subtitle: Text(
-                l10n.searchBoostSubtitle,
-                style: const TextStyle(fontSize: 11.5),
-              ),
-              trailing: Text(
-                isSearchBoostActive ? l10n.stopBtn : l10n.startBtn,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: isSearchBoostActive
-                      ? AppTheme.amber
-                      : AppTheme.sprucePrimary,
+                    ? AppTheme.amber.withValues(alpha: 0.14)
+                    : primary.withValues(alpha: 0.10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: isSearchBoostActive
+                        ? AppTheme.amber.withValues(alpha: 0.45)
+                        : primary.withValues(alpha: 0.28),
+                  ),
                 ),
-              ),
-              onTap: onToggleSearchBoost,
-            ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(
+                    Icons.radar_rounded,
+                    color: isSearchBoostActive ? AppTheme.amber : primary,
+                  ),
+                  title: Text(
+                    isSearchBoostActive
+                        ? l10n.searchBoostActiveTitle
+                        : l10n.searchBoostEnableTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  subtitle: Text(
+                    l10n.searchBoostSubtitle,
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: Text(
+                    isSearchBoostActive ? l10n.stopBtn : l10n.startBtn,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: isSearchBoostActive ? AppTheme.amber : primary,
+                    ),
+                  ),
+                  onTap: onToggleSearchBoost,
+                ),
+              );
+            },
           ),
         ],
       ),

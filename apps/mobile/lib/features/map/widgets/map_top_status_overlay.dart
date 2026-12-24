@@ -29,6 +29,7 @@ class MapTopStatusOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
     return Positioned(
       top: 0,
       left: 12,
@@ -70,7 +71,7 @@ class MapTopStatusOverlay extends StatelessWidget {
                               ? AppTheme.crimson
                               : (tracking.isSearchBoostActive
                                   ? AppTheme.amber
-                                  : AppTheme.sprucePrimary),
+                                  : primary),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -87,12 +88,12 @@ class MapTopStatusOverlay extends StatelessWidget {
                       ),
                       if (tracking.isSimulatedDemo) ...[
                         const SizedBox(width: 6),
-                        const Text(
+                        Text(
                           'DEMO',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.sprucePrimary,
+                            color: primary,
                           ),
                         ),
                       ],
@@ -113,10 +114,10 @@ class MapTopStatusOverlay extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.screen_lock_portrait_outlined,
                         size: 13,
-                        color: AppTheme.sprucePrimary,
+                        color: primary,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
@@ -145,7 +146,7 @@ class MapTopStatusOverlay extends StatelessWidget {
                     color: surfaceCardColor,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: AppTheme.sprucePrimary.withValues(alpha: 0.5),
+                      color: primary.withValues(alpha: 0.5),
                     ),
                     boxShadow: const [
                       BoxShadow(
@@ -157,10 +158,10 @@ class MapTopStatusOverlay extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.restore_rounded,
                         size: 18,
-                        color: AppTheme.sprucePrimary,
+                        color: primary,
                       ),
                       const SizedBox(width: 8),
                       Expanded(

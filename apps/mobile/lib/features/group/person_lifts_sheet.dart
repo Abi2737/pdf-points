@@ -117,6 +117,7 @@ class _PersonLiftsContent extends ConsumerWidget {
     final usersMap =
         ref.watch(allUsersMapProvider).valueOrNull ?? const <String, AppUser>{};
     final theme = Theme.of(context);
+    final primary = AppTheme.accentPrimary(context);
     final liveBundle = ref.watch(activeCampBundleProvider).valueOrNull ?? bundle;
 
     final livePerson = liveBundle.participants.firstWhere(
@@ -183,7 +184,7 @@ class _PersonLiftsContent extends ConsumerWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+                      color: primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -201,15 +202,15 @@ class _PersonLiftsContent extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppTheme.sprucePrimary.withValues(alpha: 0.08),
+              color: primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_today_rounded,
                   size: 16,
-                  color: AppTheme.sprucePrimary,
+                  color: primary,
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -219,10 +220,10 @@ class _PersonLiftsContent extends ConsumerWidget {
                 const Spacer(),
                 Text(
                   '$totalPts ${l10n.ptsUnit}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: AppTheme.sprucePrimary,
+                    color: primary,
                   ),
                 ),
               ],

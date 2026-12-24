@@ -14,7 +14,7 @@ import '../../../domain/models/tracking_models.dart';
 import '../../../domain/repositories/camp_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
-Color mapAlertColor(AlertType type) {
+Color mapAlertColor(AlertType type, [BuildContext? context]) {
   switch (type) {
     case AlertType.emergency:
       return AppTheme.crimson;
@@ -22,7 +22,9 @@ Color mapAlertColor(AlertType type) {
       return AppTheme.amber;
     case AlertType.lowPoints:
     case AlertType.meetup:
-      return AppTheme.sprucePrimary;
+      return context != null
+          ? AppTheme.accentPrimary(context)
+          : AppTheme.sprucePrimary;
   }
 }
 

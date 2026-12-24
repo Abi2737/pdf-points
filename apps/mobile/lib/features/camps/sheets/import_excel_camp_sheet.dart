@@ -147,16 +147,15 @@ Future<void> showImportExcelCampsDialog(
                       ...parsedCamps.map((pc) {
                         final expDate =
                             CampLogic.formatDateDots(pc.inviteExpiresAt);
+                        final primary = AppTheme.accentPrimary(dCtx);
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color:
-                                AppTheme.sprucePrimary.withValues(alpha: 0.08),
+                            color: primary.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: AppTheme.sprucePrimary
-                                  .withValues(alpha: 0.25),
+                              color: primary.withValues(alpha: 0.28),
                             ),
                           ),
                           child: Column(
@@ -188,10 +187,10 @@ Future<void> showImportExcelCampsDialog(
                                             : '••••••••',
                                         expDate,
                                       ),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: AppTheme.sprucePrimary,
+                                        color: primary,
                                       ),
                                     ),
                                   ),
@@ -213,7 +212,7 @@ Future<void> showImportExcelCampsDialog(
                                           ? Icons.visibility_off_outlined
                                           : Icons.visibility_outlined,
                                       size: 16,
-                                      color: AppTheme.sprucePrimary,
+                                      color: primary,
                                     ),
                                     onPressed: () {
                                       setDialogState(() {

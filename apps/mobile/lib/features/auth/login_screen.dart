@@ -158,17 +158,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Stack(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 62, 20, 18),
-                child: ResponsiveContentContainer(
-                  maxWidth: ScreenBreakpoints.authFormMaxWidth,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: LanguageToggle(key: Key('login_lang_switch')),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                  child: ResponsiveContentContainer(
+                    maxWidth: ScreenBreakpoints.authFormMaxWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
                         child: Container(
                           width: 68,
                           height: 68,
@@ -292,15 +301,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             _error = null;
                           }),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const Positioned(
-              top: 10,
-              right: 16,
-              child: LanguageToggle(key: Key('login_lang_switch')),
             ),
           ],
         ),

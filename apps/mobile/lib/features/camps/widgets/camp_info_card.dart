@@ -117,24 +117,38 @@ class _CampInfoCardState extends State<CampInfoCard> {
               child: Divider(height: 1, color: border),
             ),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.key_rounded,
-                  size: 18,
-                  color: primary,
-                ),
-                const SizedBox(width: 8),
+                Icon(Icons.key_rounded, size: 15, color: primary),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    '${l10n.inviteCodeLabel}: ${_showInviteCode ? camp.joinCode : '••••••••'}',
+                    l10n.inviteCodeLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    _showInviteCode ? camp.joinCode : '••••••••',
                     key: const Key('camp_detail_invite_code_text'),
                     softWrap: true,
                     maxLines: _showInviteCode ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
+                      fontSize: 14.5,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),

@@ -35,10 +35,10 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
         ),
         Text(
           '${l10n.step1Of2Label} · ${CampLogic.formatIsoDateDisplay(state.day)}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
-            color: AppTheme.sprucePrimary,
+            color: AppTheme.accentPrimary(modalContext),
           ),
         ),
       ],
@@ -51,15 +51,20 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
     stickyActionBar: ListenableBuilder(
       listenable: state,
       builder: (ctx, _) {
+        final primary = AppTheme.accentPrimary(ctx);
+        final onPrimary = AppTheme.onAccentPrimary(ctx);
         final accent = state.mode == LiftPricingMode.points
-            ? AppTheme.colorForLiftType(state.selectedCategory)
+            ? primary
             : AppTheme.emerald;
+        final fg = state.mode == LiftPricingMode.points
+            ? onPrimary
+            : Colors.white;
         return AppModalFooterBar(
           child: FilledButton.icon(
             key: const Key('add_lift_next_btn'),
             style: FilledButton.styleFrom(
               backgroundColor: accent,
-              foregroundColor: Colors.white,
+              foregroundColor: fg,
               minimumSize: const Size(double.infinity, 54),
             ),
             onPressed: () {
@@ -87,6 +92,8 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
       listenable: state,
       builder: (ctx, _) {
         final theme = Theme.of(ctx);
+        final primary = AppTheme.accentPrimary(ctx);
+        final onPrimary = AppTheme.onAccentPrimary(ctx);
         final camp = state.bundle.camp;
         final cat = state.selectedCategory;
         final liftsInCat = state.liftsForCategory(cat);
@@ -124,11 +131,11 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
               ],
               if (state.mode == LiftPricingMode.points)
                 Material(
-                  color: AppTheme.spruceSeed.withValues(alpha: 0.05),
+                  color: primary.withValues(alpha: 0.06),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                     side: BorderSide(
-                      color: AppTheme.spruceSeed.withValues(alpha: 0.28),
+                      color: primary.withValues(alpha: 0.30),
                       width: 1.2,
                     ),
                   ),
@@ -145,7 +152,7 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                           itemCount: liftsInCat.length,
                           separatorBuilder: (_, __) => Divider(
                             height: 1,
-                            color: AppTheme.spruceSeed.withValues(alpha: 0.14),
+                            color: primary.withValues(alpha: 0.16),
                           ),
                           itemBuilder: (_, idx) {
                             final lift = liftsInCat[idx];
@@ -171,13 +178,13 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                               ),
                               selected: isSelected,
                               selectedTileColor:
-                                  AppTheme.sprucePrimary.withValues(alpha: 0.14),
+                                  primary.withValues(alpha: 0.15),
                               leading: Icon(
                                 isSelected
                                     ? Icons.radio_button_checked_rounded
                                     : Icons.radio_button_off_rounded,
                                 color: isSelected
-                                    ? AppTheme.sprucePrimary
+                                    ? primary
                                     : theme.colorScheme.outline,
                               ),
                               title: Text(
@@ -244,9 +251,8 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? AppTheme.sprucePrimary
-                                        : AppTheme.sprucePrimary
-                                            .withValues(alpha: 0.12),
+                                        ? primary
+                                        : primary.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Row(
@@ -258,16 +264,16 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w800,
                                           color: isSelected
-                                              ? Colors.white
-                                              : AppTheme.sprucePrimary,
+                                              ? onPrimary
+                                              : primary,
                                         ),
                                       ),
                                       if (isSelected) ...[
                                         const SizedBox(width: 5),
-                                        const Icon(
+                                        Icon(
                                           Icons.edit_rounded,
                                           size: 13,
-                                          color: Colors.white,
+                                          color: onPrimary,
                                         ),
                                       ],
                                     ],
@@ -279,13 +285,12 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                           },
                         ),
                       ),
-                      // 2. Thumb-First 4 Lift Category Tabs AT THE BOTTOM (original spruce green!)
+                      // 2. Thumb-First 4 Lift Category Tabs AT THE BOTTOM
                       Container(
                         decoration: BoxDecoration(
-                          color: AppTheme.spruceSeed.withValues(alpha: 0.14),
-                          border: const Border(
-                            top: BorderSide(
-                                color: AppTheme.sprucePrimary, width: 2),
+                          color: primary.withValues(alpha: 0.12),
+                          border: Border(
+                            top: BorderSide(color: primary, width: 2),
                           ),
                         ),
                         child: Row(
@@ -294,9 +299,8 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                             final iconPath = kLiftIcons[c]!;
                             return Expanded(
                               child: Material(
-                                color: active
-                                    ? AppTheme.sprucePrimary
-                                    : Colors.transparent,
+                                color:
+                                    active ? primary : Colors.transparent,
                                 child: InkWell(
                                   key: Key('lift_cat_tab_${c.name}'),
                                   onTap: () => state.selectCategory(c),
@@ -311,15 +315,11 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                                         Image.asset(
                                           iconPath,
                                           height: 28,
-                                          color: active
-                                              ? Colors.white
-                                              : AppTheme.sprucePrimary,
+                                          color: active ? onPrimary : primary,
                                           errorBuilder: (_, __, ___) => Icon(
                                             Icons.tram_rounded,
                                             size: 24,
-                                            color: active
-                                                ? Colors.white
-                                                : AppTheme.sprucePrimary,
+                                            color: active ? onPrimary : primary,
                                           ),
                                         ),
                                         const SizedBox(height: 3),
@@ -330,9 +330,7 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
-                                            color: active
-                                                ? Colors.white
-                                                : AppTheme.sprucePrimary,
+                                            color: active ? onPrimary : primary,
                                           ),
                                         ),
                                       ],
