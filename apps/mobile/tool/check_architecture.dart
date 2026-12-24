@@ -28,6 +28,8 @@ final RegExp _hardcodedLangBranchPattern = RegExp(
   r'\b(isRo|AppLang\.ro|AppLang\.en)\b',
 );
 
+final RegExp _scaffoldMessengerPattern = RegExp(r'\bScaffoldMessenger\.of\(');
+
 class Violation {
   final String rule;
   final String file;
@@ -135,6 +137,75 @@ void main() {
             file: rel,
             message:
                 'Contains hardcoded isRo / AppLang branch. Move strings to app_ro.arb & app_en.arb and read via l10nProvider.',
+          ),
+        );
+      }
+    }
+
+    // Rule 6: Unified floating SnackBar (flutter_core_ui AppSnackBar)
+    if (_scaffoldMessengerPattern.hasMatch(content)) {
+      violations.add(
+        Violation(
+          rule: 'unified-snackbar',
+          file: rel,
+          message:
+              'Uses ScaffoldMessenger.of(...). Use AppSnackBar.instance from flutter_core_ui instead.',
+        ),
+      );
+    }
+  }
+
+  // Rule 7: No duplicate Groovy + Kotlin DSL Gradle build scripts
+  for (final pair in const [
+    ('android/build.gradle', 'android/build.gradle.kts'),
+    ('android/app/build.gradle', 'android/app/build.gradle.kts'),
+    ('android/settings.gradle', 'android/settings.gradle.kts'),
+  ]) {
+    if (File(pair.$1).existsSync() && File(pair.$2).existsSync()) {
+      violations.add(
+        Violation(
+          rule: 'no-duplicate-gradle-scripts',
+          file: pair.$1,
+          message:
+              'Both ${pair.$1} and ${pair.$2} exist. Remove the legacy Groovy file so Gradle uses Kotlin DSL.',
+        ),
+      );
+    }
+  }
+
+  // Rule 8: Android biometrics require FlutterFragmentActivity + USE_BIOMETRIC
+  final pubspecFile = File('pubspec.yaml');
+  if (pubspecFile.existsSync() &&
+      pubspecFile.readAsStringSync().contains('local_auth:')) {
+    final androidSrcDir = Directory('android/app/src/main');
+    if (androidSrcDir.existsSync()) {
+      final mainActivities = androidSrcDir
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('MainActivity.kt'))
+          .toList();
+      for (final act in mainActivities) {
+        final actSrc = act.readAsStringSync();
+        if (!actSrc.contains('FlutterFragmentActivity')) {
+          violations.add(
+            Violation(
+              rule: 'android-biometrics-fragment-activity',
+              file: act.path.replaceAll('\\', '/'),
+              message:
+                  'local_auth requires MainActivity to extend FlutterFragmentActivity (not FlutterActivity).',
+            ),
+          );
+        }
+      }
+      final manifest = File('android/app/src/main/AndroidManifest.xml');
+      if (manifest.existsSync() &&
+          !manifest.readAsStringSync().contains('USE_BIOMETRIC')) {
+        violations.add(
+          Violation(
+            rule: 'android-biometrics-permission',
+            file: 'android/app/src/main/AndroidManifest.xml',
+            message:
+                'local_auth requires android.permission.USE_BIOMETRIC in AndroidManifest.xml.',
           ),
         );
       }

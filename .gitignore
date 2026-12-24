@@ -44,6 +44,9 @@ app.*.map.json
 **/android/app/profile
 **/android/app/release
 
+# Temporary local UI visual inspection snapshots (generated via SAVE_UI_SNAPSHOTS=true)
+**/_visual_snapshots/
+
 # Node / TypeScript / Web / Firebase
 node_modules/
 **/dist/

@@ -23,8 +23,23 @@ Every new or modified file in `apps/mobile` MUST pass `dart run tool/check_archi
    - Never use deprecated `AppStrings`/`stringsProvider` or hardcoded `isRo` / `AppLang` branches in UI or validators.
 5. **Modular Tests**:
    - Keep tests organized per feature/module under `apps/mobile/test/` instead of growing a single monolithic test file.
+6. **Unified UI Primitives & Android Native Guardrails**:
+   - Use `AppSnackBar.instance` from `flutter_core_ui` (never `ScaffoldMessenger.of(...)`).
+   - Dispose modal/dialog `TextEditingController`s after exit animations (via `ModalDisposeScope` or `addPostFrameCallback`).
+   - Keep Android `MainActivity` extending `FlutterFragmentActivity` with `USE_BIOMETRIC` and avoid duplicate `.gradle`/`.gradle.kts` files (enforced by `check_architecture.dart`).
 
 See `apps/mobile/GEMINI.md` for folder layout and conventions.
+
+## UI & Visual Verification Protocol (2-Layer Hybrid)
+1. **Layer 1 — Fast Automated UI Matrix & Local Snapshots (every UI edit, CI-safe)**:
+   - Maintain `test/ui/ui_layout_matrix_test.dart` covering small phone (`360×780`), edge-to-edge standard phone (`412×915` with bottom system inset), large text (`1.3x`), Light & Dark themes, RO & EN locales, FAB-above-dock geometry, SnackBar-above-FAB clearance, and modals with open keyboard.
+   - To visually inspect screens/modals locally as PNGs (gitignored under `test/_visual_snapshots/`):
+     ```bash
+     cd apps/mobile && flutter test test/ui/ui_layout_matrix_test.dart --dart-define=SAVE_UI_SNAPSHOTS=true
+     ```
+     Then visually inspect the generated PNGs before finishing.
+2. **Layer 2 — Real Emulator / Simulator Verification (major UI features or on user request)**:
+   - Reuse any already-booted device/emulator, or launch `Pixel_9_API_35` (Android API 35 edge-to-edge), run in Demo mode, capture real screenshots (`adb exec-out screencap -p`), and inspect them visually.
 
 ## Mandatory Verification Gate Before Commit
 ```bash

@@ -25,8 +25,23 @@ Orice cod nou sau modificat în `apps/mobile` TREBUIE să respecte regulile de m
    - Sunt interzise `AppStrings` / `stringsProvider` și ramurile `isRo ? ... : ...` / `AppLang.ro` hardcodate în UI sau validatori.
 5. **Teste modulare**:
    - Adaugă/actualizează teste în `apps/mobile/test/` în fișiere organizate pe feature/domeniu (nu re-crea un singur `widget_test.dart` monolitic).
+6. **Primitive UI unificate & Guardrails Android native**:
+   - Folosește exclusiv `AppSnackBar.instance` din `flutter_core_ui` (niciodată `ScaffoldMessenger.of(...)`).
+   - Eliberează `TextEditingController`-ele din modale/dialoguri după animația de închidere (`ModalDisposeScope` sau `addPostFrameCallback`).
+   - Păstrează `MainActivity` extinzând `FlutterFragmentActivity` + permisiunea `USE_BIOMETRIC` și fără fișiere `.gradle`/`.gradle.kts` duplicate (verificate automat de `check_architecture.dart`).
 
 Consultă și [apps/mobile/GEMINI.md](apps/mobile/GEMINI.md) pentru harta detaliată a folderelor și convențiile de naming.
+
+## Verificare UI & Vizuală (Hibrid în 2 straturi)
+1. **Stratul 1 — Matrice UI & Geometrie + Snapshot-uri PNG locale (la orice modificare UI, rulează și în CI)**:
+   - `test/ui/ui_layout_matrix_test.dart` verifică automat: telefon mic (`360×780`), telefon standard edge-to-edge (`412×915` cu inset sistem jos), font mare (`1.3x`), Light & Dark, RO & EN, geometria FAB deasupra Dock-ului, SnackBar deasupra FAB-ului și modale cu tastatura deschisă.
+   - Pentru inspecție vizuală PNG locală (gitignored în `test/_visual_snapshots/`):
+     ```bash
+     cd apps/mobile && flutter test test/ui/ui_layout_matrix_test.dart --dart-define=SAVE_UI_SNAPSHOTS=true
+     ```
+     Deschide și inspectează vizual PNG-urile generate înainte de predare.
+2. **Stratul 2 — Emulator Android / Simulator real (la final de feature UI major sau la cererea utilizatorului)**:
+   - Refolosește orice emulator/dispozitiv deja pornit sau lansează `Pixel_9_API_35` (Android API 35 edge-to-edge), rulează aplicația în mod Demo, capturează ecrane reale (`adb exec-out screencap -p`) și inspectează-le vizual.
 
 ## Verificare obligatorie înainte de commit & push
 Înainte de orice commit care atinge `apps/mobile`, rulează și verifică să treacă toate 3 comenzile:

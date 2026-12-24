@@ -72,12 +72,16 @@ class GroupCardsStrip extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            '${info.card.serialNumber}: ',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: muted,
+                          Flexible(
+                            child: Text(
+                              '${info.card.serialNumber}: ',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: muted,
+                              ),
                             ),
                           ),
                           Text(
@@ -108,12 +112,16 @@ class GroupCardsStrip extends StatelessWidget {
                   children: [
                     Icon(Icons.groups_outlined, size: 16, color: muted),
                     const SizedBox(width: 6),
-                    Text(
-                      l10n.studentsInGroupCount(groupStudentsCount),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: muted,
+                    Flexible(
+                      child: Text(
+                        l10n.studentsInGroupCount(groupStudentsCount),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
+                        ),
                       ),
                     ),
                   ],

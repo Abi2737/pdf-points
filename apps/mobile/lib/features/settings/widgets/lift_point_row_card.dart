@@ -154,10 +154,10 @@ class LiftPointRowCard extends StatelessWidget {
                 onTap: onDecrement,
               ),
               Container(
-                constraints: const BoxConstraints(minWidth: 64),
-                margin: const EdgeInsets.symmetric(horizontal: 6),
+                constraints: const BoxConstraints(minWidth: 54),
+                margin: const EdgeInsets.symmetric(horizontal: 5),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: hasDraftChange
                       ? primary.withValues(alpha: 0.14)
@@ -171,6 +171,7 @@ class LiftPointRowCard extends StatelessWidget {
                 child: Text(
                   '$displayPoints ${l10n.ptsUnit}',
                   key: Key('lift_pts_value_${lift.id}'),
+                  maxLines: 1,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -185,74 +186,88 @@ class LiftPointRowCard extends StatelessWidget {
                 enabled: !busy && displayPoints < 30,
                 onTap: onIncrement,
               ),
-              const Spacer(),
-              if (busy)
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.2),
-                )
-              else if (hasDraftChange)
-                FilledButton(
-                  key: Key('lift_pts_save_${lift.id}'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: primary,
-                    foregroundColor: onPrimary,
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  onPressed: onConfirmOrSave,
-                  child: Text(
-                    l10n.save,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                )
-              else if (!verifiedToday)
-                OutlinedButton.icon(
-                  key: Key('lift_pts_confirm_${lift.id}'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.emerald,
-                    side: BorderSide(
-                      color: AppTheme.emerald.withValues(alpha: 0.55),
-                    ),
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  onPressed: onConfirmOrSave,
-                  icon: const Icon(Icons.check_rounded, size: 16),
-                  label: Text(
-                    l10n.confirmBtn,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                )
-              else
-                Padding(
-                  key: Key('lift_pts_verified_${lift.id}'),
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: const Icon(
-                    Icons.check_circle_rounded,
-                    color: AppTheme.emerald,
-                    size: 22,
-                  ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: busy
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
+                        )
+                      : hasDraftChange
+                          ? FilledButton(
+                              key: Key('lift_pts_save_${lift.id}'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: primary,
+                                foregroundColor: onPrimary,
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: onConfirmOrSave,
+                              child: Text(
+                                l10n.save,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            )
+                          : !verifiedToday
+                              ? OutlinedButton.icon(
+                                  key: Key('lift_pts_confirm_${lift.id}'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppTheme.emerald,
+                                    side: BorderSide(
+                                      color: AppTheme.emerald
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: onConfirmOrSave,
+                                  icon: const Icon(
+                                    Icons.check_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    l10n.confirmBtn,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                )
+                              : Padding(
+                                  key: Key('lift_pts_verified_${lift.id}'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  child: const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: AppTheme.emerald,
+                                    size: 22,
+                                  ),
+                                ),
                 ),
+              ),
             ],
           ),
         ],
