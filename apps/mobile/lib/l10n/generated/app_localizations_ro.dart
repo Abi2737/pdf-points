@@ -2040,4 +2040,14 @@ class AppLocalizationsRo extends AppLocalizations {
   String retroactiveUpdateBothBtn(int count) {
     return 'Actualizează și azi ($count)';
   }
+
+  @override
+  String skiDayShortLabel(int number) {
+    return 'Z$number';
+  }
+
+  @override
+  String totalForDayLabel(int number) {
+    return 'Total Z$number';
+  }
 }

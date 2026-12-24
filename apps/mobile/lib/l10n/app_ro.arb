@@ -589,5 +589,7 @@
   "retroactiveUpdateTitle": "Actualizezi și urcările de azi?",
   "retroactiveUpdateBody": "Există deja {count, plural, =1{1 urcare înregistrată} other{{count} urcări înregistrate}} azi pentru {liftName} în „{campName}”.\n\nVrei să actualizezi punctele de la {oldPoints} la {newPoints} {unit} și pentru aceste urcări?",
   "retroactiveOnlyFutureBtn": "Doar urcările viitoare",
-  "retroactiveUpdateBothBtn": "Actualizează și azi ({count})"
+  "retroactiveUpdateBothBtn": "Actualizează și azi ({count})",
+  "skiDayShortLabel": "Z{number}",
+  "totalForDayLabel": "Total Z{number}"
 }

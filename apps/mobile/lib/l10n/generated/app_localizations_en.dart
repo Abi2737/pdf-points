@@ -2023,4 +2023,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String retroactiveUpdateBothBtn(int count) {
     return 'Update today too ($count)';
   }
+
+  @override
+  String skiDayShortLabel(int number) {
+    return 'D$number';
+  }
+
+  @override
+  String totalForDayLabel(int number) {
+    return 'Total D$number';
+  }
 }

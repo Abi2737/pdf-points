@@ -101,7 +101,7 @@ class GroupScreen extends ConsumerWidget {
 
         final selectedDayIndex = camp.skiDays.indexOf(selectedDay);
         final totalDayLabel = selectedDayIndex >= 0
-            ? 'Total Z${selectedDayIndex + 1}'
+            ? l10n.totalForDayLabel(selectedDayIndex + 1)
             : l10n.todayTotalLabel;
         final groupDayTotal = (dayPts[instructor.id] ?? 0) +
             groupStudents.fold<int>(0, (sum, st) => sum + (dayPts[st.id] ?? 0)) +
@@ -226,6 +226,7 @@ class GroupScreen extends ConsumerWidget {
                         GroupDaySelector(
                           skiDays: camp.skiDays,
                           selectedDay: selectedDay,
+                          l10n: l10n,
                           onSelectDay: (day) {
                             ref.read(selectedSkiDayProvider.notifier).state =
                                 day;

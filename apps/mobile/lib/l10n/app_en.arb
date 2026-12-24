@@ -948,5 +948,13 @@
   "retroactiveUpdateBothBtn": "Update today too ({count})",
   "@retroactiveUpdateBothBtn": {
     "placeholders": { "count": { "type": "int" } }
+  },
+  "skiDayShortLabel": "D{number}",
+  "@skiDayShortLabel": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "totalForDayLabel": "Total D{number}",
+  "@totalForDayLabel": {
+    "placeholders": { "number": { "type": "int" } }
   }
 }

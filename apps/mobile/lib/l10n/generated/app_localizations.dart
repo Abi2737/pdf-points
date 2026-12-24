@@ -3503,6 +3503,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update today too ({count})'**
   String retroactiveUpdateBothBtn(int count);
+
+  /// No description provided for @skiDayShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'D{number}'**
+  String skiDayShortLabel(int number);
+
+  /// No description provided for @totalForDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total D{number}'**
+  String totalForDayLabel(int number);
 }
 
 class _AppLocalizationsDelegate

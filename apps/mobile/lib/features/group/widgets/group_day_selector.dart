@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/logic/camp_logic.dart';
+import '../../../l10n/generated/app_localizations.dart';
 
 class GroupDaySelector extends StatelessWidget {
   final List<String> skiDays;
   final String selectedDay;
+  final AppLocalizations l10n;
   final ValueChanged<String> onSelectDay;
 
   const GroupDaySelector({
     super.key,
     required this.skiDays,
     required this.selectedDay,
+    required this.l10n,
     required this.onSelectDay,
   });
 
@@ -43,7 +46,7 @@ class GroupDaySelector extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Text(
-                'Z${idx + 1} · ${CampLogic.formatShortDayMonth(day)}',
+                '${l10n.skiDayShortLabel(idx + 1)} · ${CampLogic.formatShortDayMonth(day)}',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
