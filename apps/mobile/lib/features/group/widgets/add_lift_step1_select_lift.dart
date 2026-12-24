@@ -10,6 +10,7 @@ import '../../../domain/logic/camp_logic.dart';
 import '../../../domain/models/lift_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../controllers/add_lift_state.dart';
+import 'add_lift_direct_ron_fields.dart';
 import 'edit_lift_points_dialog.dart';
 
 /// PAGE 0: Compact Thumb-First Select Lift (Variant B — radio list on top, 4 colorful tabs at bottom)
@@ -156,9 +157,14 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                                 .toIso8601String()
                                 .substring(0, 10);
                             final verifiedToday = lift.verifiedDay == todayIso;
+                            final verifiedBy = lift.verifiedByName?.trim();
+                            final confirmedLabel =
+                                (verifiedBy != null && verifiedBy.isNotEmpty)
+                                    ? l10n.liftConfirmedByLabel(verifiedBy)
+                                    : l10n.liftConfirmedTodayLabel;
                             return ListTile(
                               key: Key('lift_option_${lift.id}'),
-                              dense: !verifiedToday,
+                              dense: true,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 1,
@@ -183,8 +189,31 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                                       : FontWeight.w600,
                                 ),
                               ),
-                              subtitle: !verifiedToday
-                                  ? Text(
+                              subtitle: verifiedToday
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.verified_rounded,
+                                          size: 13,
+                                          color: AppTheme.emerald,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            confirmedLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.emerald,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : Text(
                                       l10n.liftUnverifiedTodayHint,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -194,8 +223,7 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                                         color: AppTheme.amber
                                             .withValues(alpha: 0.9),
                                       ),
-                                    )
-                                  : null,
+                                    ),
                               trailing: InkWell(
                                 key: Key('edit_lift_pts_${lift.id}'),
                                 borderRadius: BorderRadius.circular(10),
@@ -320,56 +348,7 @@ WoltModalSheetPage buildAddLiftStep1SelectLiftPage({
                   ),
                 )
               else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: state.locationCtrl,
-                      decoration: InputDecoration(labelText: l10n.locationLabel),
-                      onChanged: (_) => state.persist(),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            controller: state.customLiftCtrl,
-                            decoration:
-                                InputDecoration(labelText: l10n.liftNameLabel),
-                            onChanged: (_) => state.persist(),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: state.costRonCtrl,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration:
-                                InputDecoration(labelText: l10n.costRonLabel),
-                            onChanged: (_) => state.persist(),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: state.paidDirectly,
-                      onChanged: (v) => state.setPaidDirectly(v ?? false),
-                      title: Text(
-                        l10n.paidDirectlyLabel,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                    ),
-                  ],
-                ),
+                AddLiftDirectRonFields(state: state, l10n: l10n),
             ],
           ),
         );

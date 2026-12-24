@@ -68,6 +68,7 @@ _LiftDefinition _$LiftDefinitionFromJson(Map<String, dynamic> json) =>
       locationName: json['locationName'] as String,
       verticalMeters: (json['verticalMeters'] as num?)?.toInt(),
       verifiedDay: json['verifiedDay'] as String?,
+      verifiedByName: json['verifiedByName'] as String?,
       active: json['active'] as bool? ?? true,
     );
 
@@ -81,6 +82,7 @@ Map<String, dynamic> _$LiftDefinitionToJson(_LiftDefinition instance) =>
       'locationName': instance.locationName,
       'verticalMeters': instance.verticalMeters,
       'verifiedDay': instance.verifiedDay,
+      'verifiedByName': instance.verifiedByName,
       'active': instance.active,
     };
 

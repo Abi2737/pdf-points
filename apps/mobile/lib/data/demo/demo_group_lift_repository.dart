@@ -5,12 +5,15 @@ import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/group_lift_repository.dart';
+import 'demo_lift_operations.dart';
 import 'demo_store.dart';
 
 class LocalDemoGroupLiftRepository implements GroupLiftRepository {
   final LocalDemoStore _store;
+  late final LocalDemoLiftOperations _lifts;
 
-  LocalDemoGroupLiftRepository(this._store);
+  LocalDemoGroupLiftRepository(this._store)
+      : _lifts = LocalDemoLiftOperations(_store);
 
   @override
   Stream<List<Participant>> watchParticipants(String campId) async* {
@@ -298,15 +301,8 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
     required String campId,
     required List<LiftEvent> events,
     required String actorName,
-  }) async {
-    await _store.ensureLoaded();
-    final b = _store.bundles[campId];
-    if (b == null) return;
-    _store.bundles[campId] = b.copyWith(
-      liftEvents: [...events, ...b.liftEvents],
-    );
-    await _store.persist();
-  }
+  }) =>
+      _lifts.addLiftEvents(campId: campId, events: events);
 
   @override
   Future<void> softDeleteLiftEvent({
@@ -315,12 +311,7 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
     required String actorUid,
     required String actorName,
   }) =>
-      softDeleteLiftEvents(
-        campId: campId,
-        eventIds: [eventId],
-        actorUid: actorUid,
-        actorName: actorName,
-      );
+      _lifts.softDeleteLiftEvents(campId: campId, eventIds: [eventId]);
 
   @override
   Future<void> softDeleteLiftEvents({
@@ -328,48 +319,41 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
     required List<String> eventIds,
     required String actorUid,
     required String actorName,
-  }) async {
-    if (eventIds.isEmpty) return;
-    await _store.ensureLoaded();
-    final b = _store.bundles[campId];
-    if (b == null) return;
-    final idSet = eventIds.toSet();
-    final now = DateTime.now().toIso8601String();
-    final next = b.liftEvents
-        .map(
-          (e) => idSet.contains(e.id)
-              ? e.copyWith(deleted: true, updatedAt: now)
-              : e,
-        )
-        .toList();
-    _store.bundles[campId] = b.copyWith(liftEvents: next);
-    await _store.persist();
-  }
+  }) =>
+      _lifts.softDeleteLiftEvents(campId: campId, eventIds: eventIds);
 
   @override
-  Future<void> updateLiftDefaultPoints({
+  Future<int> updateLiftDefaultPoints({
     required String campId,
     required String liftId,
     required int newPoints,
     required String actorUid,
     required String actorName,
-  }) async {
-    await _store.ensureLoaded();
-    final todayIso = DateTime.now().toUtc().toIso8601String().substring(0, 10);
-    _store.globalLiftPoints[liftId] = (points: newPoints, verifiedDay: todayIso);
-    for (final entry in _store.bundles.entries.toList()) {
-      final b = entry.value;
-      final nextLifts = b.camp.lifts
-          .map(
-            (l) => l.id == liftId
-                ? l.copyWith(defaultPoints: newPoints, verifiedDay: todayIso)
-                : l,
-          )
-          .toList();
-      _store.bundles[entry.key] = b.copyWith(
-        camp: b.camp.copyWith(lifts: nextLifts),
+    bool updateTodaysCampEvents = false,
+    String? dayIso,
+  }) =>
+      _lifts.confirmAllLiftPoints(
+        campId: campId,
+        liftPointsById: {liftId: newPoints},
+        actorName: actorName,
+        updateTodaysCampEvents: updateTodaysCampEvents,
+        dayIso: dayIso,
       );
-    }
-    await _store.persist();
-  }
+
+  @override
+  Future<int> confirmAllLiftPoints({
+    required String campId,
+    required Map<String, int> liftPointsById,
+    required String actorUid,
+    required String actorName,
+    bool updateTodaysCampEvents = false,
+    String? dayIso,
+  }) =>
+      _lifts.confirmAllLiftPoints(
+        campId: campId,
+        liftPointsById: liftPointsById,
+        actorName: actorName,
+        updateTodaysCampEvents: updateTodaysCampEvents,
+        dayIso: dayIso,
+      );
 }

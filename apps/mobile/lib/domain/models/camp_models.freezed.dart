@@ -343,7 +343,7 @@ as String?,
 /// @nodoc
 mixin _$LiftDefinition {
 
- String get id; String get name; String? get code; LiftType get type; int get defaultPoints; String get locationName; int? get verticalMeters; String? get verifiedDay; bool get active;
+ String get id; String get name; String? get code; LiftType get type; int get defaultPoints; String get locationName; int? get verticalMeters; String? get verifiedDay; String? get verifiedByName; bool get active;
 /// Create a copy of LiftDefinition
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -357,20 +357,20 @@ $LiftDefinitionCopyWith<LiftDefinition> get copyWith => _$LiftDefinitionCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as LiftDefinition;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiftDefinition&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.defaultPoints, _this.defaultPoints) || other.defaultPoints == _this.defaultPoints)&&(identical(other.locationName, _this.locationName) || other.locationName == _this.locationName)&&(identical(other.verticalMeters, _this.verticalMeters) || other.verticalMeters == _this.verticalMeters)&&(identical(other.verifiedDay, _this.verifiedDay) || other.verifiedDay == _this.verifiedDay)&&(identical(other.active, _this.active) || other.active == _this.active));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiftDefinition&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.defaultPoints, _this.defaultPoints) || other.defaultPoints == _this.defaultPoints)&&(identical(other.locationName, _this.locationName) || other.locationName == _this.locationName)&&(identical(other.verticalMeters, _this.verticalMeters) || other.verticalMeters == _this.verticalMeters)&&(identical(other.verifiedDay, _this.verifiedDay) || other.verifiedDay == _this.verifiedDay)&&(identical(other.verifiedByName, _this.verifiedByName) || other.verifiedByName == _this.verifiedByName)&&(identical(other.active, _this.active) || other.active == _this.active));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LiftDefinition;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.code,_this.type,_this.defaultPoints,_this.locationName,_this.verticalMeters,_this.verifiedDay,_this.active);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.code,_this.type,_this.defaultPoints,_this.locationName,_this.verticalMeters,_this.verifiedDay,_this.verifiedByName,_this.active);
 }
 
 @override
 String toString() {
   final _this = this as LiftDefinition;
-  return 'LiftDefinition(id: ${_this.id}, name: ${_this.name}, code: ${_this.code}, type: ${_this.type}, defaultPoints: ${_this.defaultPoints}, locationName: ${_this.locationName}, verticalMeters: ${_this.verticalMeters}, verifiedDay: ${_this.verifiedDay}, active: ${_this.active})';
+  return 'LiftDefinition(id: ${_this.id}, name: ${_this.name}, code: ${_this.code}, type: ${_this.type}, defaultPoints: ${_this.defaultPoints}, locationName: ${_this.locationName}, verticalMeters: ${_this.verticalMeters}, verifiedDay: ${_this.verifiedDay}, verifiedByName: ${_this.verifiedByName}, active: ${_this.active})';
 }
 
 
@@ -381,7 +381,7 @@ abstract mixin class $LiftDefinitionCopyWith<$Res>  {
   factory $LiftDefinitionCopyWith(LiftDefinition value, $Res Function(LiftDefinition) _then) = _$LiftDefinitionCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String? code, LiftType type, int defaultPoints, String locationName, int? verticalMeters, String? verifiedDay, bool active
+ String id, String name, String? code, LiftType type, int defaultPoints, String locationName, int? verticalMeters, String? verifiedDay, String? verifiedByName, bool active
 });
 
 
@@ -398,7 +398,7 @@ class _$LiftDefinitionCopyWithImpl<$Res>
 
 /// Create a copy of LiftDefinition
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? code = freezed,Object? type = null,Object? defaultPoints = null,Object? locationName = null,Object? verticalMeters = freezed,Object? verifiedDay = freezed,Object? active = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? code = freezed,Object? type = null,Object? defaultPoints = null,Object? locationName = null,Object? verticalMeters = freezed,Object? verifiedDay = freezed,Object? verifiedByName = freezed,Object? active = null,}) {
   return _then(LiftDefinition(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -408,6 +408,7 @@ as LiftType,defaultPoints: null == defaultPoints ? _self.defaultPoints : default
 as int,locationName: null == locationName ? _self.locationName : locationName // ignore: cast_nullable_to_non_nullable
 as String,verticalMeters: freezed == verticalMeters ? _self.verticalMeters : verticalMeters // ignore: cast_nullable_to_non_nullable
 as int?,verifiedDay: freezed == verifiedDay ? _self.verifiedDay : verifiedDay // ignore: cast_nullable_to_non_nullable
+as String?,verifiedByName: freezed == verifiedByName ? _self.verifiedByName : verifiedByName // ignore: cast_nullable_to_non_nullable
 as String?,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -494,10 +495,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? code,  LiftType type,  int defaultPoints,  String locationName,  int? verticalMeters,  String? verifiedDay,  bool active)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? code,  LiftType type,  int defaultPoints,  String locationName,  int? verticalMeters,  String? verifiedDay,  String? verifiedByName,  bool active)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LiftDefinition() when $default != null:
-return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_that.locationName,_that.verticalMeters,_that.verifiedDay,_that.active);case _:
+return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_that.locationName,_that.verticalMeters,_that.verifiedDay,_that.verifiedByName,_that.active);case _:
   return orElse();
 
 }
@@ -515,10 +516,10 @@ return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? code,  LiftType type,  int defaultPoints,  String locationName,  int? verticalMeters,  String? verifiedDay,  bool active)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? code,  LiftType type,  int defaultPoints,  String locationName,  int? verticalMeters,  String? verifiedDay,  String? verifiedByName,  bool active)  $default,) {final _that = this;
 switch (_that) {
 case _LiftDefinition():
-return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_that.locationName,_that.verticalMeters,_that.verifiedDay,_that.active);case _:
+return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_that.locationName,_that.verticalMeters,_that.verifiedDay,_that.verifiedByName,_that.active);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -535,10 +536,10 @@ return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? code,  LiftType type,  int defaultPoints,  String locationName,  int? verticalMeters,  String? verifiedDay,  bool active)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? code,  LiftType type,  int defaultPoints,  String locationName,  int? verticalMeters,  String? verifiedDay,  String? verifiedByName,  bool active)?  $default,) {final _that = this;
 switch (_that) {
 case _LiftDefinition() when $default != null:
-return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_that.locationName,_that.verticalMeters,_that.verifiedDay,_that.active);case _:
+return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_that.locationName,_that.verticalMeters,_that.verifiedDay,_that.verifiedByName,_that.active);case _:
   return null;
 
 }
@@ -550,7 +551,7 @@ return $default(_that.id,_that.name,_that.code,_that.type,_that.defaultPoints,_t
 @JsonSerializable()
 
 class _LiftDefinition implements LiftDefinition {
-  const _LiftDefinition({required this.id, required this.name, this.code, required this.type, required this.defaultPoints, required this.locationName, this.verticalMeters, this.verifiedDay, this.active = true});
+  const _LiftDefinition({required this.id, required this.name, this.code, required this.type, required this.defaultPoints, required this.locationName, this.verticalMeters, this.verifiedDay, this.verifiedByName, this.active = true});
   factory _LiftDefinition.fromJson(Map<String, dynamic> json) => _$LiftDefinitionFromJson(json);
 
 @override final  String id;
@@ -561,6 +562,7 @@ class _LiftDefinition implements LiftDefinition {
 @override final  String locationName;
 @override final  int? verticalMeters;
 @override final  String? verifiedDay;
+@override final  String? verifiedByName;
 @override@JsonKey() final  bool active;
 
 /// Create a copy of LiftDefinition
@@ -576,18 +578,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiftDefinition&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.code, code) || other.code == code)&&(identical(other.type, type) || other.type == type)&&(identical(other.defaultPoints, defaultPoints) || other.defaultPoints == defaultPoints)&&(identical(other.locationName, locationName) || other.locationName == locationName)&&(identical(other.verticalMeters, verticalMeters) || other.verticalMeters == verticalMeters)&&(identical(other.verifiedDay, verifiedDay) || other.verifiedDay == verifiedDay)&&(identical(other.active, active) || other.active == active));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiftDefinition&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.code, code) || other.code == code)&&(identical(other.type, type) || other.type == type)&&(identical(other.defaultPoints, defaultPoints) || other.defaultPoints == defaultPoints)&&(identical(other.locationName, locationName) || other.locationName == locationName)&&(identical(other.verticalMeters, verticalMeters) || other.verticalMeters == verticalMeters)&&(identical(other.verifiedDay, verifiedDay) || other.verifiedDay == verifiedDay)&&(identical(other.verifiedByName, verifiedByName) || other.verifiedByName == verifiedByName)&&(identical(other.active, active) || other.active == active));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,code,type,defaultPoints,locationName,verticalMeters,verifiedDay,active);
+    return Object.hash(runtimeType,id,name,code,type,defaultPoints,locationName,verticalMeters,verifiedDay,verifiedByName,active);
 }
 
 @override
 String toString() {
-    return 'LiftDefinition(id: $id, name: $name, code: $code, type: $type, defaultPoints: $defaultPoints, locationName: $locationName, verticalMeters: $verticalMeters, verifiedDay: $verifiedDay, active: $active)';
+    return 'LiftDefinition(id: $id, name: $name, code: $code, type: $type, defaultPoints: $defaultPoints, locationName: $locationName, verticalMeters: $verticalMeters, verifiedDay: $verifiedDay, verifiedByName: $verifiedByName, active: $active)';
 }
 
 
@@ -598,7 +600,7 @@ abstract mixin class _$LiftDefinitionCopyWith<$Res> implements $LiftDefinitionCo
   factory _$LiftDefinitionCopyWith(_LiftDefinition value, $Res Function(_LiftDefinition) _then) = __$LiftDefinitionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String? code, LiftType type, int defaultPoints, String locationName, int? verticalMeters, String? verifiedDay, bool active
+ String id, String name, String? code, LiftType type, int defaultPoints, String locationName, int? verticalMeters, String? verifiedDay, String? verifiedByName, bool active
 });
 
 
@@ -615,7 +617,7 @@ class __$LiftDefinitionCopyWithImpl<$Res>
 
 /// Create a copy of LiftDefinition
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? code = freezed,Object? type = null,Object? defaultPoints = null,Object? locationName = null,Object? verticalMeters = freezed,Object? verifiedDay = freezed,Object? active = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? code = freezed,Object? type = null,Object? defaultPoints = null,Object? locationName = null,Object? verticalMeters = freezed,Object? verifiedDay = freezed,Object? verifiedByName = freezed,Object? active = null,}) {
   return _then(_LiftDefinition(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -625,6 +627,7 @@ as LiftType,defaultPoints: null == defaultPoints ? _self.defaultPoints : default
 as int,locationName: null == locationName ? _self.locationName : locationName // ignore: cast_nullable_to_non_nullable
 as String,verticalMeters: freezed == verticalMeters ? _self.verticalMeters : verticalMeters // ignore: cast_nullable_to_non_nullable
 as int?,verifiedDay: freezed == verifiedDay ? _self.verifiedDay : verifiedDay // ignore: cast_nullable_to_non_nullable
+as String?,verifiedByName: freezed == verifiedByName ? _self.verifiedByName : verifiedByName // ignore: cast_nullable_to_non_nullable
 as String?,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,
   ));

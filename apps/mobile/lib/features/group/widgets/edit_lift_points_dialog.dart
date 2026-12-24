@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../core/ui/retroactive_lift_points_dialog.dart';
 import '../../../domain/models/camp_models.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../controllers/add_lift_state.dart';
@@ -92,18 +94,61 @@ Future<void> showEditLiftPointsDialog(
   );
 
   if (confirmed != true) return;
-  state.setLiftPointsOverride(lift.id, pts, updateDefault: saveAsCampDefault);
+  final user = ref.read(currentUserProvider).valueOrNull;
 
-  if (saveAsCampDefault) {
-    final user = ref.read(currentUserProvider).valueOrNull;
-    if (user != null) {
-      await ref.read(groupLiftRepositoryProvider).updateLiftDefaultPoints(
-            campId: state.bundle.camp.id,
-            liftId: lift.id,
-            newPoints: pts,
-            actorUid: user.uid,
-            actorName: user.fullName,
-          );
+  bool updateTodaysEvents = false;
+  if (saveAsCampDefault &&
+      pts != lift.defaultPoints &&
+      !state.bundle.camp.isLocked &&
+      context.mounted) {
+    final affectedCount = countTodaysCampLiftEventsToUpdate(
+      events: state.bundle.liftEvents,
+      dayIso: state.day,
+      liftId: lift.id,
+      newPoints: pts,
+    );
+    if (affectedCount > 0) {
+      final choice = await showRetroactiveLiftPointsDialog(
+        context: context,
+        l10n: l10n,
+        liftName: lift.name,
+        campName: state.bundle.camp.name,
+        affectedCount: affectedCount,
+        oldPoints: lift.defaultPoints,
+        newPoints: pts,
+      );
+      if (choice == RetroactivePointsChoice.cancel) return;
+      updateTodaysEvents = choice == RetroactivePointsChoice.updateToday;
+    }
+  }
+
+  state.setLiftPointsOverride(
+    lift.id,
+    pts,
+    updateDefault: saveAsCampDefault,
+    verifiedByName: user?.fullName,
+  );
+
+  if (saveAsCampDefault && user != null) {
+    final updatedCount =
+        await ref.read(groupLiftRepositoryProvider).updateLiftDefaultPoints(
+              campId: state.bundle.camp.id,
+              liftId: lift.id,
+              newPoints: pts,
+              actorUid: user.uid,
+              actorName: user.fullName,
+              updateTodaysCampEvents: updateTodaysEvents,
+              dayIso: state.day,
+            );
+    if (updatedCount > 0) {
+      AppSnackBar.instance.showSuccess(
+        l10n.liftPointUpdatedWithEventsSnack(
+          lift.name,
+          pts,
+          l10n.ptsUnit,
+          updatedCount,
+        ),
+      );
     }
   }
 }

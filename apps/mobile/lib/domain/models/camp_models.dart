@@ -115,6 +115,7 @@ abstract class LiftDefinition with _$LiftDefinition {
     required String locationName,
     int? verticalMeters,
     String? verifiedDay,
+    String? verifiedByName,
     @Default(true) bool active,
   }) = _LiftDefinition;
 

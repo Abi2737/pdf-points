@@ -4,7 +4,11 @@ import '../models/camp_models.dart';
 import '../models/lift_models.dart';
 import '../models/tracking_models.dart';
 
-typedef GlobalLiftPointOverride = ({int? points, String? verifiedDay});
+typedef GlobalLiftPointOverride = ({
+  int? points,
+  String? verifiedDay,
+  String? verifiedByName,
+});
 
 /// Backend-agnostic interface for ski groups, participants, transfers, cards, and lift events.
 abstract class GroupLiftRepository {
@@ -103,11 +107,28 @@ abstract class GroupLiftRepository {
   });
 
   /// Updates a lift's point value globally in `lift-points` and marks it verified for today.
-  Future<void> updateLiftDefaultPoints({
+  /// When [updateTodaysCampEvents] is true and [campId] / [dayIso] are provided,
+  /// also retroactively updates all non-deleted points-mode lift events for [liftId] on [dayIso].
+  /// Returns the number of retroactively updated lift events (0 if none).
+  Future<int> updateLiftDefaultPoints({
     required String campId,
     required String liftId,
     required int newPoints,
     required String actorUid,
     required String actorName,
+    bool updateTodaysCampEvents = false,
+    String? dayIso,
+  });
+
+  /// Confirms/updates multiple lifts globally in `lift-points` for today in one atomic batch.
+  /// Optionally also retroactively updates today's lift events in [campId] on [dayIso]
+  /// for any lift whose points changed when [updateTodaysCampEvents] is true.
+  Future<int> confirmAllLiftPoints({
+    required String campId,
+    required Map<String, int> liftPointsById,
+    required String actorUid,
+    required String actorName,
+    bool updateTodaysCampEvents = false,
+    String? dayIso,
   });
 }

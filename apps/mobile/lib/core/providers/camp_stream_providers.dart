@@ -4,7 +4,12 @@ import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/camp_repository.dart';
+import '../constants/poiana_constants.dart';
 import 'app_providers.dart';
+
+/// Canonical UTC `YYYY-MM-DD` date key used for `verifiedDay` on global lift points.
+String todayLiftVerificationIso() =>
+    DateTime.now().toUtc().toIso8601String().substring(0, 10);
 
 /// Emits a non-null session key only while Demo Mode or an active authenticated user
 /// is authorized to read camp data. Watching this inside every camp/subcollection
@@ -31,6 +36,21 @@ final globalLiftPointsProvider =
   return ref.watch(groupLiftRepositoryProvider).watchGlobalLiftPoints();
 });
 
+/// Effective Poiana Brașov lift catalog with live global point overrides & daily
+/// verification metadata merged (available even when no camp is selected).
+final poianaLiftsStatusProvider = Provider<List<LiftDefinition>>((ref) {
+  final overrides = ref.watch(globalLiftPointsProvider).valueOrNull ?? const {};
+  return kPoianaDefaultLifts.map((l) {
+    final ov = overrides[l.id];
+    if (ov == null) return l;
+    return l.copyWith(
+      defaultPoints: ov.points ?? l.defaultPoints,
+      verifiedDay: ov.verifiedDay ?? l.verifiedDay,
+      verifiedByName: ov.verifiedByName ?? l.verifiedByName,
+    );
+  }).toList(growable: false);
+});
+
 /// Raw camp document stream for [campId].
 final _rawCampDocProvider = StreamProvider.family<Camp?, String>((ref, campId) {
   if (campId.isEmpty || ref.watch(_campAuthSessionProvider) == null) {
@@ -51,6 +71,7 @@ final campDocProvider = Provider.family<AsyncValue<Camp?>, String>((ref, campId)
       return l.copyWith(
         defaultPoints: ov.points ?? l.defaultPoints,
         verifiedDay: ov.verifiedDay ?? l.verifiedDay,
+        verifiedByName: ov.verifiedByName ?? l.verifiedByName,
       );
     }).toList();
     return camp.copyWith(lifts: effectiveLifts);

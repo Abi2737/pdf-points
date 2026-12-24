@@ -1904,4 +1904,140 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get lockCampToggleSubtitle =>
       'Instructorii nu mai pot adăuga sau modifica urcări și participanți în această tabără.';
+
+  @override
+  String get settingsSlopeHeader => 'PÂRTIE & TARIFE';
+
+  @override
+  String get liftPointsSettingsTitle => 'Puncte instalații (azi)';
+
+  @override
+  String liftPointsConfirmedProgress(int confirmed, int total) {
+    return '$confirmed/$total confirmate azi';
+  }
+
+  @override
+  String get liftPointsScreenTitle => 'Puncte instalații';
+
+  @override
+  String get liftPointsScreenSubtitle =>
+      'Confirmă sau ajustează punctele de azi pentru instalațiile din Poiana Brașov. Modificările se sincronizează live pentru toți instructorii.';
+
+  @override
+  String get liftUnverifiedTodayBadge => 'Neverificat azi';
+
+  @override
+  String liftConfirmedByLabel(String name) {
+    return 'Confirmat de $name';
+  }
+
+  @override
+  String get liftConfirmedTodayLabel => 'Confirmat azi';
+
+  @override
+  String liftUsedTodayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count urcări azi',
+      one: '1 urcare azi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get confirmBtn => 'Confirmă';
+
+  @override
+  String confirmAllUnverifiedBtn(int count) {
+    return 'Confirmă toate neconfirmate ($count)';
+  }
+
+  @override
+  String allLiftsConfirmedTodayBanner(int total) {
+    return 'Toate cele $total instalații sunt confirmate pentru azi';
+  }
+
+  @override
+  String liftPointConfirmedSnack(String liftName, int points, String unit) {
+    return '$liftName confirmat la $points $unit';
+  }
+
+  @override
+  String liftPointUpdatedWithEventsSnack(
+    String liftName,
+    int points,
+    String unit,
+    int count,
+  ) {
+    return '$liftName → $points $unit (actualizate și $count urcări de azi)';
+  }
+
+  @override
+  String allLiftsConfirmedSnack(int count) {
+    return 'Am confirmat $count instalații pentru azi';
+  }
+
+  @override
+  String get resetLiftPointsDefaultsMenu => 'Resetează la valorile implicite';
+
+  @override
+  String get resetLiftPointsDialogTitle =>
+      'Resetezi punctele la valorile implicite?';
+
+  @override
+  String get resetLiftPointsDialogBody =>
+      'Toate instalațiile din Poiana Brașov vor reveni la tarifele standard și vor fi marcate ca confirmate pentru azi.';
+
+  @override
+  String resetLiftPointsDialogWithEventsBody(int count, String campName) {
+    return 'Toate instalațiile vor reveni la tarifele standard. Există $count urcări de azi în „$campName” cu puncte diferite — vrei să le actualizezi și pe ele?';
+  }
+
+  @override
+  String get resetBtn => 'Resetează';
+
+  @override
+  String get resetOnlyFutureBtn => 'Doar pe viitor';
+
+  @override
+  String get resetAndUpdateTodayBtn => 'Resetează & actualizează azi';
+
+  @override
+  String get liftPointsResetSnack =>
+      'Punctele au fost resetate la valorile implicite';
+
+  @override
+  String liftPointsResetWithEventsSnack(int count) {
+    return 'Puncte resetate și $count urcări de azi actualizate';
+  }
+
+  @override
+  String get retroactiveUpdateTitle => 'Actualizezi și urcările de azi?';
+
+  @override
+  String retroactiveUpdateBody(
+    int count,
+    String liftName,
+    String campName,
+    int oldPoints,
+    int newPoints,
+    String unit,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count urcări înregistrate',
+      one: '1 urcare înregistrată',
+    );
+    return 'Există deja $_temp0 azi pentru $liftName în „$campName”.\n\nVrei să actualizezi punctele de la $oldPoints la $newPoints $unit și pentru aceste urcări?';
+  }
+
+  @override
+  String get retroactiveOnlyFutureBtn => 'Doar urcările viitoare';
+
+  @override
+  String retroactiveUpdateBothBtn(int count) {
+    return 'Actualizează și azi ($count)';
+  }
 }

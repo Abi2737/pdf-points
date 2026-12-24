@@ -8,6 +8,7 @@ import '../../features/auth/pending_activation_screen.dart';
 import '../../features/auth/select_camp_screen.dart';
 import '../../features/camps/camp_detail_screen.dart';
 import '../../features/map/map_alerts_screen.dart';
+import '../../features/settings/lift_points_screen.dart';
 import '../../features/settings/manage_users_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../auth/biometric_controller.dart';
@@ -129,6 +130,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'users',
                     builder: (context, state) => const ManageUsersScreen(),
+                  ),
+                  GoRoute(
+                    path: 'lift-points',
+                    builder: (context, state) => const LiftPointsScreen(),
                   ),
                 ],
               ),

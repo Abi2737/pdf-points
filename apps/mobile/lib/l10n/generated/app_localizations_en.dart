@@ -1889,4 +1889,138 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lockCampToggleSubtitle =>
       'Instructors can no longer add or edit lifts and participants in this camp.';
+
+  @override
+  String get settingsSlopeHeader => 'SLOPE & TARIFFS';
+
+  @override
+  String get liftPointsSettingsTitle => 'Lift points (today)';
+
+  @override
+  String liftPointsConfirmedProgress(int confirmed, int total) {
+    return '$confirmed/$total confirmed today';
+  }
+
+  @override
+  String get liftPointsScreenTitle => 'Lift Points';
+
+  @override
+  String get liftPointsScreenSubtitle =>
+      'Confirm or adjust today\'s points for Poiana Brașov lifts. Changes sync live for all instructors.';
+
+  @override
+  String get liftUnverifiedTodayBadge => 'Unverified today';
+
+  @override
+  String liftConfirmedByLabel(String name) {
+    return 'Confirmed by $name';
+  }
+
+  @override
+  String get liftConfirmedTodayLabel => 'Confirmed today';
+
+  @override
+  String liftUsedTodayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lifts today',
+      one: '1 lift today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get confirmBtn => 'Confirm';
+
+  @override
+  String confirmAllUnverifiedBtn(int count) {
+    return 'Confirm all unverified ($count)';
+  }
+
+  @override
+  String allLiftsConfirmedTodayBanner(int total) {
+    return 'All $total lifts are confirmed for today';
+  }
+
+  @override
+  String liftPointConfirmedSnack(String liftName, int points, String unit) {
+    return '$liftName confirmed at $points $unit';
+  }
+
+  @override
+  String liftPointUpdatedWithEventsSnack(
+    String liftName,
+    int points,
+    String unit,
+    int count,
+  ) {
+    return '$liftName → $points $unit (updated $count lifts from today)';
+  }
+
+  @override
+  String allLiftsConfirmedSnack(int count) {
+    return 'Confirmed $count lifts for today';
+  }
+
+  @override
+  String get resetLiftPointsDefaultsMenu => 'Reset to default values';
+
+  @override
+  String get resetLiftPointsDialogTitle => 'Reset lift points to defaults?';
+
+  @override
+  String get resetLiftPointsDialogBody =>
+      'All Poiana Brașov lifts will be reset to standard tariffs and marked confirmed for today.';
+
+  @override
+  String resetLiftPointsDialogWithEventsBody(int count, String campName) {
+    return 'All lifts will be reset to standard tariffs. There are $count lifts today in \"$campName\" with different points — update them as well?';
+  }
+
+  @override
+  String get resetBtn => 'Reset';
+
+  @override
+  String get resetOnlyFutureBtn => 'Future lifts only';
+
+  @override
+  String get resetAndUpdateTodayBtn => 'Reset & update today';
+
+  @override
+  String get liftPointsResetSnack => 'Lift points reset to default values';
+
+  @override
+  String liftPointsResetWithEventsSnack(int count) {
+    return 'Points reset and $count lifts from today updated';
+  }
+
+  @override
+  String get retroactiveUpdateTitle => 'Update today\'s lifts too?';
+
+  @override
+  String retroactiveUpdateBody(
+    int count,
+    String liftName,
+    String campName,
+    int oldPoints,
+    int newPoints,
+    String unit,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'are already $count lifts recorded',
+      one: 'is already 1 lift recorded',
+    );
+    return 'There $_temp0 today for $liftName in \"$campName\".\n\nUpdate their points from $oldPoints to $newPoints $unit as well?';
+  }
+
+  @override
+  String get retroactiveOnlyFutureBtn => 'Future lifts only';
+
+  @override
+  String retroactiveUpdateBothBtn(int count) {
+    return 'Update today too ($count)';
+  }
 }

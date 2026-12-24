@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_localizations.dart';
+
+/// Settings section providing quick access to today's Poiana Brașov lift point
+/// tariffs with a live confirmation progress badge (visible to all staff).
+class SettingsSlopeCard extends StatelessWidget {
+  final AppLocalizations l10n;
+  final int confirmedTodayCount;
+  final int totalLiftsCount;
+  final VoidCallback onOpenLiftPoints;
+
+  const SettingsSlopeCard({
+    super.key,
+    required this.l10n,
+    required this.confirmedTodayCount,
+    required this.totalLiftsCount,
+    required this.onOpenLiftPoints,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = AppTheme.accentPrimary(context);
+    final iconTheme = IconThemeData(color: primary);
+    final ui = CoreUiTheme.resolve(context);
+    final allConfirmed =
+        totalLiftsCount > 0 && confirmedTodayCount >= totalLiftsCount;
+    final badgeColor = allConfirmed ? AppTheme.emerald : AppTheme.amber;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsSectionHeader(title: l10n.settingsSlopeHeader),
+        SettingsSectionGroup(
+          borderRadius: AppTheme.radiusCard,
+          items: [
+            InkWell(
+              key: const Key('settings_lift_points_btn'),
+              onTap: onOpenLiftPoints,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: Row(
+                  children: [
+                    SettingsRowIcon(
+                      icon: Icons.confirmation_number_outlined,
+                      iconThemeData: iconTheme,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.liftPointsSettingsTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.liftPointsConfirmedProgress(
+                              confirmedTodayCount,
+                              totalLiftsCount,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: badgeColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      key: const Key('settings_lift_points_badge'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: badgeColor.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            allConfirmed
+                                ? Icons.check_circle_rounded
+                                : Icons.schedule_rounded,
+                            size: 13,
+                            color: badgeColor,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '$confirmedTodayCount/$totalLiftsCount',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: badgeColor,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: ui.onSurfaceColor.withValues(alpha: 0.45),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

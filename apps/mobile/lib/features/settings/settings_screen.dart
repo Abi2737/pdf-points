@@ -15,6 +15,7 @@ import 'widgets/settings_account_actions_card.dart';
 import 'widgets/settings_admin_card.dart';
 import 'widgets/settings_preferences_card.dart';
 import 'widgets/settings_profile_card.dart';
+import 'widgets/settings_slope_card.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -103,6 +104,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const <AppUser>[];
     final biometric = ref.watch(biometricControllerProvider);
     final biometricEnabled = biometric.isEnabledFor(user?.uid);
+    final poianaLifts = ref.watch(poianaLiftsStatusProvider);
+    final todayIso = todayLiftVerificationIso();
+    final confirmedLiftsToday =
+        poianaLifts.where((l) => l.verifiedDay == todayIso).length;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -161,6 +166,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 if (user != null) _toggleBiometrics(user, val);
               },
             ),
+            if (user != null) ...[
+              const SizedBox(height: 12),
+              SettingsSlopeCard(
+                l10n: l10n,
+                confirmedTodayCount: confirmedLiftsToday,
+                totalLiftsCount: poianaLifts.length,
+                onOpenLiftPoints: () => context.push('/settings/lift-points'),
+              ),
+            ],
             if (user != null && user.canApproveInstructors) ...[
               const SizedBox(height: 12),
               SettingsAdminCard(

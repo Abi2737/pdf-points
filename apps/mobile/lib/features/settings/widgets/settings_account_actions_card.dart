@@ -29,6 +29,8 @@ class SettingsAccountActionsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = AppTheme.accentPrimary(context);
     final iconTheme = IconThemeData(color: primary);
+    final ui = CoreUiTheme.resolve(context);
+    final muted = AppTheme.mutedText(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -38,12 +40,54 @@ class SettingsAccountActionsCard extends StatelessWidget {
           borderRadius: AppTheme.radiusCard,
           items: [
             if (campName != null)
-              SettingsNavigationRow(
-                title: l10n.changeCamp,
-                icon: Icons.terrain_outlined,
-                iconThemeData: iconTheme,
-                trailingValue: campName!,
+              InkWell(
                 onTap: onChangeCamp,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(
+                    children: [
+                      SettingsRowIcon(
+                        icon: Icons.terrain_outlined,
+                        iconThemeData: iconTheme,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l10n.changeCamp,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              campName!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: ui.onSurfaceColor.withValues(alpha: 0.45),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             if (user != null && biometricEnabled)
               SettingsNavigationRow(

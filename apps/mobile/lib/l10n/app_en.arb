@@ -862,5 +862,91 @@
   "inviteCodeErrChars": "Use only letters (a-z), digits, '-' or '_' (no spaces, accents, or '/').",
   "inviteCodeHelperHint": "3–32 chars: letters, digits, '-' or '_' (no spaces)",
   "lockCampToggleTitle": "Lock camp (read-only)",
-  "lockCampToggleSubtitle": "Instructors can no longer add or edit lifts and participants in this camp."
+  "lockCampToggleSubtitle": "Instructors can no longer add or edit lifts and participants in this camp.",
+  "settingsSlopeHeader": "SLOPE & TARIFFS",
+  "liftPointsSettingsTitle": "Lift points (today)",
+  "liftPointsConfirmedProgress": "{confirmed}/{total} confirmed today",
+  "@liftPointsConfirmedProgress": {
+    "placeholders": {
+      "confirmed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "liftPointsScreenTitle": "Lift Points",
+  "liftPointsScreenSubtitle": "Confirm or adjust today's points for Poiana Brașov lifts. Changes sync live for all instructors.",
+  "liftUnverifiedTodayBadge": "Unverified today",
+  "liftConfirmedByLabel": "Confirmed by {name}",
+  "@liftConfirmedByLabel": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "liftConfirmedTodayLabel": "Confirmed today",
+  "liftUsedTodayCount": "{count, plural, =1{1 lift today} other{{count} lifts today}}",
+  "@liftUsedTodayCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "confirmBtn": "Confirm",
+  "confirmAllUnverifiedBtn": "Confirm all unverified ({count})",
+  "@confirmAllUnverifiedBtn": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "allLiftsConfirmedTodayBanner": "All {total} lifts are confirmed for today",
+  "@allLiftsConfirmedTodayBanner": {
+    "placeholders": { "total": { "type": "int" } }
+  },
+  "liftPointConfirmedSnack": "{liftName} confirmed at {points} {unit}",
+  "@liftPointConfirmedSnack": {
+    "placeholders": {
+      "liftName": { "type": "String" },
+      "points": { "type": "int" },
+      "unit": { "type": "String" }
+    }
+  },
+  "liftPointUpdatedWithEventsSnack": "{liftName} → {points} {unit} (updated {count} lifts from today)",
+  "@liftPointUpdatedWithEventsSnack": {
+    "placeholders": {
+      "liftName": { "type": "String" },
+      "points": { "type": "int" },
+      "unit": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "allLiftsConfirmedSnack": "Confirmed {count} lifts for today",
+  "@allLiftsConfirmedSnack": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "resetLiftPointsDefaultsMenu": "Reset to default values",
+  "resetLiftPointsDialogTitle": "Reset lift points to defaults?",
+  "resetLiftPointsDialogBody": "All Poiana Brașov lifts will be reset to standard tariffs and marked confirmed for today.",
+  "resetLiftPointsDialogWithEventsBody": "All lifts will be reset to standard tariffs. There are {count} lifts today in \"{campName}\" with different points — update them as well?",
+  "@resetLiftPointsDialogWithEventsBody": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "campName": { "type": "String" }
+    }
+  },
+  "resetBtn": "Reset",
+  "resetOnlyFutureBtn": "Future lifts only",
+  "resetAndUpdateTodayBtn": "Reset & update today",
+  "liftPointsResetSnack": "Lift points reset to default values",
+  "liftPointsResetWithEventsSnack": "Points reset and {count} lifts from today updated",
+  "@liftPointsResetWithEventsSnack": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "retroactiveUpdateTitle": "Update today's lifts too?",
+  "retroactiveUpdateBody": "There {count, plural, =1{is already 1 lift recorded} other{are already {count} lifts recorded}} today for {liftName} in \"{campName}\".\n\nUpdate their points from {oldPoints} to {newPoints} {unit} as well?",
+  "@retroactiveUpdateBody": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "liftName": { "type": "String" },
+      "campName": { "type": "String" },
+      "oldPoints": { "type": "int" },
+      "newPoints": { "type": "int" },
+      "unit": { "type": "String" }
+    }
+  },
+  "retroactiveOnlyFutureBtn": "Future lifts only",
+  "retroactiveUpdateBothBtn": "Update today too ({count})",
+  "@retroactiveUpdateBothBtn": {
+    "placeholders": { "count": { "type": "int" } }
+  }
 }

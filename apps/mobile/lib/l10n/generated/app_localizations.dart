@@ -3323,6 +3323,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instructors can no longer add or edit lifts and participants in this camp.'**
   String get lockCampToggleSubtitle;
+
+  /// No description provided for @settingsSlopeHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'SLOPE & TARIFFS'**
+  String get settingsSlopeHeader;
+
+  /// No description provided for @liftPointsSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift points (today)'**
+  String get liftPointsSettingsTitle;
+
+  /// No description provided for @liftPointsConfirmedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{confirmed}/{total} confirmed today'**
+  String liftPointsConfirmedProgress(int confirmed, int total);
+
+  /// No description provided for @liftPointsScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift Points'**
+  String get liftPointsScreenTitle;
+
+  /// No description provided for @liftPointsScreenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm or adjust today\'s points for Poiana Brașov lifts. Changes sync live for all instructors.'**
+  String get liftPointsScreenSubtitle;
+
+  /// No description provided for @liftUnverifiedTodayBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified today'**
+  String get liftUnverifiedTodayBadge;
+
+  /// No description provided for @liftConfirmedByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed by {name}'**
+  String liftConfirmedByLabel(String name);
+
+  /// No description provided for @liftConfirmedTodayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed today'**
+  String get liftConfirmedTodayLabel;
+
+  /// No description provided for @liftUsedTodayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lift today} other{{count} lifts today}}'**
+  String liftUsedTodayCount(int count);
+
+  /// No description provided for @confirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirmBtn;
+
+  /// No description provided for @confirmAllUnverifiedBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm all unverified ({count})'**
+  String confirmAllUnverifiedBtn(int count);
+
+  /// No description provided for @allLiftsConfirmedTodayBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'All {total} lifts are confirmed for today'**
+  String allLiftsConfirmedTodayBanner(int total);
+
+  /// No description provided for @liftPointConfirmedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{liftName} confirmed at {points} {unit}'**
+  String liftPointConfirmedSnack(String liftName, int points, String unit);
+
+  /// No description provided for @liftPointUpdatedWithEventsSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{liftName} → {points} {unit} (updated {count} lifts from today)'**
+  String liftPointUpdatedWithEventsSnack(
+    String liftName,
+    int points,
+    String unit,
+    int count,
+  );
+
+  /// No description provided for @allLiftsConfirmedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {count} lifts for today'**
+  String allLiftsConfirmedSnack(int count);
+
+  /// No description provided for @resetLiftPointsDefaultsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to default values'**
+  String get resetLiftPointsDefaultsMenu;
+
+  /// No description provided for @resetLiftPointsDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset lift points to defaults?'**
+  String get resetLiftPointsDialogTitle;
+
+  /// No description provided for @resetLiftPointsDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All Poiana Brașov lifts will be reset to standard tariffs and marked confirmed for today.'**
+  String get resetLiftPointsDialogBody;
+
+  /// No description provided for @resetLiftPointsDialogWithEventsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All lifts will be reset to standard tariffs. There are {count} lifts today in \"{campName}\" with different points — update them as well?'**
+  String resetLiftPointsDialogWithEventsBody(int count, String campName);
+
+  /// No description provided for @resetBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get resetBtn;
+
+  /// No description provided for @resetOnlyFutureBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Future lifts only'**
+  String get resetOnlyFutureBtn;
+
+  /// No description provided for @resetAndUpdateTodayBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset & update today'**
+  String get resetAndUpdateTodayBtn;
+
+  /// No description provided for @liftPointsResetSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift points reset to default values'**
+  String get liftPointsResetSnack;
+
+  /// No description provided for @liftPointsResetWithEventsSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Points reset and {count} lifts from today updated'**
+  String liftPointsResetWithEventsSnack(int count);
+
+  /// No description provided for @retroactiveUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update today\'s lifts too?'**
+  String get retroactiveUpdateTitle;
+
+  /// No description provided for @retroactiveUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There {count, plural, =1{is already 1 lift recorded} other{are already {count} lifts recorded}} today for {liftName} in \"{campName}\".\n\nUpdate their points from {oldPoints} to {newPoints} {unit} as well?'**
+  String retroactiveUpdateBody(
+    int count,
+    String liftName,
+    String campName,
+    int oldPoints,
+    int newPoints,
+    String unit,
+  );
+
+  /// No description provided for @retroactiveOnlyFutureBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Future lifts only'**
+  String get retroactiveOnlyFutureBtn;
+
+  /// No description provided for @retroactiveUpdateBothBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Update today too ({count})'**
+  String retroactiveUpdateBothBtn(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -269,6 +269,20 @@ service cloud.firestore {
           isCampEditable(campId) &&
           resource.data.recordedByUid == request.auth.uid &&
           request.resource.data.recordedByUid == resource.data.recordedByUid
+        ) || (
+          // Enrolled staff may retroactively sync points on active points-mode lifts when daily lift tariffs change
+          isEnrolledInCamp(campId) &&
+          isCampEditable(campId) &&
+          resource.data.get('deleted', false) != true &&
+          resource.data.get('pricingMode', 'points') == 'points' &&
+          request.resource.data.points is int &&
+          request.resource.data.points > 0 &&
+          request.resource.data.points <= 30 &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'points',
+            'updatedAt',
+            'updatedByUid',
+          ])
         );
         allow delete: if canManageCamp(campId);
       }

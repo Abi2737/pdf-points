@@ -153,88 +153,16 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
     required String actorUid,
     required String actorName,
     String? phone,
-  }) async {
-    final campRef = _db.collection('camps').doc(campId);
-    final participantRef = campRef.collection('participants').doc(participantId);
-    final now = DateTime.now().toUtc().toIso8601String();
-
-    String? oldGroupId;
-    String? oldGroupName;
-    String? oldPhone;
-    String? oldInstructorUid;
-    String participantName = participantId;
-
-    try {
-      final pSnap = await participantRef.get();
-      if (pSnap.exists && pSnap.data() != null) {
-        final p =
-            Participant.fromJson(normalizeFirestoreDoc(pSnap.id, pSnap.data()!));
-        oldGroupId = p.currentGroupId;
-        oldGroupName = p.currentGroupName;
-        oldPhone = p.phone;
-        participantName = p.fullName;
-        if (oldGroupId != null && oldGroupId != groupId) {
-          final gSnap = await campRef.collection('groups').doc(oldGroupId).get();
-          if (gSnap.exists && gSnap.data() != null) {
-            oldInstructorUid = gSnap.data()!['instructorUid'] as String?;
-          }
-        }
-      }
-    } catch (_) {}
-
-    final batch = _db.batch();
-    final updateData = <String, dynamic>{
-      'currentGroupId': groupId,
-      'currentGroupName': groupName,
-    };
-    if (phone != null && phone.trim().isNotEmpty) {
-      updateData['phone'] = phone.trim();
-    }
-    batch.update(participantRef, updateData);
-
-    if (oldGroupId != null && oldGroupId != groupId) {
-      final noticeId = 'tr-${_uuid.v4().substring(0, 8)}';
-      final notice = GroupTransferNotice(
-        id: noticeId,
+  }) =>
+      _participants.assignParticipantToGroup(
+        campId: campId,
         participantId: participantId,
-        participantName: participantName,
-        fromGroupId: oldGroupId,
-        fromGroupName: oldGroupName,
-        fromInstructorUid: oldInstructorUid,
-        toGroupId: groupId,
-        toGroupName: groupName,
-        movedByUid: actorUid,
-        movedByName: actorName,
-        createdAt: now,
+        groupId: groupId,
+        groupName: groupName,
+        actorUid: actorUid,
+        actorName: actorName,
+        phone: phone,
       );
-      batch.set(
-        campRef.collection('groupTransfers').doc(noticeId),
-        notice.toJson(),
-      );
-    }
-
-    _lifts.addAudit(
-      batch,
-      campRef,
-      actorUid: actorUid,
-      actorName: actorName,
-      action: 'PARTICIPANT_ASSIGNED',
-      entityType: 'participant',
-      entityId: participantId,
-      before: {
-        'currentGroupId': oldGroupId,
-        'currentGroupName': oldGroupName,
-        'phone': oldPhone,
-      },
-      after: {
-        'currentGroupId': groupId,
-        'currentGroupName': groupName,
-        'phone': updateData['phone'] ?? oldPhone,
-      },
-      timestamp: now,
-    );
-    await batch.commit();
-  }
 
   @override
   Future<void> removeParticipantFromGroup({
@@ -242,40 +170,13 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
     required String participantId,
     required String actorUid,
     required String actorName,
-  }) async {
-    final campRef = _db.collection('camps').doc(campId);
-    final participantRef = campRef.collection('participants').doc(participantId);
-    final now = DateTime.now().toUtc().toIso8601String();
-
-    String? oldGroupId;
-    String? oldGroupName;
-    try {
-      final pSnap = await participantRef.get();
-      if (pSnap.exists && pSnap.data() != null) {
-        oldGroupId = pSnap.data()!['currentGroupId'] as String?;
-        oldGroupName = pSnap.data()!['currentGroupName'] as String?;
-      }
-    } catch (_) {}
-
-    final batch = _db.batch();
-    batch.update(participantRef, {
-      'currentGroupId': null,
-      'currentGroupName': null,
-    });
-    _lifts.addAudit(
-      batch,
-      campRef,
-      actorUid: actorUid,
-      actorName: actorName,
-      action: 'PARTICIPANT_REMOVED_FROM_GROUP',
-      entityType: 'participant',
-      entityId: participantId,
-      before: {'currentGroupId': oldGroupId, 'currentGroupName': oldGroupName},
-      after: {'currentGroupId': null, 'currentGroupName': null},
-      timestamp: now,
-    );
-    await batch.commit();
-  }
+  }) =>
+      _participants.removeParticipantFromGroup(
+        campId: campId,
+        participantId: participantId,
+        actorUid: actorUid,
+        actorName: actorName,
+      );
 
   @override
   Future<void> acknowledgeTransferNotice({
@@ -372,12 +273,14 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
       );
 
   @override
-  Future<void> updateLiftDefaultPoints({
+  Future<int> updateLiftDefaultPoints({
     required String campId,
     required String liftId,
     required int newPoints,
     required String actorUid,
     required String actorName,
+    bool updateTodaysCampEvents = false,
+    String? dayIso,
   }) =>
       _lifts.updateLiftDefaultPoints(
         campId: campId,
@@ -385,5 +288,25 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
         newPoints: newPoints,
         actorUid: actorUid,
         actorName: actorName,
+        updateTodaysCampEvents: updateTodaysCampEvents,
+        dayIso: dayIso,
+      );
+
+  @override
+  Future<int> confirmAllLiftPoints({
+    required String campId,
+    required Map<String, int> liftPointsById,
+    required String actorUid,
+    required String actorName,
+    bool updateTodaysCampEvents = false,
+    String? dayIso,
+  }) =>
+      _lifts.confirmAllLiftPoints(
+        campId: campId,
+        liftPointsById: liftPointsById,
+        actorUid: actorUid,
+        actorName: actorName,
+        updateTodaysCampEvents: updateTodaysCampEvents,
+        dayIso: dayIso,
       );
 }

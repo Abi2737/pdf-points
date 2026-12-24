@@ -518,12 +518,36 @@ void main() {
       final globals = await groupLiftRepo.watchGlobalLiftPoints().first;
       expect(globals['postavaru-express-c']?.points, 8);
       expect(globals['postavaru-express-c']?.verifiedDay, todayIso);
+      expect(globals['postavaru-express-c']?.verifiedByName, 'Alex Munteanu');
 
       for (final campId in ['camp-adulti-2027', 'camp-copii-2027', 'camp-tura-2027']) {
         final lift = store.bundles[campId]!.camp.lifts
             .firstWhere((l) => l.id == 'postavaru-express-c');
         expect(lift.defaultPoints, 8);
         expect(lift.verifiedDay, todayIso);
+        expect(lift.verifiedByName, 'Alex Munteanu');
+      }
+
+      // Retroactive update updates today's non-deleted points-mode lift events for that lift
+      final updatedCount = await groupLiftRepo.updateLiftDefaultPoints(
+        campId: 'camp-adulti-2027',
+        liftId: 'postavaru-express-c',
+        newPoints: 7,
+        actorUid: 'instr-alex',
+        actorName: 'Alex Munteanu',
+        updateTodaysCampEvents: true,
+        dayIso: '2027-01-14',
+      );
+      expect(updatedCount, 3);
+      final retroEvents =
+          await groupLiftRepo.watchLiftEvents('camp-adulti-2027').first;
+      for (final e in retroEvents.where(
+        (e) =>
+            !e.deleted &&
+            e.day == '2027-01-14' &&
+            e.liftId == 'postavaru-express-c',
+      )) {
+        expect(e.points, 7);
       }
     });
   });

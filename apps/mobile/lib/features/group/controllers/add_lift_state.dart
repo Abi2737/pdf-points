@@ -169,19 +169,29 @@ class AddLiftState extends ChangeNotifier {
     String liftId,
     int newPoints, {
     bool updateDefault = false,
+    String? verifiedByName,
   }) {
     sessionPointOverrides[liftId] = newPoints;
     if (updateDefault) {
       final todayIso =
           DateTime.now().toUtc().toIso8601String().substring(0, 10);
+      final cleanBy =
+          verifiedByName?.trim().isNotEmpty == true ? verifiedByName!.trim() : null;
       lifts = lifts
           .map((l) => l.id == liftId
-              ? l.copyWith(defaultPoints: newPoints, verifiedDay: todayIso)
+              ? l.copyWith(
+                  defaultPoints: newPoints,
+                  verifiedDay: todayIso,
+                  verifiedByName: cleanBy ?? l.verifiedByName,
+                )
               : l)
           .toList();
       if (selectedLift?.id == liftId) {
-        selectedLift = selectedLift!
-            .copyWith(defaultPoints: newPoints, verifiedDay: todayIso);
+        selectedLift = selectedLift!.copyWith(
+          defaultPoints: newPoints,
+          verifiedDay: todayIso,
+          verifiedByName: cleanBy ?? selectedLift!.verifiedByName,
+        );
       }
     }
     notifyListeners();
