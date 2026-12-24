@@ -23,6 +23,8 @@ plugins {
     // START: FlutterFire Configuration
     id("com.google.gms.google-services") version "4.4.2" apply false
     // END: FlutterFire Configuration
+    // Pins Kotlin version to 2.4.20 for plugins that still reference KGP transitively
+    // (app/build.gradle.kts itself uses AGP Built-in Kotlin).
     id("org.jetbrains.kotlin.android") version "2.4.20" apply false
 }
 

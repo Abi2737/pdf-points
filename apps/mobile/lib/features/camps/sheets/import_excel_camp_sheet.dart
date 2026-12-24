@@ -115,23 +115,23 @@ Future<void> showImportExcelCampsDialog(
                       onPressed: importing
                           ? null
                           : () async {
-                              final result = await FilePicker.pickFiles(
-                                allowMultiple: true,
+                              final pickedFiles = await FilePicker.pickFiles(
                                 type: FileType.custom,
                                 allowedExtensions: const ['xlsx'],
-                                withData: true,
                               );
-                              if (result == null) return;
-                              setDialogState(() {
-                                rawFiles.clear();
-                                for (final file in result.files) {
-                                  if (file.bytes != null) {
-                                    rawFiles.add((
-                                      name: file.name,
-                                      bytes: file.bytes!,
-                                    ));
-                                  }
+                              if (pickedFiles.isEmpty) return;
+                              final loaded = <({String name, Uint8List bytes})>[];
+                              for (final file in pickedFiles) {
+                                final bytes = await file.readAsBytes();
+                                if (bytes.isNotEmpty) {
+                                  loaded.add((name: file.name, bytes: bytes));
                                 }
+                              }
+                              if (!dCtx.mounted || loaded.isEmpty) return;
+                              setDialogState(() {
+                                rawFiles
+                                  ..clear()
+                                  ..addAll(loaded);
                                 reparse();
                               });
                             },

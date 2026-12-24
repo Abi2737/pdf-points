@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 /// Automated architecture & modularity verifier for `apps/mobile`.
@@ -212,6 +213,9 @@ void main() {
     }
   }
 
+  // Rule 9: ARB localization parity between app_ro.arb and app_en.arb
+  _checkArbParity(violations);
+
   if (violations.isEmpty) {
     stdout.writeln(
       'Architecture check PASSED — 0 violations across ${dartFiles.length} Dart files.',
@@ -226,4 +230,99 @@ void main() {
     stderr.writeln('  ✗ $v');
   }
   exit(1);
+}
+
+final RegExp _icuOuterPlaceholder = RegExp(r'\{([a-zA-Z0-9_]+)(?:,|\})');
+const Set<String> _icuKeywordTokens = {'other', 'zero', 'one', 'two', 'few', 'many'};
+
+Set<String> _extractArbPlaceholders(String value) {
+  final found = <String>{};
+  for (final m in _icuOuterPlaceholder.allMatches(value)) {
+    final name = m.group(1);
+    if (name != null && !_icuKeywordTokens.contains(name)) {
+      found.add(name);
+    }
+  }
+  return found;
+}
+
+void _checkArbParity(List<Violation> violations) {
+  final roFile = File('lib/l10n/app_ro.arb');
+  final enFile = File('lib/l10n/app_en.arb');
+  if (!roFile.existsSync() || !enFile.existsSync()) return;
+
+  final Map<String, dynamic> roMap;
+  final Map<String, dynamic> enMap;
+  try {
+    roMap = jsonDecode(roFile.readAsStringSync()) as Map<String, dynamic>;
+    enMap = jsonDecode(enFile.readAsStringSync()) as Map<String, dynamic>;
+  } catch (e) {
+    violations.add(
+      Violation(
+        rule: 'arb-l10n-parity',
+        file: 'lib/l10n/',
+        message: 'Failed to parse ARB JSON: $e',
+      ),
+    );
+    return;
+  }
+
+  final roKeys = roMap.keys.where((k) => !k.startsWith('@')).toSet();
+  final enKeys = enMap.keys.where((k) => !k.startsWith('@')).toSet();
+
+  for (final missingInEn in roKeys.difference(enKeys).toList()..sort()) {
+    violations.add(
+      Violation(
+        rule: 'arb-l10n-parity',
+        file: 'lib/l10n/app_en.arb',
+        message: 'Missing key "$missingInEn" (present in app_ro.arb).',
+      ),
+    );
+  }
+  for (final missingInRo in enKeys.difference(roKeys).toList()..sort()) {
+    violations.add(
+      Violation(
+        rule: 'arb-l10n-parity',
+        file: 'lib/l10n/app_ro.arb',
+        message: 'Missing key "$missingInRo" (present in app_en.arb).',
+      ),
+    );
+  }
+
+  for (final key in roKeys.intersection(enKeys).toList()..sort()) {
+    final roVal = roMap[key];
+    final enVal = enMap[key];
+    if (roVal is! String || roVal.trim().isEmpty) {
+      violations.add(
+        Violation(
+          rule: 'arb-l10n-parity',
+          file: 'lib/l10n/app_ro.arb',
+          message: 'Key "$key" has an empty or non-string value.',
+        ),
+      );
+      continue;
+    }
+    if (enVal is! String || enVal.trim().isEmpty) {
+      violations.add(
+        Violation(
+          rule: 'arb-l10n-parity',
+          file: 'lib/l10n/app_en.arb',
+          message: 'Key "$key" has an empty or non-string value.',
+        ),
+      );
+      continue;
+    }
+    final roPh = _extractArbPlaceholders(roVal);
+    final enPh = _extractArbPlaceholders(enVal);
+    if (roPh.length != enPh.length || !roPh.containsAll(enPh)) {
+      violations.add(
+        Violation(
+          rule: 'arb-l10n-parity',
+          file: 'lib/l10n/app_ro.arb',
+          message:
+              'Placeholder mismatch for "$key": RO=$roPh vs EN=$enPh.',
+        ),
+      );
+    }
+  }
 }
