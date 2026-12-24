@@ -2050,4 +2050,83 @@ class AppLocalizationsRo extends AppLocalizations {
   String totalForDayLabel(int number) {
     return 'Total Z$number';
   }
+
+  @override
+  String get offlineMapSettingsTitle => 'Hartă Poiana Brașov offline';
+
+  @override
+  String get offlineMapSheetTitle => 'Hartă Poiana Brașov offline';
+
+  @override
+  String get offlineMapNotDownloadedShort =>
+      'Descarcă harta & pârtiile (~15 MB)';
+
+  @override
+  String offlineMapCachedShort(String mb, int tiles) {
+    return 'Salvată offline · $mb MB ($tiles tile-uri)';
+  }
+
+  @override
+  String get offlineMapEmptyStatus => 'Harta offline nu este descărcată';
+
+  @override
+  String offlineMapReadyStatus(String mb, int tiles) {
+    return 'Salvată offline · $mb MB ($tiles tile-uri)';
+  }
+
+  @override
+  String offlineMapPartialStatus(int cached, int total, String mb) {
+    return 'Parțial salvată · $cached/$total tile-uri ($mb MB)';
+  }
+
+  @override
+  String get offlineMapDescription =>
+      'Descarcă harta OpenStreetMap și stratul de pârtii OpenSnowMap pentru Poiana Brașov & Postăvarul (zoom 13–16), ca să funcționeze complet fără semnal pe pârtie.';
+
+  @override
+  String offlineMapDownloadingProgress(int completed, int total) {
+    return 'Se descarcă... $completed/$total tile-uri';
+  }
+
+  @override
+  String get offlineMapDownloadBtn => 'Descarcă harta Poiana Brașov offline';
+
+  @override
+  String get offlineMapRedownloadBtn => 'Actualizează harta offline';
+
+  @override
+  String offlineMapClearCacheBtn(String mb) {
+    return 'Șterge cache-ul offline ($mb MB)';
+  }
+
+  @override
+  String offlineMapDownloadDoneSnack(String mb) {
+    return 'Hartă Poiana Brașov salvată offline ($mb MB)';
+  }
+
+  @override
+  String get offlineMapClearedSnack => 'Cache-ul hărții offline a fost șters';
+
+  @override
+  String get offlineMapWebUnsupported =>
+      'Cache-ul offline pe disc este disponibil în aplicația Android / iOS.';
+
+  @override
+  String get gpxDetectedPistesTitle => 'Pârtii detectate (Poiana Brașov)';
+
+  @override
+  String get gpxMissedLiftSuggestionTitle => 'Urcare GPX nebifată manual';
+
+  @override
+  String gpxMissedLiftSuggestionBody(String liftName, String time) {
+    return 'GPX arată o urcare cu $liftName la $time nebifată manual — adaugi pentru grupă?';
+  }
+
+  @override
+  String get gpxAddMissedLiftBtn => 'Adaugă pentru grupă';
+
+  @override
+  String gpxMissedLiftAddedSnack(String liftName, int count) {
+    return 'Urcare $liftName adăugată pentru $count persoane din grupă';
+  }
 }

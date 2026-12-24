@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_core_ui/flutter_core_ui.dart';
 
+import '../../../core/providers/offline_map_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 /// Settings section providing quick access to today's Poiana Brașov lift point
-/// tariffs with a live confirmation progress badge (visible to all staff).
+/// tariffs and the Poiana Brașov offline map cache (visible to all staff).
 class SettingsSlopeCard extends StatelessWidget {
   final AppLocalizations l10n;
   final int confirmedTodayCount;
   final int totalLiftsCount;
   final VoidCallback onOpenLiftPoints;
+  final OfflineMapState offlineMapState;
+  final VoidCallback onOpenOfflineMap;
 
   const SettingsSlopeCard({
     super.key,
@@ -18,6 +21,8 @@ class SettingsSlopeCard extends StatelessWidget {
     required this.confirmedTodayCount,
     required this.totalLiftsCount,
     required this.onOpenLiftPoints,
+    required this.offlineMapState,
+    required this.onOpenOfflineMap,
   });
 
   @override
@@ -28,6 +33,24 @@ class SettingsSlopeCard extends StatelessWidget {
     final allConfirmed =
         totalLiftsCount > 0 && confirmedTodayCount >= totalLiftsCount;
     final badgeColor = allConfirmed ? AppTheme.emerald : AppTheme.amber;
+
+    final mapStats = offlineMapState.stats;
+    final mapSubtitle = offlineMapState.isDownloading
+        ? l10n.offlineMapDownloadingProgress(
+            offlineMapState.downloadCompleted,
+            offlineMapState.downloadTotal,
+          )
+        : (mapStats.hasAnyCache
+            ? l10n.offlineMapCachedShort(
+                mapStats.totalMegabytes.toStringAsFixed(1),
+                mapStats.cachedTiles,
+              )
+            : l10n.offlineMapNotDownloadedShort);
+    final mapBadgeColor = mapStats.isComplete
+        ? AppTheme.emerald
+        : (mapStats.hasAnyCache || offlineMapState.isDownloading
+            ? primary
+            : AppTheme.mutedText(context));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,6 +151,74 @@ class SettingsSlopeCard extends StatelessWidget {
                       size: 20,
                       color: ui.onSurfaceColor.withValues(alpha: 0.45),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            InkWell(
+              key: const Key('settings_offline_map_btn'),
+              onTap: onOpenOfflineMap,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: Row(
+                  children: [
+                    SettingsRowIcon(
+                      icon: mapStats.isComplete
+                          ? Icons.offline_pin_outlined
+                          : Icons.download_for_offline_outlined,
+                      iconThemeData: iconTheme,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.offlineMapSettingsTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            mapSubtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: mapBadgeColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (offlineMapState.isDownloading)
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          value: offlineMapState.downloadTotal > 0
+                              ? offlineMapState.downloadFraction
+                              : null,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: ui.onSurfaceColor.withValues(alpha: 0.45),
+                      ),
                   ],
                 ),
               ),

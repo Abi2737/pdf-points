@@ -6,11 +6,13 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/auth/biometric_controller.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/providers/offline_map_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/camp_models.dart';
 import '../camps/camp_creation_sheets.dart';
 import '../camps/pending_requests_widgets.dart';
 import 'sheets/edit_profile_sheet.dart';
+import 'sheets/offline_map_sheet.dart';
 import 'widgets/settings_account_actions_card.dart';
 import 'widgets/settings_admin_card.dart';
 import 'widgets/settings_preferences_card.dart';
@@ -105,6 +107,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final biometric = ref.watch(biometricControllerProvider);
     final biometricEnabled = biometric.isEnabledFor(user?.uid);
     final poianaLifts = ref.watch(poianaLiftsStatusProvider);
+    final offlineMapState = ref.watch(offlineMapControllerProvider);
     final todayIso = todayLiftVerificationIso();
     final confirmedLiftsToday =
         poianaLifts.where((l) => l.verifiedDay == todayIso).length;
@@ -173,6 +176,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 confirmedTodayCount: confirmedLiftsToday,
                 totalLiftsCount: poianaLifts.length,
                 onOpenLiftPoints: () => context.push('/settings/lift-points'),
+                offlineMapState: offlineMapState,
+                onOpenOfflineMap: () => showOfflineMapSheet(context),
               ),
             ],
             if (user != null && user.canApproveInstructors) ...[

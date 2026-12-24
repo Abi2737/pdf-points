@@ -3515,6 +3515,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Total D{number}'**
   String totalForDayLabel(int number);
+
+  /// No description provided for @offlineMapSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Poiana Brașov map'**
+  String get offlineMapSettingsTitle;
+
+  /// No description provided for @offlineMapSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Poiana Brașov Map'**
+  String get offlineMapSheetTitle;
+
+  /// No description provided for @offlineMapNotDownloadedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Download map & pistes (~15 MB)'**
+  String get offlineMapNotDownloadedShort;
+
+  /// No description provided for @offlineMapCachedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline · {mb} MB ({tiles} tiles)'**
+  String offlineMapCachedShort(String mb, int tiles);
+
+  /// No description provided for @offlineMapEmptyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline map not downloaded yet'**
+  String get offlineMapEmptyStatus;
+
+  /// No description provided for @offlineMapReadyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline · {mb} MB ({tiles} tiles)'**
+  String offlineMapReadyStatus(String mb, int tiles);
+
+  /// No description provided for @offlineMapPartialStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially saved · {cached}/{total} tiles ({mb} MB)'**
+  String offlineMapPartialStatus(int cached, int total, String mb);
+
+  /// No description provided for @offlineMapDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads OpenStreetMap base tiles and OpenSnowMap ski pistes for Poiana Brașov & Postăvarul (zoom 13–16) so the map works with zero signal on the slope.'**
+  String get offlineMapDescription;
+
+  /// No description provided for @offlineMapDownloadingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading... {completed}/{total} tiles'**
+  String offlineMapDownloadingProgress(int completed, int total);
+
+  /// No description provided for @offlineMapDownloadBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Poiana Brașov map offline'**
+  String get offlineMapDownloadBtn;
+
+  /// No description provided for @offlineMapRedownloadBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh offline map'**
+  String get offlineMapRedownloadBtn;
+
+  /// No description provided for @offlineMapClearCacheBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear offline cache ({mb} MB)'**
+  String offlineMapClearCacheBtn(String mb);
+
+  /// No description provided for @offlineMapDownloadDoneSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Poiana Brașov map saved offline ({mb} MB)'**
+  String offlineMapDownloadDoneSnack(String mb);
+
+  /// No description provided for @offlineMapClearedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline map cache cleared'**
+  String get offlineMapClearedSnack;
+
+  /// No description provided for @offlineMapWebUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk offline tile cache is available in the Android / iOS app.'**
+  String get offlineMapWebUnsupported;
+
+  /// No description provided for @gpxDetectedPistesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected pistes (Poiana Brașov)'**
+  String get gpxDetectedPistesTitle;
+
+  /// No description provided for @gpxMissedLiftSuggestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlogged GPX lift detected'**
+  String get gpxMissedLiftSuggestionTitle;
+
+  /// No description provided for @gpxMissedLiftSuggestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX shows a lift on {liftName} at {time} not logged manually — add for your group?'**
+  String gpxMissedLiftSuggestionBody(String liftName, String time);
+
+  /// No description provided for @gpxAddMissedLiftBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add for group'**
+  String get gpxAddMissedLiftBtn;
+
+  /// No description provided for @gpxMissedLiftAddedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{liftName} added for {count} people in group'**
+  String gpxMissedLiftAddedSnack(String liftName, int count);
 }
 
 class _AppLocalizationsDelegate

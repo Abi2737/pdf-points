@@ -956,5 +956,68 @@
   "totalForDayLabel": "Total D{number}",
   "@totalForDayLabel": {
     "placeholders": { "number": { "type": "int" } }
+  },
+  "offlineMapSettingsTitle": "Offline Poiana Brașov map",
+  "offlineMapSheetTitle": "Offline Poiana Brașov Map",
+  "offlineMapNotDownloadedShort": "Download map & pistes (~15 MB)",
+  "offlineMapCachedShort": "Saved offline · {mb} MB ({tiles} tiles)",
+  "@offlineMapCachedShort": {
+    "placeholders": {
+      "mb": { "type": "String" },
+      "tiles": { "type": "int" }
+    }
+  },
+  "offlineMapEmptyStatus": "Offline map not downloaded yet",
+  "offlineMapReadyStatus": "Saved offline · {mb} MB ({tiles} tiles)",
+  "@offlineMapReadyStatus": {
+    "placeholders": {
+      "mb": { "type": "String" },
+      "tiles": { "type": "int" }
+    }
+  },
+  "offlineMapPartialStatus": "Partially saved · {cached}/{total} tiles ({mb} MB)",
+  "@offlineMapPartialStatus": {
+    "placeholders": {
+      "cached": { "type": "int" },
+      "total": { "type": "int" },
+      "mb": { "type": "String" }
+    }
+  },
+  "offlineMapDescription": "Downloads OpenStreetMap base tiles and OpenSnowMap ski pistes for Poiana Brașov & Postăvarul (zoom 13–16) so the map works with zero signal on the slope.",
+  "offlineMapDownloadingProgress": "Downloading... {completed}/{total} tiles",
+  "@offlineMapDownloadingProgress": {
+    "placeholders": {
+      "completed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "offlineMapDownloadBtn": "Download Poiana Brașov map offline",
+  "offlineMapRedownloadBtn": "Refresh offline map",
+  "offlineMapClearCacheBtn": "Clear offline cache ({mb} MB)",
+  "@offlineMapClearCacheBtn": {
+    "placeholders": { "mb": { "type": "String" } }
+  },
+  "offlineMapDownloadDoneSnack": "Poiana Brașov map saved offline ({mb} MB)",
+  "@offlineMapDownloadDoneSnack": {
+    "placeholders": { "mb": { "type": "String" } }
+  },
+  "offlineMapClearedSnack": "Offline map cache cleared",
+  "offlineMapWebUnsupported": "Disk offline tile cache is available in the Android / iOS app.",
+  "gpxDetectedPistesTitle": "Detected pistes (Poiana Brașov)",
+  "gpxMissedLiftSuggestionTitle": "Unlogged GPX lift detected",
+  "gpxMissedLiftSuggestionBody": "GPX shows a lift on {liftName} at {time} not logged manually — add for your group?",
+  "@gpxMissedLiftSuggestionBody": {
+    "placeholders": {
+      "liftName": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "gpxAddMissedLiftBtn": "Add for group",
+  "gpxMissedLiftAddedSnack": "{liftName} added for {count} people in group",
+  "@gpxMissedLiftAddedSnack": {
+    "placeholders": {
+      "liftName": { "type": "String" },
+      "count": { "type": "int" }
+    }
   }
 }

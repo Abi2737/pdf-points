@@ -2033,4 +2033,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String totalForDayLabel(int number) {
     return 'Total D$number';
   }
+
+  @override
+  String get offlineMapSettingsTitle => 'Offline Poiana Brașov map';
+
+  @override
+  String get offlineMapSheetTitle => 'Offline Poiana Brașov Map';
+
+  @override
+  String get offlineMapNotDownloadedShort => 'Download map & pistes (~15 MB)';
+
+  @override
+  String offlineMapCachedShort(String mb, int tiles) {
+    return 'Saved offline · $mb MB ($tiles tiles)';
+  }
+
+  @override
+  String get offlineMapEmptyStatus => 'Offline map not downloaded yet';
+
+  @override
+  String offlineMapReadyStatus(String mb, int tiles) {
+    return 'Saved offline · $mb MB ($tiles tiles)';
+  }
+
+  @override
+  String offlineMapPartialStatus(int cached, int total, String mb) {
+    return 'Partially saved · $cached/$total tiles ($mb MB)';
+  }
+
+  @override
+  String get offlineMapDescription =>
+      'Downloads OpenStreetMap base tiles and OpenSnowMap ski pistes for Poiana Brașov & Postăvarul (zoom 13–16) so the map works with zero signal on the slope.';
+
+  @override
+  String offlineMapDownloadingProgress(int completed, int total) {
+    return 'Downloading... $completed/$total tiles';
+  }
+
+  @override
+  String get offlineMapDownloadBtn => 'Download Poiana Brașov map offline';
+
+  @override
+  String get offlineMapRedownloadBtn => 'Refresh offline map';
+
+  @override
+  String offlineMapClearCacheBtn(String mb) {
+    return 'Clear offline cache ($mb MB)';
+  }
+
+  @override
+  String offlineMapDownloadDoneSnack(String mb) {
+    return 'Poiana Brașov map saved offline ($mb MB)';
+  }
+
+  @override
+  String get offlineMapClearedSnack => 'Offline map cache cleared';
+
+  @override
+  String get offlineMapWebUnsupported =>
+      'Disk offline tile cache is available in the Android / iOS app.';
+
+  @override
+  String get gpxDetectedPistesTitle => 'Detected pistes (Poiana Brașov)';
+
+  @override
+  String get gpxMissedLiftSuggestionTitle => 'Unlogged GPX lift detected';
+
+  @override
+  String gpxMissedLiftSuggestionBody(String liftName, String time) {
+    return 'GPX shows a lift on $liftName at $time not logged manually — add for your group?';
+  }
+
+  @override
+  String get gpxAddMissedLiftBtn => 'Add for group';
+
+  @override
+  String gpxMissedLiftAddedSnack(String liftName, int count) {
+    return '$liftName added for $count people in group';
+  }
 }

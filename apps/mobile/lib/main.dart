@@ -9,6 +9,9 @@ import 'app.dart';
 import 'core/providers/app_providers.dart';
 import 'firebase_options.dart';
 
+const bool _kLaunchDemoMode =
+    bool.fromEnvironment('DEMO_MODE', defaultValue: false);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) {
@@ -16,27 +19,30 @@ Future<void> main() async {
   }
 
   bool firebaseReady = false;
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    firebaseReady = true;
+  if (!_kLaunchDemoMode) {
     try {
-      FirebaseFirestore.instance.settings = const Settings(
-        persistenceEnabled: true,
-        cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
       );
+      firebaseReady = true;
+      try {
+        FirebaseFirestore.instance.settings = const Settings(
+          persistenceEnabled: true,
+          cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+        );
+      } catch (e) {
+        debugPrint('Firestore persistence settings skipped: $e');
+      }
     } catch (e) {
-      debugPrint('Firestore persistence settings skipped: $e');
+      debugPrint('Firebase init skipped (Demo Mode remains available): $e');
     }
-  } catch (e) {
-    debugPrint('Firebase init skipped (Demo Mode remains available): $e');
   }
 
   runApp(
     ProviderScope(
       overrides: [
         firebaseReadyProvider.overrideWithValue(firebaseReady),
+        if (_kLaunchDemoMode) isDemoModeProvider.overrideWith((ref) => true),
       ],
       child: const PdfPointsApp(),
     ),

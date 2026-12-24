@@ -3,10 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/logic/gpx_logic.dart';
 import '../../../domain/models/tracking_models.dart';
+import '../../providers/offline_map_controller.dart';
 
-/// Overridable TileProvider for FlutterMap (null uses default NetworkTileProvider;
-/// widget tests can override with an in-memory transparent TileProvider).
-final mapTileProviderProvider = Provider<TileProvider?>((ref) => null);
+/// Overridable TileProvider for FlutterMap: uses the Poiana Brașov disk-cached
+/// TileProvider on mobile (null on web), while widget tests can override with
+/// an in-memory transparent TileProvider.
+final mapTileProviderProvider = Provider<TileProvider?>((ref) {
+  return ref.watch(offlineMapCacheServiceProvider).createTileProvider();
+});
 
 /// Overridable in tests to bypass platform Geolocator channels and use Poiana simulation directly.
 final forceSimulatedGpsProvider = Provider<bool>((ref) => false);

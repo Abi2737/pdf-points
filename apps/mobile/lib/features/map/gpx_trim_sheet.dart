@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
@@ -13,9 +14,12 @@ import '../../core/providers/tracking_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
 import '../../core/utils/gpx_platform_helper.dart';
+import '../../domain/logic/gpx_analyzer.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/models/camp_models.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'controllers/gpx_missed_lift_helper.dart';
+import 'widgets/gpx_analysis_insights_card.dart';
 import 'widgets/gpx_trim_controls.dart';
 import 'widgets/gpx_trim_map_preview.dart';
 
@@ -98,6 +102,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
   bool _busy = false;
   bool _showPistes = true;
   SavedGpxResult? _savedResult;
+  final Set<String> _addedMissedLiftKeys = {};
 
   @override
   void initState() {
@@ -240,9 +245,18 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
   Widget build(BuildContext context) {
     final l10n = ref.watch(l10nProvider);
     final tileProvider = ref.watch(mapTileProviderProvider);
+    final bundle = ref.watch(activeCampBundleProvider).valueOrNull;
+    final day = bundle != null ? ref.watch(effectiveSkiDayProvider) : null;
+    final dayManualLifts = bundle != null
+        ? bundle.liftEvents.where((e) => !e.deleted && e.day == day).toList()
+        : const [];
     final pts = widget.draft.points;
     final maxIdx = pts.length - 1;
     final stats = GpxLogic.computeStats(_trimmedPoints);
+    final analysis = GpxAnalyzer.analyze(
+      points: _trimmedPoints,
+      manualLiftEvents: dayManualLifts.cast(),
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
@@ -275,6 +289,31 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
                     _endIdx = widget.draft.suggestion.endIndex;
                   }
                 });
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (analysis.hasInsights) ...[
+            GpxAnalysisInsightsCard(
+              analysis: analysis,
+              addedMissedKeys: _addedMissedLiftKeys,
+              canQuickAddLift: bundle != null && !bundle.camp.isLocked,
+              l10n: l10n,
+              onQuickAddMissedLift: (lift) async {
+                final count = await quickAddGpxMissedLiftForGroup(
+                  ref: ref,
+                  detectedLift: lift,
+                );
+                if (count > 0 && mounted) {
+                  setState(() {
+                    _addedMissedLiftKeys.add(
+                      GpxAnalysisInsightsCard.liftSuggestionKey(lift),
+                    );
+                  });
+                  AppSnackBar.instance.showSuccess(
+                    l10n.gpxMissedLiftAddedSnack(lift.liftName, count),
+                  );
+                }
               },
             ),
             const SizedBox(height: 8),

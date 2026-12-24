@@ -157,7 +157,16 @@ void main() {
 
       await tester.tap(find.text('Setări'));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).last, const Offset(0, -450));
+      // Verify Offline Poiana Map sheet opens cleanly on 360x780 1.3x Dark RO
+      await tester.drag(find.byType(ListView).last, const Offset(0, -350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings_offline_map_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('offline_map_status_text')), findsOneWidget);
+      await captureUiSnapshot(tester, keyRo, '29b_offline_map_sheet_ro_dark');
+      await dismissTopModal(tester);
+
+      await tester.drag(find.byType(ListView).last, const Offset(0, -350));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('admin_manage_users_btn')));
       await tester.pumpAndSettle();
