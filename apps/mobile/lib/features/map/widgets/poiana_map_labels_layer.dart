@@ -27,7 +27,7 @@ class PoianaMapLabelsLayer extends StatelessWidget {
       isPeak: true,
     ),
     (
-      point: LatLng(45.5734, 25.5542),
+      point: LatLng(45.5734, 25.5546),
       label: 'Cabana Postăvarul · 1600 m',
       icon: Icons.cabin_rounded,
       isPeak: false,
@@ -66,13 +66,13 @@ class PoianaMapLabelsLayer extends StatelessWidget {
       minZoom: 13.2,
     ),
     (
-      point: LatLng(45.5750, 25.5626),
+      point: LatLng(45.5754, 25.5632),
       name: 'Kanzel',
       difficulty: PisteDifficulty.black,
       minZoom: 13.6,
     ),
     (
-      point: LatLng(45.5742, 25.5590),
+      point: LatLng(45.5712, 25.5610),
       name: 'Ruia',
       difficulty: PisteDifficulty.black,
       minZoom: 14.0,
@@ -159,8 +159,8 @@ class PoianaMapLabelsLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark
-        ? const Color(0xE6132020)
-        : Colors.white.withValues(alpha: 0.90);
+        ? const Color(0xEB132020)
+        : Colors.white.withValues(alpha: 0.94);
     final fg = isDark ? const Color(0xFFF1F7F7) : AppTheme.inkDark;
     final border = isDark
         ? const Color(0x55FFFFFF)
@@ -232,7 +232,11 @@ class PoianaMapLabelsLayer extends StatelessWidget {
       // 2. Piste difficulty pills
       for (final p in _pisteLabels) {
         if (zoom < p.minZoom) continue;
+        final isBlack = p.difficulty == PisteDifficulty.black;
         final dotColor = _difficultyColor(p.difficulty);
+        final pillBorderColor = isDark && isBlack
+            ? Colors.white.withValues(alpha: 0.45)
+            : dotColor.withValues(alpha: 0.55);
         markers.add(
           Marker(
             point: p.point,
@@ -247,7 +251,7 @@ class PoianaMapLabelsLayer extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: bg,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: dotColor.withValues(alpha: 0.55)),
+                    border: Border.all(color: pillBorderColor),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -256,8 +260,16 @@ class PoianaMapLabelsLayer extends StatelessWidget {
                         width: 7,
                         height: 7,
                         decoration: BoxDecoration(
-                          color: dotColor,
+                          color: isDark && isBlack
+                              ? const Color(0xFF090D12)
+                              : dotColor,
                           shape: BoxShape.circle,
+                          border: isDark && isBlack
+                              ? Border.all(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  width: 1,
+                                )
+                              : null,
                         ),
                       ),
                       const SizedBox(width: 4),

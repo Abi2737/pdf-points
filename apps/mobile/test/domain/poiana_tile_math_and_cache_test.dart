@@ -29,7 +29,7 @@ void main() {
           tiles.where((t) => t.layer == PoianaTileLayerId.pistes).length;
       expect(baseCount, greaterThan(0));
       expect(baseCount, pistesCount);
-      expect(tiles.first.url, contains('server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/'));
+      expect(tiles.first.url, contains('server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/'));
       expect(
         tiles.last.url,
         contains('https://tiles.opensnowmap.org/pistes/'),

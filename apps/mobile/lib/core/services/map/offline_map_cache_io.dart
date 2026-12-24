@@ -16,7 +16,7 @@ typedef TileBytesFetcher = Future<Uint8List?> Function(String url);
 /// Disk-backed offline tile cache for Poiana Brașov (OSM + OpenSnowMap pistes).
 /// Stores tiles under `<appSupportDir>/poiana_tile_cache/{layer}/{z}/{x}/{y}.png`.
 class OfflineMapCacheService {
-  static const String kCacheFolderName = 'poiana_tile_cache_v3';
+  static const String kCacheFolderName = 'poiana_tile_cache_v4';
   static const String kUserAgent = 'PdFPoints/2.0 (+https://pdf-camps.ro)';
 
   final Future<Directory> Function()? _baseDirProvider;

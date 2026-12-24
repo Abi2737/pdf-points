@@ -3,8 +3,8 @@ import 'dart:math' as math;
 /// Identifies which map tile layer a cached tile belongs to.
 enum PoianaTileLayerId {
   baseNoLabels(
-    'hillshade',
-    'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
+    'satellite',
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   ),
   osm('osm', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
   pistes('pistes', 'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png');
