@@ -67,6 +67,7 @@ List<Marker> buildMapMarkers({
         width: 92,
         height: 58,
         alignment: Alignment.center,
+        rotate: true,
         child: GestureDetector(
           key: Key('instructor_pin_${loc.instructorUid}'),
           onTap: onInstructorTap != null ? () => onInstructorTap(loc) : null,
@@ -145,6 +146,7 @@ List<Marker> buildMapMarkers({
         ),
         width: 28,
         height: 28,
+        rotate: true,
         child: Container(
           decoration: BoxDecoration(
             color: tracking.isRecordingGpx
@@ -172,6 +174,7 @@ List<Marker> buildMapMarkers({
         point: LatLng(alert.lat!, alert.lng!),
         width: 34,
         height: 34,
+        rotate: true,
         child: GestureDetector(
           key: Key('alert_pin_${alert.id}'),
           onTap: onAlertTap != null ? () => onAlertTap(alert) : null,

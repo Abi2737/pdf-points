@@ -2110,4 +2110,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String gpxMissedLiftAddedSnack(String liftName, int count) {
     return '$liftName added for $count people in group';
   }
+
+  @override
+  String get mapOrientationPostavaruUpTooltip =>
+      'Orientation: Postăvarul peak up';
+
+  @override
+  String get mapOrientationNorthUpTooltip => 'Orientation: North up';
 }

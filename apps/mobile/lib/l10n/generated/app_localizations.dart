@@ -3635,6 +3635,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{liftName} added for {count} people in group'**
   String gpxMissedLiftAddedSnack(String liftName, int count);
+
+  /// No description provided for @mapOrientationPostavaruUpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Orientation: Postăvarul peak up'**
+  String get mapOrientationPostavaruUpTooltip;
+
+  /// No description provided for @mapOrientationNorthUpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Orientation: North up'**
+  String get mapOrientationNorthUpTooltip;
 }
 
 class _AppLocalizationsDelegate

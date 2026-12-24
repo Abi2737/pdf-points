@@ -218,15 +218,27 @@ void main() {
     await captureEmulatorShot(binding, tester, '18_add_student_new_ro');
     await dismissOpenModal(tester);
 
-    // 19. MapAlertsScreen (Light RO)
+    // 19. MapAlertsScreen (Light RO — default Postăvarul Sus 180° + upright labels)
     await tester.tap(find.byKey(const Key('nav_tab_2')));
-    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
     await captureEmulatorShot(
       binding,
       tester,
       '19_map_ro_light',
       settleDelay: const Duration(seconds: 1),
     );
+
+    // 19b. Toggle orientation -> North Up (0°) and back -> Postăvarul Sus (180°)
+    await tester.tap(find.byKey(const Key('toggle_map_orientation_btn')));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await captureEmulatorShot(
+      binding,
+      tester,
+      '19b_map_north_up_ro_light',
+      settleDelay: const Duration(seconds: 1),
+    );
+    await tester.tap(find.byKey(const Key('toggle_map_orientation_btn')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
 
     // 20 & 21. 1-Tap Alerts Composer Overview & Detail
     await tester.tap(find.byKey(const Key('open_alerts_sheet_btn')));

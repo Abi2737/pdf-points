@@ -8,6 +8,7 @@ import '../../core/constants/poiana_constants.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../domain/logic/gpx_logic.dart';
+import '../../domain/logic/poiana_tile_math.dart';
 import '../../domain/models/tracking_models.dart';
 import 'gpx_trim_sheet.dart';
 import 'sheets/alert_detail_sheet.dart';
@@ -20,13 +21,9 @@ import 'widgets/map_controls_column.dart';
 import 'widgets/map_gpx_recording_bar.dart';
 import 'widgets/map_markers_layer.dart';
 import 'widgets/map_top_status_overlay.dart';
+import 'widgets/poiana_map_labels_layer.dart';
 
-/// Unified full-screen "Hartă & GPX" tab:
-/// - Interactive OpenStreetMap + toggleable OpenSnowMap Pistes overlay (Poiana Brașov runs & lifts)
-/// - Live GPX polyline + today's/selected saved GPX tracks
-/// - Compact circular instructor pins (3-min refresh, 30s in 20-min Search Boost)
-/// - Compact floating Alert button (2-page WoltModalSheet with Participant Picker [own group first] + 1-tap WhatsApp)
-/// - GPX History & Strava .gpx export WoltModalSheet
+/// Unified full-screen "Hartă & GPX" tab (Postăvarul-Up default + upright labels).
 class MapAlertsScreen extends ConsumerStatefulWidget {
   const MapAlertsScreen({super.key});
 
@@ -36,10 +33,27 @@ class MapAlertsScreen extends ConsumerStatefulWidget {
 
 class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
   static const _poianaCenter = LatLng(kPoianaGeofenceLat, kPoianaGeofenceLng);
+  static const double _kPostavaruUpRotation = 180.0;
 
   final MapController _mapController = MapController();
+  bool _postavaruUp = true;
   bool _showPistesLayer = true;
+  double _currentZoom = 13.7;
   String? _highlightedTrackId;
+
+  void _toggleOrientation() {
+    final next = !_postavaruUp;
+    setState(() => _postavaruUp = next);
+    try {
+      _mapController.rotate(next ? _kPostavaruUpRotation : 0.0);
+    } catch (_) {}
+    final l10n = ref.read(l10nProvider);
+    _showSnack(
+      next
+          ? l10n.mapOrientationPostavaruUpTooltip
+          : l10n.mapOrientationNorthUpTooltip,
+    );
+  }
 
   void _centerMap(LatLng target, {double zoom = 14.4}) {
     try {
@@ -249,46 +263,55 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
         isDark ? const Color(0xF5132020) : Colors.white.withValues(alpha: 0.96);
     final borderColor =
         isDark ? const Color(0xFF283D42) : const Color(0xFFD5E0E5);
-    final liveStats = tracking.liveStats;
-    final String statusText;
-    if (tracking.isRecordingGpx) {
-      statusText =
-          'GPX · ${liveStats.distanceKm.toStringAsFixed(2)} km · ${tracking.activeTrackPoints.length} ${l10n.ptsUnit}';
-    } else if (!hasCamp) {
-      statusText = l10n.mapStatusSolo(savedTracks.length);
-    } else if (tracking.isSearchBoostActive) {
-      statusText = l10n.mapStatusSearchBoost;
-    } else if (tracking.isSharingLocation) {
-      statusText = l10n.mapStatusPinLive;
-    } else {
-      statusText = l10n.mapStatusPoianaInstructors(otherInstructors.length);
-    }
+    final statusText = resolveMapStatusText(
+      tracking: tracking,
+      hasCamp: hasCamp,
+      savedTracksCount: savedTracks.length,
+      otherInstructorsCount: otherInstructors.length,
+      l10n: l10n,
+    );
 
     return Scaffold(
       body: Stack(
         children: [
           FlutterMap(
             mapController: _mapController,
-            options: const MapOptions(
+            options: MapOptions(
               initialCenter: _poianaCenter,
-              initialZoom: 13.6,
+              initialZoom: 13.7,
+              initialRotation: _kPostavaruUpRotation,
               minZoom: 11,
               maxZoom: 18,
+              onPositionChanged: (camera, _) {
+                final qZoom = (camera.zoom * 4).round() / 4.0;
+                if ((qZoom - _currentZoom).abs() < 0.25 || !mounted) return;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && (qZoom - _currentZoom).abs() >= 0.25) {
+                    setState(() => _currentZoom = qZoom);
+                  }
+                });
+              },
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                key: ValueKey(_postavaruUp ? 'voyager_nolabels' : 'osm'),
+                urlTemplate: _postavaruUp
+                    ? PoianaTileLayerId.baseNoLabels.urlTemplate
+                    : PoianaTileLayerId.osm.urlTemplate,
                 userAgentPackageName: 'ro.pdfcamps.pdfpoints',
                 tileProvider: tileProvider,
               ),
               if (_showPistesLayer)
                 TileLayer(
-                  urlTemplate:
-                      'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',
+                  urlTemplate: PoianaTileLayerId.pistes.urlTemplate,
                   userAgentPackageName: 'ro.pdfcamps.pdfpoints',
                   tileProvider: tileProvider,
                 ),
               if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
+              PoianaMapLabelsLayer(
+                zoom: _currentZoom,
+                showPisteAndLiftLabels: _showPistesLayer,
+              ),
               if (markers.isNotEmpty) MarkerLayer(markers: markers),
             ],
           ),
@@ -309,6 +332,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             onOpenRecoveredDraft: _openTrimForDraft,
           ),
           MapControlsColumn(
+            postavaruUp: _postavaruUp,
             showPistesLayer: _showPistesLayer,
             hasCurrentPosition: tracking.currentPosition != null,
             savedTracksCount: savedTracks.length,
@@ -316,6 +340,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             surfaceCardColor: surfaceCardColor,
             borderColor: borderColor,
             l10n: l10n,
+            onToggleOrientation: _toggleOrientation,
             onTogglePistes: () =>
                 setState(() => _showPistesLayer = !_showPistesLayer),
             onCenterGps: _onCenterGps,

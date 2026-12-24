@@ -2,6 +2,10 @@ import 'dart:math' as math;
 
 /// Identifies which map tile layer a cached tile belongs to.
 enum PoianaTileLayerId {
+  baseNoLabels(
+    'hillshade',
+    'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
+  ),
   osm('osm', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
   pistes('pistes', 'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png');
 
@@ -16,12 +20,19 @@ enum PoianaTileLayerId {
       .replaceAll('{y}', '$y');
 
   static PoianaTileLayerId fromUrlTemplate(String? template) {
-    if (template != null && template.contains('opensnowmap')) {
-      return PoianaTileLayerId.pistes;
-    }
+    if (template == null) return PoianaTileLayerId.baseNoLabels;
+    if (template.contains('opensnowmap')) return PoianaTileLayerId.pistes;
+    if (template.contains('arcgisonline')) return PoianaTileLayerId.baseNoLabels;
     return PoianaTileLayerId.osm;
   }
 }
+
+/// Default layers cached for Poiana Brașov offline mode: label-free terrain/roads
+/// (rotatable to Postăvarul-Up without upside-down text) + OpenSnowMap pistes.
+const List<PoianaTileLayerId> kPoianaOfflineLayers = [
+  PoianaTileLayerId.baseNoLabels,
+  PoianaTileLayerId.pistes,
+];
 
 /// Immutable specification for one XYZ slippy-map tile.
 class PoianaTileSpec {
@@ -120,7 +131,7 @@ class PoianaTileMath {
   static List<PoianaTileSpec> enumeratePoianaTiles({
     int minZoom = defaultMinZoom,
     int maxZoom = defaultMaxZoom,
-    List<PoianaTileLayerId> layers = PoianaTileLayerId.values,
+    List<PoianaTileLayerId> layers = kPoianaOfflineLayers,
   }) {
     final tiles = <PoianaTileSpec>[];
     for (int z = minZoom; z <= maxZoom; z++) {

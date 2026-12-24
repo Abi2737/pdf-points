@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/logic/gpx_logic.dart';
+import '../../../domain/logic/poiana_tile_math.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 /// Interactive preview map inside the GPX Trim sheet showing kept vs trimmed track segments,
@@ -86,6 +87,7 @@ class GpxTrimMapPreview extends StatelessWidget {
 
     final startPt = points[startIndex];
     final endPt = points[endIndex];
+    final isPoiana = GpxLogic.isInsidePoianaGeofence(startPt.lat, startPt.lng);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
@@ -95,6 +97,7 @@ class GpxTrimMapPreview extends StatelessWidget {
           children: [
             FlutterMap(
               options: MapOptions(
+                initialRotation: isPoiana ? 180.0 : 0.0,
                 initialCameraFit: CameraFit.bounds(
                   bounds: _computeBounds(points),
                   padding: const EdgeInsets.all(28),
@@ -103,14 +106,15 @@ class GpxTrimMapPreview extends StatelessWidget {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: isPoiana
+                      ? PoianaTileLayerId.baseNoLabels.urlTemplate
+                      : PoianaTileLayerId.osm.urlTemplate,
                   userAgentPackageName: 'ro.pdfcamps.pdfpoints',
                   tileProvider: tileProvider,
                 ),
                 if (showPistes)
                   TileLayer(
-                    urlTemplate:
-                        'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',
+                    urlTemplate: PoianaTileLayerId.pistes.urlTemplate,
                     userAgentPackageName: 'ro.pdfcamps.pdfpoints',
                     tileProvider: tileProvider,
                   ),
@@ -121,6 +125,7 @@ class GpxTrimMapPreview extends StatelessWidget {
                       point: LatLng(startPt.lat, startPt.lng),
                       width: 28,
                       height: 28,
+                      rotate: true,
                       child: const _TrimAnchorBadge(
                         label: 'S',
                         color: AppTheme.sprucePrimary,
@@ -130,6 +135,7 @@ class GpxTrimMapPreview extends StatelessWidget {
                       point: LatLng(endPt.lat, endPt.lng),
                       width: 28,
                       height: 28,
+                      rotate: true,
                       child: const _TrimAnchorBadge(
                         label: 'F',
                         color: AppTheme.crimson,

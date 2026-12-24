@@ -17,19 +17,19 @@ void main() {
       expect(PoianaTileMath.isTileInPoianaRegion(14, 8188, 5448), isFalse);
     });
 
-    test('enumeratePoianaTiles covers both OSM and OpenSnowMap pistes cleanly', () {
+    test('enumeratePoianaTiles covers both label-free base and OpenSnowMap pistes cleanly', () {
       final tiles = PoianaTileMath.enumeratePoianaTiles(
         minZoom: 13,
         maxZoom: 15,
       );
       expect(tiles, isNotEmpty);
-      final osmCount =
-          tiles.where((t) => t.layer == PoianaTileLayerId.osm).length;
+      final baseCount =
+          tiles.where((t) => t.layer == PoianaTileLayerId.baseNoLabels).length;
       final pistesCount =
           tiles.where((t) => t.layer == PoianaTileLayerId.pistes).length;
-      expect(osmCount, greaterThan(0));
-      expect(osmCount, pistesCount);
-      expect(tiles.first.url, contains('https://tile.openstreetmap.org/'));
+      expect(baseCount, greaterThan(0));
+      expect(baseCount, pistesCount);
+      expect(tiles.first.url, contains('server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/'));
       expect(
         tiles.last.url,
         contains('https://tiles.opensnowmap.org/pistes/'),

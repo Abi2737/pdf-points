@@ -611,5 +611,7 @@
   "gpxMissedLiftSuggestionTitle": "Urcare GPX nebifată manual",
   "gpxMissedLiftSuggestionBody": "GPX arată o urcare cu {liftName} la {time} nebifată manual — adaugi pentru grupă?",
   "gpxAddMissedLiftBtn": "Adaugă pentru grupă",
-  "gpxMissedLiftAddedSnack": "Urcare {liftName} adăugată pentru {count} persoane din grupă"
+  "gpxMissedLiftAddedSnack": "Urcare {liftName} adăugată pentru {count} persoane din grupă",
+  "mapOrientationPostavaruUpTooltip": "Orientare: Vârful Postăvarul sus",
+  "mapOrientationNorthUpTooltip": "Orientare: Nord sus"
 }

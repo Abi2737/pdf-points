@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/l10n/l10n_formatters.dart';
+import '../../../core/providers/tracking_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/gpx_platform_helper.dart';
 import '../../../domain/logic/camp_logic.dart';
@@ -13,6 +14,23 @@ import '../../../domain/models/camp_models.dart';
 import '../../../domain/models/tracking_models.dart';
 import '../../../domain/repositories/camp_repository.dart';
 import '../../../l10n/generated/app_localizations.dart';
+
+String resolveMapStatusText({
+  required TrackingState tracking,
+  required bool hasCamp,
+  required int savedTracksCount,
+  required int otherInstructorsCount,
+  required AppLocalizations l10n,
+}) {
+  if (tracking.isRecordingGpx) {
+    final liveStats = tracking.liveStats;
+    return 'GPX · ${liveStats.distanceKm.toStringAsFixed(2)} km · ${tracking.activeTrackPoints.length} ${l10n.ptsUnit}';
+  }
+  if (!hasCamp) return l10n.mapStatusSolo(savedTracksCount);
+  if (tracking.isSearchBoostActive) return l10n.mapStatusSearchBoost;
+  if (tracking.isSharingLocation) return l10n.mapStatusPinLive;
+  return l10n.mapStatusPoianaInstructors(otherInstructorsCount);
+}
 
 Color mapAlertColor(AlertType type, [BuildContext? context]) {
   switch (type) {

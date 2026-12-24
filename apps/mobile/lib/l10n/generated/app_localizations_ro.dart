@@ -2128,4 +2128,11 @@ class AppLocalizationsRo extends AppLocalizations {
   String gpxMissedLiftAddedSnack(String liftName, int count) {
     return 'Urcare $liftName adăugată pentru $count persoane din grupă';
   }
+
+  @override
+  String get mapOrientationPostavaruUpTooltip =>
+      'Orientare: Vârful Postăvarul sus';
+
+  @override
+  String get mapOrientationNorthUpTooltip => 'Orientare: Nord sus';
 }

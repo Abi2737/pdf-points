@@ -1019,5 +1019,7 @@
       "liftName": { "type": "String" },
       "count": { "type": "int" }
     }
-  }
+  },
+  "mapOrientationPostavaruUpTooltip": "Orientation: Postăvarul peak up",
+  "mapOrientationNorthUpTooltip": "Orientation: North up"
 }

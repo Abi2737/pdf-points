@@ -4,8 +4,10 @@ import '../../../l10n/generated/app_localizations.dart';
 import 'map_ui_primitives.dart';
 
 /// Top-right vertical stack of compact map tool buttons:
-/// OpenSnowMap pistes overlay toggle, center on live GPS, and GPX tracks history.
+/// Postăvarul-Up ↔ North-Up orientation toggle, OpenSnowMap pistes overlay
+/// toggle, center on live GPS, and GPX tracks history.
 class MapControlsColumn extends StatelessWidget {
+  final bool postavaruUp;
   final bool showPistesLayer;
   final bool hasCurrentPosition;
   final int savedTracksCount;
@@ -13,12 +15,14 @@ class MapControlsColumn extends StatelessWidget {
   final Color surfaceCardColor;
   final Color borderColor;
   final AppLocalizations l10n;
+  final VoidCallback onToggleOrientation;
   final VoidCallback onTogglePistes;
   final VoidCallback onCenterGps;
   final VoidCallback onOpenGpxTracks;
 
   const MapControlsColumn({
     super.key,
+    required this.postavaruUp,
     required this.showPistesLayer,
     required this.hasCurrentPosition,
     required this.savedTracksCount,
@@ -26,6 +30,7 @@ class MapControlsColumn extends StatelessWidget {
     required this.surfaceCardColor,
     required this.borderColor,
     required this.l10n,
+    required this.onToggleOrientation,
     required this.onTogglePistes,
     required this.onCenterGps,
     required this.onOpenGpxTracks,
@@ -50,6 +55,20 @@ class MapControlsColumn extends StatelessWidget {
                 surfaceColor: surfaceCardColor,
                 borderColor: borderColor,
                 onTap: onTogglePistes,
+              ),
+              const SizedBox(height: 8),
+              MapIconFab(
+                key: const Key('toggle_map_orientation_btn'),
+                tooltip: postavaruUp
+                    ? l10n.mapOrientationPostavaruUpTooltip
+                    : l10n.mapOrientationNorthUpTooltip,
+                icon: postavaruUp
+                    ? Icons.landscape_rounded
+                    : Icons.explore_outlined,
+                active: postavaruUp,
+                surfaceColor: surfaceCardColor,
+                borderColor: borderColor,
+                onTap: onToggleOrientation,
               ),
               const SizedBox(height: 8),
               MapIconFab(
