@@ -34,6 +34,7 @@ Future<void> showCreateCampManuallySheet(
   final savingNotifier = ValueNotifier<bool>(false);
   final tickNotifier = ValueNotifier<int>(0);
 
+  AppSnackBar.instance.clear();
   await WoltModalSheet.show<void>(
     context: context,
     useRootNavigator: true,
@@ -200,7 +201,6 @@ Future<void> showCreateCampManuallySheet(
                     TextField(
                       key: const Key('create_camp_name_input'),
                       controller: nameCtrl,
-                      autofocus: true,
                       textCapitalization: TextCapitalization.sentences,
                       inputFormatters: const [
                         CapitalizeFirstLetterInputFormatter(),

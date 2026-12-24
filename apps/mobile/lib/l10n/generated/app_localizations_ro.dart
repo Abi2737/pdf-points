@@ -249,7 +249,7 @@ class AppLocalizationsRo extends AppLocalizations {
       'Primești codul pe grupul de WhatsApp al taberei.';
 
   @override
-  String get pendingCampCodeLabel => 'Cod de tabără (ex. adulti-3-2027)';
+  String get pendingCampCodeLabel => 'Cod tabără (ex. pdf2027)';
 
   @override
   String get pendingSubmitRequest => 'Trimite cererea de verificare';
@@ -896,8 +896,7 @@ class AppLocalizationsRo extends AppLocalizations {
       'Completează mijlocul de urcare și costul în RON.';
 
   @override
-  String get liftUnverifiedTodayHint =>
-      'Neverificat azi · apasă pe puncte pt confirmare';
+  String get liftUnverifiedTodayHint => 'Neverificat azi · apasă pe puncte';
 
   @override
   String get myGroupLabel => 'Grupa mea';

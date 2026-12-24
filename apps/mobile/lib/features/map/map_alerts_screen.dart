@@ -246,7 +246,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     });
 
     final surfaceCardColor =
-        isDark ? const Color(0xEB172427) : Colors.white.withValues(alpha: 0.95);
+        isDark ? const Color(0xF5132020) : Colors.white.withValues(alpha: 0.96);
     final borderColor =
         isDark ? const Color(0xFF283D42) : const Color(0xFFD5E0E5);
     final liveStats = tracking.liveStats;

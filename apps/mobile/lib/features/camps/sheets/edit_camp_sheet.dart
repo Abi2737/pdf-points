@@ -36,6 +36,7 @@ Future<void> showEditCampSheet(
   final savingNotifier = ValueNotifier<bool>(false);
   final formTickNotifier = ValueNotifier<int>(0);
 
+  AppSnackBar.instance.clear();
   await WoltModalSheet.show<void>(
     context: context,
     useRootNavigator: true,

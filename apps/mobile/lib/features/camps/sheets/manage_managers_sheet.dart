@@ -32,8 +32,10 @@ Future<void> showManageCampManagersSheet(
   final selectedUids = Set<String>.from(camp.managerIds);
   bool saving = false;
 
+  AppSnackBar.instance.clear();
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetCtx) {

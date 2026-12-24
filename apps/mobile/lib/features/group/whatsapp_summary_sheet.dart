@@ -33,6 +33,7 @@ class WhatsAppSummarySheet {
       l10n: l10n,
     );
 
+    AppSnackBar.instance.clear();
     return WoltModalSheet.show<void>(
       context: context,
       useRootNavigator: true,

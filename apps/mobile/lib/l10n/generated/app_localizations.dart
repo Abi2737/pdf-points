@@ -527,7 +527,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingCampCodeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Camp invite code (e.g. adulti-3-2027)'**
+  /// **'Camp code (e.g. pdf2027)'**
   String get pendingCampCodeLabel;
 
   /// No description provided for @pendingSubmitRequest.
@@ -1647,7 +1647,7 @@ abstract class AppLocalizations {
   /// No description provided for @liftUnverifiedTodayHint.
   ///
   /// In en, this message translates to:
-  /// **'Unverified today · tap points to confirm'**
+  /// **'Unverified today · tap points'**
   String get liftUnverifiedTodayHint;
 
   /// No description provided for @myGroupLabel.

@@ -247,7 +247,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Get the code from the camp WhatsApp group.';
 
   @override
-  String get pendingCampCodeLabel => 'Camp invite code (e.g. adulti-3-2027)';
+  String get pendingCampCodeLabel => 'Camp code (e.g. pdf2027)';
 
   @override
   String get pendingSubmitRequest => 'Submit Verification Request';
@@ -892,8 +892,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterLiftAndCostError => 'Please enter lift name and RON cost.';
 
   @override
-  String get liftUnverifiedTodayHint =>
-      'Unverified today · tap points to confirm';
+  String get liftUnverifiedTodayHint => 'Unverified today · tap points';
 
   @override
   String get myGroupLabel => 'My group';

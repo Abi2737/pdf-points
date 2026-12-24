@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_modal.dart';
@@ -26,8 +27,10 @@ Future<bool> showEditProfileSheet(
   var submittedOnce = false;
   String? errorMsg;
 
+  AppSnackBar.instance.clear();
   final updated = await showModalBottomSheet<bool>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetCtx) {

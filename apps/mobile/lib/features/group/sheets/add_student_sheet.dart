@@ -38,6 +38,7 @@ class AddStudentSheet {
     final submittedOnceNotifier = ValueNotifier<bool>(false);
 
     try {
+      AppSnackBar.instance.clear();
       await WoltModalSheet.show<void>(
         context: context,
         useRootNavigator: true,

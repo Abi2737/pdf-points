@@ -52,7 +52,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('lift_option_ruia-j')),
-          matching: find.text('Neverificat azi · apasă pe puncte pt confirmare'),
+          matching: find.text('Neverificat azi · apasă pe puncte'),
         ),
         findsOneWidget,
       );
@@ -66,7 +66,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('lift_option_ruia-j')),
-          matching: find.text('Neverificat azi · apasă pe puncte pt confirmare'),
+          matching: find.text('Neverificat azi · apasă pe puncte'),
         ),
         findsNothing,
       );

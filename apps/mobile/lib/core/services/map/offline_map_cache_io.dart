@@ -16,9 +16,8 @@ typedef TileBytesFetcher = Future<Uint8List?> Function(String url);
 /// Disk-backed offline tile cache for Poiana Brașov (OSM + OpenSnowMap pistes).
 /// Stores tiles under `<appSupportDir>/poiana_tile_cache/{layer}/{z}/{x}/{y}.png`.
 class OfflineMapCacheService {
-  static const String kCacheFolderName = 'poiana_tile_cache';
-  static const String kUserAgent =
-      'ro.pdfcamps.pdfpoints/2.0 (Poiana Brasov Offline Ski Map)';
+  static const String kCacheFolderName = 'poiana_tile_cache_v2';
+  static const String kUserAgent = 'PdFPoints/2.0 (+https://pdf-camps.ro)';
 
   final Future<Directory> Function()? _baseDirProvider;
   final TileBytesFetcher? _customFetcher;
@@ -99,6 +98,7 @@ class OfflineMapCacheService {
     await root.create(recursive: true);
 
     final client = _customFetcher == null ? HttpClient() : null;
+    client?.userAgent = kUserAgent;
     client?.connectionTimeout = const Duration(seconds: 12);
     int completed = 0;
     int nextIndex = 0;
@@ -167,6 +167,7 @@ class OfflineMapCacheService {
     }
 
     final client = _customFetcher == null ? HttpClient() : null;
+    client?.userAgent = kUserAgent;
     client?.connectionTimeout = const Duration(seconds: 10);
     try {
       final bytes = await _fetchBytes(url, client);
@@ -190,7 +191,11 @@ class OfflineMapCacheService {
       final req = await client!.getUrl(Uri.parse(url));
       req.headers.set(HttpHeaders.userAgentHeader, kUserAgent);
       final resp = await req.close();
-      if (resp.statusCode != HttpStatus.ok) {
+      final blocked = resp.headers.value('x-blocked');
+      final contentType = resp.headers.contentType?.mimeType ?? '';
+      if (resp.statusCode != HttpStatus.ok ||
+          blocked != null ||
+          !contentType.startsWith('image/')) {
         await resp.drain<void>();
         return null;
       }
