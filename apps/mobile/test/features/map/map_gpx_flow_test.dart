@@ -56,7 +56,39 @@ void main() {
       expect(find.text('Hartă: Satelit HD'), findsOneWidget);
       await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
       await tester.pumpAndSettle();
-      expect(find.text('Hartă: Vectorială (OpenFreeMap)'), findsOneWidget);
+      expect(find.text('Hartă: Alpină 3D (Vector)'), findsOneWidget);
+
+      // Open Pistes, Lifts & Landmarks Explorer -> highlight Drumul Roșu piste
+      await tester.tap(find.byKey(const Key('open_ski_explorer_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('explorer_piste_drumul-rosu')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('explorer_piste_drumul-rosu')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('selected_map_feature_card')), findsOneWidget);
+      expect(find.textContaining('Drumul Roșu'), findsWidgets);
+
+      // Re-open Explorer -> Lifts tab -> highlight Postăvarul Express (C)
+      await tester.tap(find.byKey(const Key('open_ski_explorer_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('explorer_tab_lifts')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('explorer_lift_postavaru-express-c')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Postăvarul Express'), findsWidgets);
+
+      // Re-open Explorer -> Landmarks tab -> confirm all 5 user meeting points exist
+      await tester.tap(find.byKey(const Key('open_ski_explorer_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('explorer_tab_landmarks')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('explorer_landmark_yager-chalet')), findsOneWidget);
+      expect(find.byKey(const Key('explorer_landmark_cabana-postavaru')), findsOneWidget);
+      expect(find.byKey(const Key('explorer_landmark_lacul-ruia')), findsOneWidget);
+      expect(find.byKey(const Key('explorer_landmark_salvamont')), findsOneWidget);
+      expect(find.byKey(const Key('explorer_landmark_cabana-vanatorul')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('explorer_clear_selection_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('selected_map_feature_card')), findsNothing);
 
       // Open GPX Tracks sheet and confirm Drumul Roșu demo track is listed
       await tester.tap(find.byKey(const Key('open_gpx_tracks_btn')));

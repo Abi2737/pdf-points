@@ -7,22 +7,26 @@ import 'package:latlong2/latlong.dart';
 import '../../core/constants/poiana_constants.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/map_style_providers.dart';
+import '../../core/providers/poiana_ski_map_provider.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/logic/poiana_tile_math.dart';
+import '../../domain/models/poiana_ski_map_models.dart';
 import '../../domain/models/tracking_models.dart';
-import 'gpx_trim_sheet.dart';
+import 'controllers/map_gps_actions_helper.dart';
+import 'controllers/poiana_map_focus_helper.dart';
 import 'sheets/alert_detail_sheet.dart';
 import 'sheets/alerts_composer_sheet.dart';
 import 'sheets/gpx_tracks_sheet.dart';
 import 'sheets/instructor_pin_sheet.dart';
-import 'sheets/location_permission_sheet.dart';
+import 'sheets/poiana_ski_explorer_sheet.dart';
 import 'widgets/map_alert_helpers.dart';
 import 'widgets/map_controls_column.dart';
 import 'widgets/map_gpx_recording_bar.dart';
 import 'widgets/map_markers_layer.dart';
 import 'widgets/map_top_status_overlay.dart';
 import 'widgets/poiana_map_canvas.dart';
+import 'widgets/poiana_selected_feature_card.dart';
 
 /// Unified full-screen "Hartă & GPX" tab (Postăvarul-Up default + upright labels).
 class MapAlertsScreen extends ConsumerStatefulWidget {
@@ -78,137 +82,58 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     }
   }
 
+  void _focusSelection(PoianaMapSelection sel, PoianaSkiMapData data) {
+    focusPoianaMapSelection(
+      mapController: _mapController,
+      selection: sel,
+      data: data,
+    );
+  }
+
+  void _selectMapFeature(PoianaMapSelection? sel) {
+    ref.read(selectedMapFeatureProvider.notifier).state = sel;
+    if (sel == null) return;
+    if (!_showPistesLayer && sel.kind != PoianaSelectionKind.landmark) {
+      setState(() => _showPistesLayer = true);
+    }
+    final data = ref.read(poianaSkiMapDataProvider).valueOrNull;
+    if (data != null) {
+      _focusSelection(sel, data);
+    }
+  }
+
   void _showSnack(String msg) {
     if (!mounted) return;
     AppSnackBar.instance.showInfo(msg);
   }
 
-  Future<void> _openTrimForDraft(GpxDraftForTrim draft) async {
-    final bundle = ref.read(activeCampBundleProvider).valueOrNull;
-    final user = ref.read(currentUserProvider).valueOrNull;
-    final day = bundle != null
-        ? ref.read(effectiveSkiDayProvider)
-        : DateTime.now().toIso8601String().substring(0, 10);
-    final l10n = ref.read(l10nProvider);
-    if (!mounted) return;
-    AppSnackBar.instance.clear();
-
-    final myGroup = bundle != null && user != null
-        ? bundle.groups.where((g) => g.instructorUid == user.uid).firstOrNull
-        : null;
-    final defaultTitle = bundle != null
-        ? '${bundle.camp.name} · ${myGroup?.name ?? user?.fullName ?? 'Instructor'} ($day)'
-        : 'Solo · ${user?.fullName ?? 'Poiana Brașov'} ($day)';
-
-    final saved = await showGpxTrimAndExportSheet(
-      context: context,
-      ref: ref,
-      draft: draft,
-      camp: bundle?.camp,
-      defaultTrackName: defaultTitle,
-    );
-
-    if (saved == null || !mounted) return;
-    setState(() => _highlightedTrackId = saved.track.id);
-    final pts = GpxLogic.decodePolyline(saved.track.simplifiedPolyline);
-    if (pts.isNotEmpty) {
-      final mid = pts[pts.length ~/ 2];
-      _centerMap(LatLng(mid.lat, mid.lng), zoom: 14.4);
-    }
-    _showSnack(
-      l10n.gpxSavedSnack(
-        '${saved.track.stats.distanceKm}',
-        saved.track.stats.verticalDropM.toInt(),
-      ),
-    );
-  }
-
-  Future<void> _onToggleGpxRecording() async {
-    final l10n = ref.read(l10nProvider);
-    final tracking = ref.read(trackingControllerProvider);
-    final ctrl = ref.read(trackingControllerProvider.notifier);
-
-    if (!tracking.isRecordingGpx) {
-      final started = await ctrl.startGpxRecording();
-      if (!mounted) return;
-      final after = ref.read(trackingControllerProvider);
-      if (after.currentPosition != null) {
-        _centerMap(
-          LatLng(after.currentPosition!.lat, after.currentPosition!.lng),
-          zoom: 15.2,
-        );
-      }
-      if (!started) {
-        await showLocationPermissionSheet(
-          context: context,
-          ref: ref,
-          errorKind: after.gpsErrorKind,
-          allowDemoSimulate: true,
-          onRetry: _onToggleGpxRecording,
-        );
-      } else {
-        _showSnack(l10n.realGpsStartedSnack);
-      }
-      return;
-    }
-
-    final draft = await ctrl.stopRecordingForReview();
-    if (!mounted) return;
-    if (draft == null) {
-      _showSnack(l10n.trackTooShortSnack);
-      return;
-    }
-    await _openTrimForDraft(draft);
-  }
-
-  Future<void> _onCenterGps() async {
-    final cur = ref.read(trackingControllerProvider).currentPosition;
-    if (cur != null) {
-      _centerMap(LatLng(cur.lat, cur.lng), zoom: 15.2);
-      return;
-    }
-    final fetched = await ref
-        .read(trackingControllerProvider.notifier)
-        .fetchCurrentRealLocation();
-    if (!mounted) return;
-    if (fetched != null) {
-      _centerMap(LatLng(fetched.lat, fetched.lng), zoom: 15.2);
-      return;
-    }
-    final err = ref.read(trackingControllerProvider).gpsErrorKind;
-    await showLocationPermissionSheet(
-      context: context,
-      ref: ref,
-      errorKind: err,
-      onRetry: () async {
-        final again = await ref
-            .read(trackingControllerProvider.notifier)
-            .fetchCurrentRealLocation();
-        if (again != null && mounted) {
-          _centerMap(LatLng(again.lat, again.lng), zoom: 15.2);
-        }
-      },
-    );
-  }
-
-  Future<void> _onToggleLocationShare() async {
-    final ok = await ref
-        .read(trackingControllerProvider.notifier)
-        .toggleLocationSharing();
-    if (!ok && mounted) {
-      final err = ref.read(trackingControllerProvider).gpsErrorKind;
-      await showLocationPermissionSheet(
+  Future<void> _openTrimForDraft(GpxDraftForTrim draft) => openMapTrimForDraft(
         context: context,
         ref: ref,
-        errorKind: err,
-        onRetry: () async {
-          await ref
-              .read(trackingControllerProvider.notifier)
-              .toggleLocationSharing();
-        },
+        draft: draft,
+        onCenterMap: _centerMap,
+        onTrackHighlighted: (id) => setState(() => _highlightedTrackId = id),
+        onSnack: _showSnack,
       );
-    }
-  }
+
+  Future<void> _onToggleGpxRecording() => handleMapToggleGpxRecording(
+        context: context,
+        ref: ref,
+        onCenterMap: _centerMap,
+        onTrackHighlighted: (id) => setState(() => _highlightedTrackId = id),
+        onSnack: _showSnack,
+      );
+
+  Future<void> _onCenterGps() => handleMapCenterGps(
+        context: context,
+        ref: ref,
+        onCenterMap: _centerMap,
+      );
+
+  Future<void> _onToggleLocationShare() => handleMapToggleLocationShare(
+        context: context,
+        ref: ref,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +143,10 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     final tracking = ref.watch(trackingControllerProvider);
     final tileProvider = ref.watch(mapTileProviderProvider);
     final baseMode = ref.watch(mapBaseModeProvider);
+    final skiData = ref.watch(poianaSkiMapDataProvider).valueOrNull ??
+        const PoianaSkiMapData();
+    final selectedFeature = ref.watch(selectedMapFeatureProvider);
+    final liftCatalog = ref.watch(poianaLiftsStatusProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasCamp = bundle != null && user != null;
 
@@ -306,10 +235,13 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                 setState(() => _currentZoom = qZoom);
               }
             },
+            onSelectFeature: _selectMapFeature,
           ),
           MapTopStatusOverlay(
             tracking: tracking,
             statusText: statusText,
+            selectedFeatureLabel:
+                resolvePoianaSelectionLabel(selectedFeature, skiData),
             surfaceCardColor: surfaceCardColor,
             borderColor: borderColor,
             l10n: l10n,
@@ -321,6 +253,17 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                 _centerMap(_poianaCenter, zoom: 13.6);
               }
             },
+            onOpenSkiExplorer: () => showPoianaSkiExplorerSheet(
+              context: context,
+              data: skiData,
+              liftCatalog: liftCatalog,
+              currentSelection: selectedFeature,
+              l10n: l10n,
+              onSelected: _selectMapFeature,
+            ),
+            onClearSelectedFeature: selectedFeature != null
+                ? () => _selectMapFeature(null)
+                : null,
             onOpenRecoveredDraft: _openTrimForDraft,
           ),
           MapControlsColumn(
@@ -361,6 +304,17 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
               ),
             ),
           ),
+          if (selectedFeature != null)
+            PoianaSelectedFeatureCard(
+              data: skiData,
+              selection: selectedFeature,
+              liftCatalog: liftCatalog,
+              surfaceCardColor: surfaceCardColor,
+              borderColor: borderColor,
+              l10n: l10n,
+              onFocus: () => _focusSelection(selectedFeature, skiData),
+              onClear: () => _selectMapFeature(null),
+            ),
           MapGpxRecordingBar(
             tracking: tracking,
             hasCamp: hasCamp,

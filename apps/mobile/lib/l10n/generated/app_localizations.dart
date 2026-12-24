@@ -3651,7 +3651,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapBaseVectorTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Map: Vector (OpenFreeMap)'**
+  /// **'Map: 3D Alpine (Vector)'**
   String get mapBaseVectorTooltip;
 
   /// No description provided for @mapBaseSatelliteTooltip.
@@ -3659,6 +3659,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Map: HD Satellite'**
   String get mapBaseSatelliteTooltip;
+
+  /// No description provided for @mapSkiExplorerChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pistes & Lifts'**
+  String get mapSkiExplorerChip;
+
+  /// No description provided for @mapSkiExplorerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pistes, Lifts & Landmarks'**
+  String get mapSkiExplorerTitle;
+
+  /// No description provided for @mapExplorerTabPistes.
+  ///
+  /// In en, this message translates to:
+  /// **'Pistes'**
+  String get mapExplorerTabPistes;
+
+  /// No description provided for @mapExplorerTabLifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifts'**
+  String get mapExplorerTabLifts;
+
+  /// No description provided for @mapExplorerTabLandmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmarks'**
+  String get mapExplorerTabLandmarks;
+
+  /// No description provided for @mapPisteDiffBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy (Blue)'**
+  String get mapPisteDiffBlue;
+
+  /// No description provided for @mapPisteDiffRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium (Red)'**
+  String get mapPisteDiffRed;
+
+  /// No description provided for @mapPisteDiffBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficult (Black)'**
+  String get mapPisteDiffBlack;
+
+  /// No description provided for @mapLiftKindCableCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Cable car'**
+  String get mapLiftKindCableCar;
+
+  /// No description provided for @mapLiftKindGondola.
+  ///
+  /// In en, this message translates to:
+  /// **'Gondola'**
+  String get mapLiftKindGondola;
+
+  /// No description provided for @mapLiftKindChair.
+  ///
+  /// In en, this message translates to:
+  /// **'Chairlift'**
+  String get mapLiftKindChair;
+
+  /// No description provided for @mapLiftKindPlatter.
+  ///
+  /// In en, this message translates to:
+  /// **'Ski lift'**
+  String get mapLiftKindPlatter;
+
+  /// No description provided for @mapLandmarkMeetingPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting point'**
+  String get mapLandmarkMeetingPoint;
+
+  /// No description provided for @mapLandmarkParkingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting point · Minibus parking'**
+  String get mapLandmarkParkingHint;
+
+  /// No description provided for @mapLandmarkRescueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting point · Mountain rescue'**
+  String get mapLandmarkRescueHint;
+
+  /// No description provided for @mapLandmarkPeakHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountain peak · Postăvarul Massif'**
+  String get mapLandmarkPeakHint;
+
+  /// No description provided for @mapClearSelectionTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear highlight'**
+  String get mapClearSelectionTooltip;
+
+  /// No description provided for @mapStartTopPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get mapStartTopPin;
+
+  /// No description provided for @mapFinishBasePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Base'**
+  String get mapFinishBasePin;
 }
 
 class _AppLocalizationsDelegate

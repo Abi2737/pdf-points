@@ -2137,8 +2137,65 @@ class AppLocalizationsRo extends AppLocalizations {
   String get mapOrientationNorthUpTooltip => 'Orientare: Nord sus';
 
   @override
-  String get mapBaseVectorTooltip => 'Hartă: Vectorială (OpenFreeMap)';
+  String get mapBaseVectorTooltip => 'Hartă: Alpină 3D (Vector)';
 
   @override
   String get mapBaseSatelliteTooltip => 'Hartă: Satelit HD';
+
+  @override
+  String get mapSkiExplorerChip => 'Pârtii & Instalații';
+
+  @override
+  String get mapSkiExplorerTitle => 'Pârtii, Instalații & Repere';
+
+  @override
+  String get mapExplorerTabPistes => 'Pârtii';
+
+  @override
+  String get mapExplorerTabLifts => 'Instalații';
+
+  @override
+  String get mapExplorerTabLandmarks => 'Repere';
+
+  @override
+  String get mapPisteDiffBlue => 'Ușoară (Albastru)';
+
+  @override
+  String get mapPisteDiffRed => 'Medie (Roșu)';
+
+  @override
+  String get mapPisteDiffBlack => 'Dificilă (Negru)';
+
+  @override
+  String get mapLiftKindCableCar => 'Telecabină';
+
+  @override
+  String get mapLiftKindGondola => 'Telegondolă';
+
+  @override
+  String get mapLiftKindChair => 'Telescaun';
+
+  @override
+  String get mapLiftKindPlatter => 'Teleschi';
+
+  @override
+  String get mapLandmarkMeetingPoint => 'Punct de întâlnire';
+
+  @override
+  String get mapLandmarkParkingHint => 'Punct de întâlnire · Parcare microbuze';
+
+  @override
+  String get mapLandmarkRescueHint => 'Punct de întâlnire · Salvamont';
+
+  @override
+  String get mapLandmarkPeakHint => 'Vârf montan · Masivul Postăvarul';
+
+  @override
+  String get mapClearSelectionTooltip => 'Elimină selecția';
+
+  @override
+  String get mapStartTopPin => 'Sus';
+
+  @override
+  String get mapFinishBasePin => 'Bază';
 }

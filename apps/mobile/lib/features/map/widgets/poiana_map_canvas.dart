@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/providers/app_providers.dart';
-import '../../../core/providers/map_style_providers.dart';
+import '../../../core/providers/poiana_ski_map_provider.dart';
 import '../../../domain/logic/poiana_tile_math.dart';
+import '../../../domain/models/poiana_ski_map_models.dart';
 import 'poiana_base_map_layer.dart';
 import 'poiana_map_labels_layer.dart';
+import 'poiana_ski_overlay_layer.dart';
 
 /// Encapsulates the [FlutterMap] canvas and its stacked layers:
-/// base layer (OpenFreeMap Vector or ESRI HD Satellite), OpenSnowMap pistes,
-/// GPX polylines, upright Poiana ski labels, and instructor/alert markers.
+/// Alpine 3D Vector or Soft Satellite base, crisp offline OSM vector pistes &
+/// lifts (with luminous selection highlight), GPX polylines, compact tappable
+/// landmarks & meeting points, and instructor/alert markers.
 class PoianaMapCanvas extends ConsumerWidget {
   final MapController mapController;
   final LatLng initialCenter;
@@ -24,6 +27,7 @@ class PoianaMapCanvas extends ConsumerWidget {
   final List<Polyline> polylines;
   final List<Marker> markers;
   final ValueChanged<double> onZoomChanged;
+  final ValueChanged<PoianaMapSelection> onSelectFeature;
 
   const PoianaMapCanvas({
     super.key,
@@ -38,21 +42,16 @@ class PoianaMapCanvas extends ConsumerWidget {
     required this.polylines,
     required this.markers,
     required this.onZoomChanged,
+    required this.onSelectFeature,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final langCode = ref.watch(l10nProvider).localeName;
-    final vectorStyleLoaded = baseMode == PoianaMapBaseMode.vector &&
-        ref
-                .watch(
-                  poianaVectorStyleProvider(
-                    (isDark: isDark, langCode: langCode),
-                  ),
-                )
-                .valueOrNull !=
-            null;
+    final l10n = ref.watch(l10nProvider);
+    final skiData = ref.watch(poianaSkiMapDataProvider).valueOrNull ??
+        const PoianaSkiMapData();
+    final selection = ref.watch(selectedMapFeatureProvider);
+    final isSatellite = baseMode == PoianaMapBaseMode.satellite;
 
     return FlutterMap(
       mapController: mapController,
@@ -76,18 +75,23 @@ class PoianaMapCanvas extends ConsumerWidget {
           postavaruUp: postavaruUp,
           tileProvider: tileProvider,
         ),
-        if (showPistesLayer)
-          TileLayer(
-            urlTemplate: PoianaTileLayerId.pistes.urlTemplate,
-            userAgentPackageName: 'ro.pdfcamps.pdfpoints',
-            tileProvider: tileProvider,
+        if (showPistesLayer && skiData.pistes.isNotEmpty)
+          PoianaSkiOverlayLayer(
+            data: skiData,
+            selection: selection,
+            isSatellite: isSatellite,
+            l10n: l10n,
           ),
         if (polylines.isNotEmpty) PolylineLayer(polylines: polylines),
-        PoianaMapLabelsLayer(
-          zoom: currentZoom,
-          showPisteAndLiftLabels: showPistesLayer,
-          showSecondaryLandmarks: !vectorStyleLoaded,
-        ),
+        if (skiData.landmarks.isNotEmpty || skiData.pistes.isNotEmpty)
+          PoianaMapLabelsLayer(
+            data: skiData,
+            zoom: currentZoom,
+            showPisteAndLiftLabels: showPistesLayer,
+            isSatellite: isSatellite,
+            selection: selection,
+            onSelect: onSelectFeature,
+          ),
         if (markers.isNotEmpty) MarkerLayer(markers: markers),
       ],
     );

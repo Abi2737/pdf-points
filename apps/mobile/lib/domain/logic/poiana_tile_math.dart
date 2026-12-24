@@ -13,6 +13,10 @@ enum PoianaTileLayerId {
     'satellite',
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   ),
+  hillshade(
+    'hillshade',
+    'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
+  ),
   osm('osm', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
   pistes('pistes', 'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png');
 
@@ -29,6 +33,7 @@ enum PoianaTileLayerId {
   static PoianaTileLayerId fromUrlTemplate(String? template) {
     if (template == null) return PoianaTileLayerId.baseNoLabels;
     if (template.contains('opensnowmap')) return PoianaTileLayerId.pistes;
+    if (template.contains('World_Hillshade')) return PoianaTileLayerId.hillshade;
     if (template.contains('arcgisonline')) return PoianaTileLayerId.baseNoLabels;
     return PoianaTileLayerId.osm;
   }

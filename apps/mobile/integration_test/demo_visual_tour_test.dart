@@ -218,7 +218,7 @@ void main() {
     await captureEmulatorShot(binding, tester, '18_add_student_new_ro');
     await dismissOpenModal(tester);
 
-    // 19. MapAlertsScreen (Light RO — default OpenFreeMap Vector Liberty + Postăvarul Sus 180°)
+    // 19. MapAlertsScreen (Light RO — Alpine 3D Vector + Hillshade + clean vector pistes & meeting points)
     await tester.tap(find.byKey(const Key('nav_tab_2')));
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle(const Duration(seconds: 2));
@@ -229,30 +229,40 @@ void main() {
       settleDelay: const Duration(seconds: 2),
     );
 
-    // 19b. Toggle orientation -> North Up (0°) on Vector Light
-    await tester.tap(find.byKey(const Key('toggle_map_orientation_btn')));
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle(const Duration(seconds: 1));
-    await captureEmulatorShot(
-      binding,
-      tester,
-      '19b_map_north_up_ro_light',
-      settleDelay: const Duration(seconds: 1),
-    );
-    await tester.tap(find.byKey(const Key('toggle_map_orientation_btn')));
+    // 19b. Open Pistes & Lifts Explorer -> select Drumul Roșu piste -> verify highlight + card!
+    await tester.tap(find.byKey(const Key('open_ski_explorer_btn')));
+    await tester.pumpAndSettle();
+    await captureEmulatorShot(binding, tester, '19b_ski_explorer_sheet_ro');
+    await tester.tap(find.byKey(const Key('explorer_piste_drumul-rosu')));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-
-    // 19c. Toggle Base Mode -> ESRI HD Satellite (Postăvarul Sus 180°) and back -> Vector
-    await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle(const Duration(seconds: 1));
     await captureEmulatorShot(
       binding,
       tester,
-      '19c_map_satellite_ro_light',
+      '19c_map_piste_highlighted_ro',
       settleDelay: const Duration(seconds: 1),
     );
+
+    // 19d. Switch to Soft Satellite HD + highlight Postăvarul Express (C) lift!
+    await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_ski_explorer_btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('explorer_tab_lifts')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('explorer_lift_postavaru-express-c')));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await captureEmulatorShot(
+      binding,
+      tester,
+      '19d_map_satellite_lift_highlighted_ro',
+      settleDelay: const Duration(seconds: 1),
+    );
+    // Clear selection & switch back to Alpine 3D Vector for Tour 3
+    await tester.tap(find.byKey(const Key('clear_selected_feature_btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('toggle_map_base_btn')));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();

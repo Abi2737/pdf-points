@@ -2119,8 +2119,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapOrientationNorthUpTooltip => 'Orientation: North up';
 
   @override
-  String get mapBaseVectorTooltip => 'Map: Vector (OpenFreeMap)';
+  String get mapBaseVectorTooltip => 'Map: 3D Alpine (Vector)';
 
   @override
   String get mapBaseSatelliteTooltip => 'Map: HD Satellite';
+
+  @override
+  String get mapSkiExplorerChip => 'Pistes & Lifts';
+
+  @override
+  String get mapSkiExplorerTitle => 'Pistes, Lifts & Landmarks';
+
+  @override
+  String get mapExplorerTabPistes => 'Pistes';
+
+  @override
+  String get mapExplorerTabLifts => 'Lifts';
+
+  @override
+  String get mapExplorerTabLandmarks => 'Landmarks';
+
+  @override
+  String get mapPisteDiffBlue => 'Easy (Blue)';
+
+  @override
+  String get mapPisteDiffRed => 'Medium (Red)';
+
+  @override
+  String get mapPisteDiffBlack => 'Difficult (Black)';
+
+  @override
+  String get mapLiftKindCableCar => 'Cable car';
+
+  @override
+  String get mapLiftKindGondola => 'Gondola';
+
+  @override
+  String get mapLiftKindChair => 'Chairlift';
+
+  @override
+  String get mapLiftKindPlatter => 'Ski lift';
+
+  @override
+  String get mapLandmarkMeetingPoint => 'Meeting point';
+
+  @override
+  String get mapLandmarkParkingHint => 'Meeting point · Minibus parking';
+
+  @override
+  String get mapLandmarkRescueHint => 'Meeting point · Mountain rescue';
+
+  @override
+  String get mapLandmarkPeakHint => 'Mountain peak · Postăvarul Massif';
+
+  @override
+  String get mapClearSelectionTooltip => 'Clear highlight';
+
+  @override
+  String get mapStartTopPin => 'Top';
+
+  @override
+  String get mapFinishBasePin => 'Base';
 }
