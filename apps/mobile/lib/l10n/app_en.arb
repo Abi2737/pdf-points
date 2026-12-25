@@ -1042,5 +1042,50 @@
   "mapLandmarkPeakHint": "Mountain peak · Postăvarul Massif",
   "mapClearSelectionTooltip": "Clear highlight",
   "mapStartTopPin": "Top",
-  "mapFinishBasePin": "Base"
+  "mapFinishBasePin": "Base",
+  "gpxBackDialogTitle": "Close GPX editor?",
+  "gpxBackDialogBodyDraft": "This track hasn't been saved yet. You can keep it as a draft and finish editing later from \"My GPX Tracks\".",
+  "gpxBackDialogBodyReTrim": "Your trim changes haven't been saved yet.",
+  "gpxBackContinueBtn": "Continue editing",
+  "gpxBackKeepDraftBtn": "Keep as draft",
+  "gpxBackDiscardChangesBtn": "Discard changes",
+  "gpxKeptAsDraftSnack": "Kept as draft in My GPX Tracks.",
+  "gpxHistorySettingsTitle": "My GPX Tracks",
+  "gpxHistoryScreenTitle": "My GPX Tracks",
+  "gpxHistoryDraftsBadge": "{count, plural, =1{1 unsaved draft} other{{count} unsaved drafts}}",
+  "@gpxHistoryDraftsBadge": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "gpxHistorySavedCount": "{count, plural, =1{1 saved track} other{{count} saved tracks}}",
+  "@gpxHistorySavedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "gpxHistoryEmptyShort": "No tracks recorded yet",
+  "gpxHistoryDraftsHeader": "Unsaved drafts ({count})",
+  "@gpxHistoryDraftsHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "gpxHistorySavedHeader": "Saved tracks ({count})",
+  "@gpxHistorySavedHeader": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "gpxHistoryDraftPointsLabel": "{count} pts · unsaved",
+  "@gpxHistoryDraftPointsLabel": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "gpxHistorySoloTag": "Solo",
+  "gpxHistoryCampTag": "Camp",
+  "gpxHistoryReTrimBtn": "Re-Trim",
+  "gpxHistoryDeleteTitle": "Delete GPX track?",
+  "gpxHistoryDeleteBody": "Are you sure you want to permanently delete \"{name}\"?",
+  "@gpxHistoryDeleteBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "gpxHistoryDeletedSnack": "GPX track deleted.",
+  "gpxDraftDeletedSnack": "GPX draft deleted.",
+  "gpxHistoryEmptyTitle": "No GPX tracks yet",
+  "gpxHistoryEmptySubtitle": "Tap \"Rec GPX\" in the Map tab to record your runs. Any stopped recording appears here automatically even if you close the modal by mistake.",
+  "gpxHistoryGoToMapBtn": "Open Map",
+  "gpxHistoryColleaguesHint": "Colleagues' camp tracks can be viewed from the Tracks button on the Map.",
+  "gpxReTrimTitle": "Edit & Re-Trim GPX"
 }

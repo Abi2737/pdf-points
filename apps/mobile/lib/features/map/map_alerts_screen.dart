@@ -17,7 +17,6 @@ import 'controllers/map_gps_actions_helper.dart';
 import 'controllers/poiana_map_focus_helper.dart';
 import 'sheets/alert_detail_sheet.dart';
 import 'sheets/alerts_composer_sheet.dart';
-import 'sheets/gpx_tracks_sheet.dart';
 import 'sheets/instructor_pin_sheet.dart';
 import 'sheets/poiana_ski_explorer_sheet.dart';
 import 'widgets/map_alert_helpers.dart';
@@ -107,6 +106,18 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
     AppSnackBar.instance.showInfo(msg);
   }
 
+  void _focusRequestedTrack(String focusId, List<GpxTrack> savedTracks) {
+    ref.read(trackingControllerProvider.notifier).requestMapFocusTrack(null);
+    final match = savedTracks.where((t) => t.id == focusId).firstOrNull;
+    if (match == null) return;
+    setState(() => _highlightedTrackId = match.id);
+    final pts = GpxLogic.decodePolyline(match.simplifiedPolyline);
+    if (pts.isNotEmpty) {
+      final mid = pts[pts.length ~/ 2];
+      _centerMap(LatLng(mid.lat, mid.lng), zoom: 14.3);
+    }
+  }
+
   Future<void> _openTrimForDraft(GpxDraftForTrim draft) => openMapTrimForDraft(
         context: context,
         ref: ref,
@@ -194,7 +205,8 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           : null,
     );
 
-    // Auto-center the map once when the user's real GPS position arrives for the first time
+    // Auto-center the map once when the user's real GPS position arrives or when
+    // a track focus is requested from Settings -> My GPX Tracks.
     ref.listen<TrackingState>(trackingControllerProvider, (prev, next) {
       if (prev?.currentPosition == null && next.currentPosition != null) {
         _centerMap(
@@ -202,7 +214,18 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
           zoom: 15.0,
         );
       }
+      final focusId = next.pendingMapFocusTrackId;
+      if (focusId != null && focusId != prev?.pendingMapFocusTrackId) {
+        _focusRequestedTrack(focusId, savedTracks);
+      }
     });
+
+    if (tracking.pendingMapFocusTrackId != null) {
+      final focusId = tracking.pendingMapFocusTrackId!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusRequestedTrack(focusId, savedTracks);
+      });
+    }
 
     final surfaceCardColor =
         isDark ? const Color(0xF5132020) : Colors.white.withValues(alpha: 0.96);
@@ -271,7 +294,7 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             postavaruUp: _postavaruUp,
             showPistesLayer: _showPistesLayer,
             hasCurrentPosition: tracking.currentPosition != null,
-            savedTracksCount: savedTracks.length,
+            savedTracksCount: savedTracks.length + tracking.pendingDrafts.length,
             hasHighlightedTrack: _highlightedTrackId != null,
             surfaceCardColor: surfaceCardColor,
             borderColor: borderColor,
@@ -281,27 +304,23 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
             onTogglePistes: () =>
                 setState(() => _showPistesLayer = !_showPistesLayer),
             onCenterGps: _onCenterGps,
-            onOpenGpxTracks: () => showGpxTracksSheet(
+            onOpenGpxTracks: () => openMapGpxTracksSheet(
               context: context,
-              sourceTracks: savedTracks,
-              l10n: l10n,
+              ref: ref,
+              savedTracks: savedTracks,
+              contextTitle: contextTitle,
+              hasCamp: hasCamp,
+              campId: bundle?.camp.id,
+              currentUserUid: user?.uid,
+              canManageCamp: hasCamp &&
+                  (user.isAdmin || bundle.camp.managerIds.contains(user.uid)),
               highlightedTrackId: _highlightedTrackId,
-              onShowOnMap: (t) {
-                setState(() => _highlightedTrackId = t.id);
-                final pts = GpxLogic.decodePolyline(t.simplifiedPolyline);
-                if (pts.isNotEmpty) {
-                  final mid = pts[pts.length ~/ 2];
-                  _centerMap(LatLng(mid.lat, mid.lng), zoom: 14.1);
-                }
+              onCenterMap: _centerMap,
+              onTrackHighlighted: (id) {
+                if (mounted) setState(() => _highlightedTrackId = id);
               },
-              onExportTrack: (t, {preferDirectDownload = false}) =>
-                  exportMapTrackGpx(
-                track: t,
-                campName: contextTitle,
-                l10n: ref.read(l10nProvider),
-                onSnack: _showSnack,
-                preferDirectDownload: preferDirectDownload,
-              ),
+              onSnack: _showSnack,
+              onOpenDraft: _openTrimForDraft,
             ),
           ),
           if (selectedFeature != null)

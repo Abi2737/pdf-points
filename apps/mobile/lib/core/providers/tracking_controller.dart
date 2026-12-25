@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/logic/gpx_logic.dart';
+import '../../domain/models/tracking_models.dart';
 import '../services/tracking/gpx_draft_storage.dart';
+import '../services/tracking/gpx_persistence_helper.dart';
 import '../services/tracking/gpx_track_builder.dart';
 import '../services/tracking/location_source_service.dart';
 import '../services/tracking/location_stream_manager.dart';
@@ -22,6 +24,7 @@ class TrackingController extends StateNotifier<TrackingState> {
   final LocationSourceService _locationSource;
   final LocationStreamManager _streams;
   final GpxTrackBuilder _trackBuilder;
+  final GpxPersistenceHelper _persistence;
 
   Timer? _boostExpiryTimer;
 
@@ -34,6 +37,10 @@ class TrackingController extends StateNotifier<TrackingState> {
         _locationSource = locationSource,
         _streams = LocationStreamManager(locationSource),
         _trackBuilder = trackBuilder,
+        _persistence = GpxPersistenceHelper(
+          storage: storage,
+          trackBuilder: trackBuilder,
+        ),
         super(const TrackingState()) {
     _loadLocalTrackingData();
   }
@@ -43,19 +50,50 @@ class TrackingController extends StateNotifier<TrackingState> {
     if (!mounted) return;
     state = state.copyWith(
       personalGpxTracks: loaded.personalTracks,
-      recoveredDraft: loaded.recoveredDraft,
+      pendingDrafts: loaded.pendingDrafts,
     );
   }
 
-  Future<void> discardDraft() async {
-    state = state.copyWith(clearRecoveredDraft: true);
-    await _storage.clearDraft();
+  Future<void> discardDraft({String? draftId}) async {
+    final remaining = await _persistence.removeDraft(
+      currentDrafts: state.pendingDrafts, draftId: draftId,
+    );
+    if (mounted) state = state.copyWith(pendingDrafts: remaining);
+  }
+
+  void requestMapFocusTrack(String? trackId) => state = state.copyWith(
+        pendingMapFocusTrackId: trackId,
+        clearPendingMapFocusTrackId: trackId == null,
+      );
+
+  Future<GpxDraftForTrim?> loadDraftForReTrim(
+    GpxTrack track, {
+    required bool isCampTrack,
+    String? campId,
+  }) =>
+      _persistence.loadDraftForReTrim(
+        track: track, isCampTrack: isCampTrack, campId: campId,
+      );
+
+  Future<void> deleteSavedTrack(
+    GpxTrack track, {
+    required bool isCampTrack,
+    String? campId,
+  }) async {
+    final nextPersonal = await _persistence.deleteTrack(
+      track: track,
+      isCampTrack: isCampTrack,
+      campId: campId,
+      currentPersonalTracks: state.personalGpxTracks,
+      trackingRepo: _ref.read(trackingAlertRepositoryProvider),
+    );
+    if (nextPersonal != null && mounted) {
+      state = state.copyWith(personalGpxTracks: nextPersonal);
+    }
   }
 
   Future<bool> openDeviceLocationSettings({bool locationService = false}) =>
-      _locationSource.openDeviceLocationSettings(
-        locationService: locationService,
-      );
+      _locationSource.openDeviceLocationSettings(locationService: locationService);
 
   /// Requests a single fresh real GPS fix to center the map on the user's real location.
   Future<GpxPoint?> fetchCurrentRealLocation() async {
@@ -74,10 +112,8 @@ class TrackingController extends StateNotifier<TrackingState> {
     state = state.copyWith(
       currentPosition: pt,
       insidePoianaGeofence: GpxLogic.isInsidePoianaGeofence(pt.lat, pt.lng),
-      gpsPermissionDenied: false,
-      clearGpsError: true,
-      isSimulatedDemo: false,
-      clearStatusNotice: true,
+      gpsPermissionDenied: false, clearGpsError: true,
+      isSimulatedDemo: false, clearStatusNotice: true,
     );
     return pt;
   }
@@ -110,7 +146,6 @@ class TrackingController extends StateNotifier<TrackingState> {
       gpsPermissionDenied: false,
       activeTrackPoints: const [],
       recordingStartedAt: now,
-      clearRecoveredDraft: true,
       clearStatusNotice: true,
     );
     if (!await _startLocationSource(highAccuracy: true)) {
@@ -131,7 +166,6 @@ class TrackingController extends StateNotifier<TrackingState> {
       gpsPermissionDenied: false,
       activeTrackPoints: const [],
       recordingStartedAt: DateTime.now().toUtc(),
-      clearRecoveredDraft: true,
       clearStatusNotice: true,
     );
     _startDemoSimulation();
@@ -168,17 +202,18 @@ class TrackingController extends StateNotifier<TrackingState> {
     }
 
     if (points.length < 2) {
-      await discardDraft();
+      await _storage.clearActiveRecordingDraft();
       return null;
     }
 
-    await _storage.persistActiveDraft(points, startedAt);
-    return GpxDraftForTrim(
+    final saved = await _persistence.saveStoppedRecordingDraft(
       points: points,
       startedAt: startedAt,
-      endedAt: points.last.timestamp,
-      suggestion: GpxLogic.suggestTrimRange(points),
+      stoppedAt: now,
+      currentDrafts: state.pendingDrafts,
     );
+    if (mounted) state = state.copyWith(pendingDrafts: saved.updatedDrafts);
+    return saved.draft;
   }
 
   /// Saves the visually-trimmed GPX track to the active camp or personal local history.
@@ -186,56 +221,40 @@ class TrackingController extends StateNotifier<TrackingState> {
     required List<GpxPoint> trimmedPoints,
     required String trackName,
     required GpxActivityType activityType,
+    String? draftId,
+    String? existingTrackId,
+    bool? forceCampTrack,
   }) async {
     if (trimmedPoints.length < 2) return null;
-
     final bundle = _ref.read(activeCampCoreBundleProvider).valueOrNull;
-    final user = _ref.read(currentUserProvider).valueOrNull;
     final day = bundle != null
         ? _ref.read(effectiveSkiDayProvider)
         : DateTime.now().toIso8601String().substring(0, 10);
-
-    if (bundle == null) {
-      final result = _trackBuilder.buildPersonalTrack(
-        trimmedPoints: trimmedPoints,
-        trackName: trackName,
-        activityType: activityType,
-        day: day,
-        user: user,
-      );
-      final nextPersonal = [result.track, ...state.personalGpxTracks];
-      state = state.copyWith(personalGpxTracks: nextPersonal);
-      await _storage.persistPersonalTracks(nextPersonal);
-      await discardDraft();
-      return result;
-    }
-
-    final result = _trackBuilder.buildCampTrack(
-      bundle: bundle,
+    final outcome = await _persistence.commitTrack(
       trimmedPoints: trimmedPoints,
       trackName: trackName,
       activityType: activityType,
+      bundle: bundle,
+      user: _ref.read(currentUserProvider).valueOrNull,
       day: day,
-      user: user,
+      currentPersonalTracks: state.personalGpxTracks,
+      trackingRepo: _ref.read(trackingAlertRepositoryProvider),
+      existingTrackId: existingTrackId,
+      forceCampTrack: forceCampTrack,
     );
-
-    await _ref.read(trackingAlertRepositoryProvider).saveGpxTrack(
-          campId: bundle.camp.id,
-          track: result.track,
-          gpxXmlContent: result.gpxXml,
-        );
-    await discardDraft();
-    return result;
+    if (outcome.updatedPersonal != null && mounted) {
+      state = state.copyWith(personalGpxTracks: outcome.updatedPersonal);
+    }
+    if (existingTrackId == null) await discardDraft(draftId: draftId);
+    return outcome.result;
   }
 
   Future<void> activateSearchBoost() async {
     final until = DateTime.now().add(kSearchBoostDuration);
     _boostExpiryTimer?.cancel();
     _boostExpiryTimer = Timer(kSearchBoostDuration, () {
-      if (!mounted) return;
-      state = state.copyWith(clearSearchBoost: true);
+      if (mounted) state = state.copyWith(clearSearchBoost: true);
     });
-
     state = state.copyWith(
       isSharingLocation: true,
       searchBoostUntil: until,
@@ -243,9 +262,7 @@ class TrackingController extends StateNotifier<TrackingState> {
     );
     await _startLocationSource(highAccuracy: true);
     final cur = state.currentPosition;
-    if (cur != null) {
-      await _publishLocation(cur, force: true);
-    }
+    if (cur != null) await _publishLocation(cur, force: true);
   }
 
   Future<void> stopSearchBoost() async {
@@ -274,14 +291,12 @@ class TrackingController extends StateNotifier<TrackingState> {
     return res.started;
   }
 
-  void _startDemoSimulation() {
-    _streams.startDemoSimulation(
-      onPoint: _onNewPoint,
-      isMounted: () => mounted,
-      shouldContinue: () => state.isRecordingGpx || state.isSharingLocation,
-      isRecording: () => state.isRecordingGpx,
-    );
-  }
+  void _startDemoSimulation() => _streams.startDemoSimulation(
+        onPoint: _onNewPoint,
+        isMounted: () => mounted,
+        shouldContinue: () => state.isRecordingGpx || state.isSharingLocation,
+        isRecording: () => state.isRecordingGpx,
+      );
 
   Future<void> _onNewPoint(
     GpxPoint point, {
@@ -340,16 +355,11 @@ class TrackingController extends StateNotifier<TrackingState> {
     final bundle = _ref.read(activeCampCoreBundleProvider).valueOrNull;
     final user = _ref.read(currentUserProvider).valueOrNull;
     if (bundle == null || user == null) return;
-
     state = state.copyWith(lastPublishedAt: now);
     await _ref.read(trackingAlertRepositoryProvider).upsertLiveLocation(
           campId: bundle.camp.id,
           location: _trackBuilder.buildLiveLocation(
-            bundle: bundle,
-            user: user,
-            point: point,
-            state: state,
-            now: now,
+            bundle: bundle, user: user, point: point, state: state, now: now,
           ),
         );
   }
@@ -357,14 +367,11 @@ class TrackingController extends StateNotifier<TrackingState> {
   Future<void> _stopStreamsIfIdle({required bool stopSharing}) async {
     await _streams.stopAll();
     releasePwaWakeLock();
-    if (stopSharing) {
-      _boostExpiryTimer?.cancel();
-      state = state.copyWith(
-        isSharingLocation: false,
-        wakeLockActive: false,
-        clearSearchBoost: true,
-      );
-    }
+    if (!stopSharing) return;
+    _boostExpiryTimer?.cancel();
+    state = state.copyWith(
+      isSharingLocation: false, wakeLockActive: false, clearSearchBoost: true,
+    );
   }
 
   Future<void> stopAll() async {
@@ -385,9 +392,7 @@ final trackingControllerProvider =
     StateNotifierProvider<TrackingController, TrackingState>((ref) {
   final ctrl = TrackingController(ref);
   ref.listen(currentUserProvider, (_, next) {
-    if (next.valueOrNull == null) {
-      ctrl.stopAll();
-    }
+    if (next.valueOrNull == null) ctrl.stopAll();
   });
   return ctrl;
 });

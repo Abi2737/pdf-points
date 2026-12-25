@@ -26,8 +26,11 @@ class GpxTrackBuilder {
     required GpxActivityType activityType,
     required String day,
     required AppUser? user,
+    String? existingTrackId,
   }) {
-    final trackId = 'gpx-${_uuid.v4().substring(0, 8)}';
+    final trackId = (existingTrackId != null && existingTrackId.isNotEmpty)
+        ? existingTrackId
+        : 'gpx-${_uuid.v4().substring(0, 8)}';
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final ownerUid = user?.uid ?? 'solo';
     final ownerName = user?.fullName ?? 'Solo';
@@ -67,8 +70,11 @@ class GpxTrackBuilder {
     required GpxActivityType activityType,
     required String day,
     required AppUser? user,
+    String? existingTrackId,
   }) {
-    final trackId = 'gpx-${_uuid.v4().substring(0, 8)}';
+    final trackId = (existingTrackId != null && existingTrackId.isNotEmpty)
+        ? existingTrackId
+        : 'gpx-${_uuid.v4().substring(0, 8)}';
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final ownerUid = user?.uid ?? 'solo';
     final ownerName = user?.fullName ?? 'Solo';
@@ -193,5 +199,55 @@ class GpxTrackBuilder {
       );
     }
     return points;
+  }
+
+  /// Reconstructs a [GpxDraftForTrim] for re-trimming an already saved [track],
+  /// preferring cached full-resolution points and falling back to its polyline.
+  GpxDraftForTrim? buildDraftForReTrim({
+    required GpxTrack track,
+    required List<GpxPoint>? cachedPoints,
+    required bool isCampTrack,
+    String? campId,
+  }) {
+    List<GpxPoint> pts;
+    if (cachedPoints != null && cachedPoints.length >= 2) {
+      pts = cachedPoints;
+    } else {
+      final decoded = GpxLogic.decodePolyline(track.simplifiedPolyline);
+      if (decoded.length < 2) return null;
+      final start =
+          DateTime.tryParse(track.startedAt)?.toUtc() ?? DateTime.now().toUtc();
+      final end = DateTime.tryParse(track.endedAt)?.toUtc() ??
+          start.add(
+            Duration(minutes: track.stats.durationMinutes.clamp(1, 600)),
+          );
+      final totalMs =
+          end.difference(start).inMilliseconds.clamp(1000, 86400000);
+      final stepMs = totalMs / (decoded.length - 1);
+      pts = [
+        for (var i = 0; i < decoded.length; i++)
+          GpxPoint(
+            lat: decoded[i].lat,
+            lng: decoded[i].lng,
+            altitudeM: 1200,
+            timestamp: start.add(Duration(milliseconds: (i * stepMs).round())),
+          ),
+      ];
+    }
+    return GpxDraftForTrim(
+      id: 'retrim-${track.id}',
+      points: pts,
+      startedAt: pts.first.timestamp,
+      endedAt: pts.last.timestamp,
+      suggestion: GpxTrimSuggestion(
+        startIndex: 0,
+        endIndex: pts.length - 1,
+      ),
+      isRecovered: false,
+      existingTrackId: track.id,
+      existingIsCampTrack: isCampTrack,
+      existingCampId: campId,
+      initialTitle: track.groupName ?? track.instructorName,
+    );
   }
 }

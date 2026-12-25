@@ -2180,4 +2180,113 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapFinishBasePin => 'Base';
+
+  @override
+  String get gpxBackDialogTitle => 'Close GPX editor?';
+
+  @override
+  String get gpxBackDialogBodyDraft =>
+      'This track hasn\'t been saved yet. You can keep it as a draft and finish editing later from \"My GPX Tracks\".';
+
+  @override
+  String get gpxBackDialogBodyReTrim =>
+      'Your trim changes haven\'t been saved yet.';
+
+  @override
+  String get gpxBackContinueBtn => 'Continue editing';
+
+  @override
+  String get gpxBackKeepDraftBtn => 'Keep as draft';
+
+  @override
+  String get gpxBackDiscardChangesBtn => 'Discard changes';
+
+  @override
+  String get gpxKeptAsDraftSnack => 'Kept as draft in My GPX Tracks.';
+
+  @override
+  String get gpxHistorySettingsTitle => 'My GPX Tracks';
+
+  @override
+  String get gpxHistoryScreenTitle => 'My GPX Tracks';
+
+  @override
+  String gpxHistoryDraftsBadge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unsaved drafts',
+      one: '1 unsaved draft',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gpxHistorySavedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved tracks',
+      one: '1 saved track',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gpxHistoryEmptyShort => 'No tracks recorded yet';
+
+  @override
+  String gpxHistoryDraftsHeader(int count) {
+    return 'Unsaved drafts ($count)';
+  }
+
+  @override
+  String gpxHistorySavedHeader(int count) {
+    return 'Saved tracks ($count)';
+  }
+
+  @override
+  String gpxHistoryDraftPointsLabel(int count) {
+    return '$count pts · unsaved';
+  }
+
+  @override
+  String get gpxHistorySoloTag => 'Solo';
+
+  @override
+  String get gpxHistoryCampTag => 'Camp';
+
+  @override
+  String get gpxHistoryReTrimBtn => 'Re-Trim';
+
+  @override
+  String get gpxHistoryDeleteTitle => 'Delete GPX track?';
+
+  @override
+  String gpxHistoryDeleteBody(String name) {
+    return 'Are you sure you want to permanently delete \"$name\"?';
+  }
+
+  @override
+  String get gpxHistoryDeletedSnack => 'GPX track deleted.';
+
+  @override
+  String get gpxDraftDeletedSnack => 'GPX draft deleted.';
+
+  @override
+  String get gpxHistoryEmptyTitle => 'No GPX tracks yet';
+
+  @override
+  String get gpxHistoryEmptySubtitle =>
+      'Tap \"Rec GPX\" in the Map tab to record your runs. Any stopped recording appears here automatically even if you close the modal by mistake.';
+
+  @override
+  String get gpxHistoryGoToMapBtn => 'Open Map';
+
+  @override
+  String get gpxHistoryColleaguesHint =>
+      'Colleagues\' camp tracks can be viewed from the Tracks button on the Map.';
+
+  @override
+  String get gpxReTrimTitle => 'Edit & Re-Trim GPX';
 }

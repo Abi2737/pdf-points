@@ -25,19 +25,33 @@ const Duration kSearchBoostPublishInterval = Duration(seconds: 30);
 const Duration kSearchBoostDuration = Duration(minutes: 20);
 
 class GpxDraftForTrim {
+  final String id;
   final List<GpxPoint> points;
   final DateTime startedAt;
   final DateTime endedAt;
   final GpxTrimSuggestion suggestion;
   final bool isRecovered;
+  final String? existingTrackId;
+  final bool? existingIsCampTrack;
+  final String? existingCampId;
+  final String? initialTitle;
 
   const GpxDraftForTrim({
+    this.id = 'draft-current',
     required this.points,
     required this.startedAt,
     required this.endedAt,
     required this.suggestion,
     this.isRecovered = false,
+    this.existingTrackId,
+    this.existingIsCampTrack,
+    this.existingCampId,
+    this.initialTitle,
   });
+
+  bool get isReTrim => existingTrackId != null && existingTrackId!.isNotEmpty;
+
+  GpxTrackStats get stats => GpxLogic.computeStats(points);
 }
 
 enum GpsErrorKind {
@@ -61,8 +75,9 @@ class TrackingState {
   final bool gpsPermissionDenied;
   final GpsErrorKind? gpsErrorKind;
   final String? statusNotice;
-  final GpxDraftForTrim? recoveredDraft;
+  final List<GpxDraftForTrim> pendingDrafts;
   final List<GpxTrack> personalGpxTracks;
+  final String? pendingMapFocusTrackId;
 
   const TrackingState({
     this.isRecordingGpx = false,
@@ -78,9 +93,14 @@ class TrackingState {
     this.gpsPermissionDenied = false,
     this.gpsErrorKind,
     this.statusNotice,
-    this.recoveredDraft,
+    this.pendingDrafts = const [],
     this.personalGpxTracks = const [],
+    this.pendingMapFocusTrackId,
   });
+
+  /// Latest unsaved/recovered draft for quick 1-tap banner recovery on Map.
+  GpxDraftForTrim? get recoveredDraft =>
+      pendingDrafts.isNotEmpty ? pendingDrafts.first : null;
 
   bool get isSearchBoostActive =>
       searchBoostUntil != null && DateTime.now().isBefore(searchBoostUntil!);
@@ -105,9 +125,10 @@ class TrackingState {
     bool clearGpsError = false,
     String? statusNotice,
     bool clearStatusNotice = false,
-    GpxDraftForTrim? recoveredDraft,
-    bool clearRecoveredDraft = false,
+    List<GpxDraftForTrim>? pendingDrafts,
     List<GpxTrack>? personalGpxTracks,
+    String? pendingMapFocusTrackId,
+    bool clearPendingMapFocusTrackId = false,
   }) {
     return TrackingState(
       isRecordingGpx: isRecordingGpx ?? this.isRecordingGpx,
@@ -128,9 +149,11 @@ class TrackingState {
           clearGpsError ? null : (gpsErrorKind ?? this.gpsErrorKind),
       statusNotice:
           clearStatusNotice ? null : (statusNotice ?? this.statusNotice),
-      recoveredDraft:
-          clearRecoveredDraft ? null : (recoveredDraft ?? this.recoveredDraft),
+      pendingDrafts: pendingDrafts ?? this.pendingDrafts,
       personalGpxTracks: personalGpxTracks ?? this.personalGpxTracks,
+      pendingMapFocusTrackId: clearPendingMapFocusTrackId
+          ? null
+          : (pendingMapFocusTrackId ?? this.pendingMapFocusTrackId),
     );
   }
 }

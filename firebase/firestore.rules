@@ -343,7 +343,9 @@ service cloud.firestore {
         allow create, update: if canManageCamp(campId) || (
           isEnrolledInCamp(campId) && request.resource.data.instructorUid == request.auth.uid
         );
-        allow delete: if canManageCamp(campId);
+        allow delete: if canManageCamp(campId) || (
+          isEnrolledInCamp(campId) && resource.data.instructorUid == request.auth.uid
+        );
       }
 
       // Immutable audit logs

@@ -125,4 +125,25 @@ class FirebaseTrackingAlertRepository implements TrackingAlertRepository {
         .doc(track.id)
         .set(track.toJson());
   }
+
+  @override
+  Future<void> deleteGpxTrack({
+    required String campId,
+    required String trackId,
+    String? storagePath,
+  }) async {
+    await _db
+        .collection('camps')
+        .doc(campId)
+        .collection('gpxTracks')
+        .doc(trackId)
+        .delete();
+    if (storagePath != null && storagePath.isNotEmpty) {
+      try {
+        await _storage.ref(storagePath).delete();
+      } catch (_) {
+        // Storage object may already be missing or offline; Firestore doc is removed.
+      }
+    }
+  }
 }

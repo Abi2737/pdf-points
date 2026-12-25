@@ -2198,4 +2198,113 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get mapFinishBasePin => 'Bază';
+
+  @override
+  String get gpxBackDialogTitle => 'Închizi editorul GPX?';
+
+  @override
+  String get gpxBackDialogBodyDraft =>
+      'Traseul nu a fost salvat încă. Îl poți păstra ca draft și îl poți edita mai târziu din „Traseele mele GPX”.';
+
+  @override
+  String get gpxBackDialogBodyReTrim =>
+      'Modificările de trim nu au fost salvate încă.';
+
+  @override
+  String get gpxBackContinueBtn => 'Continuă editarea';
+
+  @override
+  String get gpxBackKeepDraftBtn => 'Păstrează ca draft';
+
+  @override
+  String get gpxBackDiscardChangesBtn => 'Renunță la modificări';
+
+  @override
+  String get gpxKeptAsDraftSnack => 'Păstrat ca draft în Traseele mele GPX.';
+
+  @override
+  String get gpxHistorySettingsTitle => 'Traseele mele GPX';
+
+  @override
+  String get gpxHistoryScreenTitle => 'Traseele mele GPX';
+
+  @override
+  String gpxHistoryDraftsBadge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count draft-uri nesalvate',
+      one: '1 draft nesalvat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gpxHistorySavedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trasee salvate',
+      one: '1 traseu salvat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gpxHistoryEmptyShort => 'Niciun traseu înregistrat încă';
+
+  @override
+  String gpxHistoryDraftsHeader(int count) {
+    return 'Draft-uri nesalvate ($count)';
+  }
+
+  @override
+  String gpxHistorySavedHeader(int count) {
+    return 'Trasee salvate ($count)';
+  }
+
+  @override
+  String gpxHistoryDraftPointsLabel(int count) {
+    return '$count pct · nesalvat';
+  }
+
+  @override
+  String get gpxHistorySoloTag => 'Solo';
+
+  @override
+  String get gpxHistoryCampTag => 'Tabără';
+
+  @override
+  String get gpxHistoryReTrimBtn => 'Re-Trim';
+
+  @override
+  String get gpxHistoryDeleteTitle => 'Ștergi traseul GPX?';
+
+  @override
+  String gpxHistoryDeleteBody(String name) {
+    return 'Sigur vrei să ștergi definitiv „$name”?';
+  }
+
+  @override
+  String get gpxHistoryDeletedSnack => 'Traseul GPX a fost șters.';
+
+  @override
+  String get gpxDraftDeletedSnack => 'Draft-ul GPX a fost șters.';
+
+  @override
+  String get gpxHistoryEmptyTitle => 'Niciun traseu GPX încă';
+
+  @override
+  String get gpxHistoryEmptySubtitle =>
+      'Pornește „Rec GPX” din tab-ul Hartă pentru a înregistra coborârile. Orice înregistrare oprită apare automat aici chiar dacă închizi modalul din greșeală.';
+
+  @override
+  String get gpxHistoryGoToMapBtn => 'Deschide Harta';
+
+  @override
+  String get gpxHistoryColleaguesHint =>
+      'Traseele colegilor din tabără pot fi văzute din iconița Trasee de pe Hartă.';
+
+  @override
+  String get gpxReTrimTitle => 'Editează & Re-Trim GPX';
 }

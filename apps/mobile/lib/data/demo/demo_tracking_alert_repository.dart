@@ -95,4 +95,18 @@ class LocalDemoTrackingAlertRepository implements TrackingAlertRepository {
     _store.bundles[campId] = b.copyWith(gpxTracks: next);
     await _store.persist();
   }
+
+  @override
+  Future<void> deleteGpxTrack({
+    required String campId,
+    required String trackId,
+    String? storagePath,
+  }) async {
+    await _store.ensureLoaded();
+    final b = _store.bundles[campId];
+    if (b == null) return;
+    final next = b.gpxTracks.where((t) => t.id != trackId).toList();
+    _store.bundles[campId] = b.copyWith(gpxTracks: next);
+    await _store.persist();
+  }
 }

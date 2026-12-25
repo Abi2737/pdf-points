@@ -28,4 +28,11 @@ abstract class TrackingAlertRepository {
     required GpxTrack track,
     required String gpxXmlContent,
   });
+
+  /// Deletes a saved GPX track metadata document (and best-effort its Storage object).
+  Future<void> deleteGpxTrack({
+    required String campId,
+    required String trackId,
+    String? storagePath,
+  });
 }

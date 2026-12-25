@@ -6,8 +6,12 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/tracking_controller.dart';
 import '../../../domain/logic/gpx_logic.dart';
+import '../../../domain/models/tracking_models.dart';
 import '../gpx_trim_sheet.dart';
+import '../sheets/gpx_tracks_sheet.dart';
 import '../sheets/location_permission_sheet.dart';
+import '../widgets/gpx_trim_dialogs.dart';
+import '../widgets/map_alert_helpers.dart';
 
 typedef MapCenterCallback = void Function(LatLng target, {double zoom});
 
@@ -174,4 +178,87 @@ Future<void> handleMapToggleLocationShare({
       },
     );
   }
+}
+
+/// Opens the Map GPX Tracks & Drafts sheet with full draft resume, Re-Trim,
+/// delete, map focus, and Strava export handlers.
+Future<void> openMapGpxTracksSheet({
+  required BuildContext context,
+  required WidgetRef ref,
+  required List<GpxTrack> savedTracks,
+  required String contextTitle,
+  required bool hasCamp,
+  required String? campId,
+  required String? currentUserUid,
+  required bool canManageCamp,
+  required String? highlightedTrackId,
+  required MapCenterCallback onCenterMap,
+  required ValueChanged<String?> onTrackHighlighted,
+  required ValueChanged<String> onSnack,
+  required Future<void> Function(GpxDraftForTrim draft) onOpenDraft,
+}) {
+  final l10n = ref.read(l10nProvider);
+  final tracking = ref.read(trackingControllerProvider);
+  return showGpxTracksSheet(
+    context: context,
+    sourceTracks: savedTracks,
+    pendingDrafts: tracking.pendingDrafts,
+    currentUserUid: currentUserUid,
+    canManageCamp: canManageCamp,
+    l10n: l10n,
+    highlightedTrackId: highlightedTrackId,
+    onOpenDraft: onOpenDraft,
+    onDeleteDraft: (d) async {
+      final ok = await showConfirmDiscardGpxDialog(
+        context: context,
+        l10n: ref.read(l10nProvider),
+      );
+      if (!ok) return;
+      await ref
+          .read(trackingControllerProvider.notifier)
+          .discardDraft(draftId: d.id);
+      onSnack(ref.read(l10nProvider).gpxDraftDeletedSnack);
+    },
+    onShowOnMap: (t) {
+      onTrackHighlighted(t.id);
+      final pts = GpxLogic.decodePolyline(t.simplifiedPolyline);
+      if (pts.isNotEmpty) {
+        final mid = pts[pts.length ~/ 2];
+        onCenterMap(LatLng(mid.lat, mid.lng), zoom: 14.1);
+      }
+    },
+    onReTrimTrack: (t) async {
+      final draft = await ref
+          .read(trackingControllerProvider.notifier)
+          .loadDraftForReTrim(t, isCampTrack: hasCamp, campId: campId);
+      if (draft != null && context.mounted) {
+        await onOpenDraft(draft);
+      }
+    },
+    onDeleteTrack: (t) async {
+      final curL10n = ref.read(l10nProvider);
+      final ok = await showConfirmDeleteSavedGpxDialog(
+        context: context,
+        l10n: curL10n,
+        trackName: t.groupName ?? t.instructorName,
+      );
+      if (!ok) return;
+      await ref.read(trackingControllerProvider.notifier).deleteSavedTrack(
+            t,
+            isCampTrack: hasCamp,
+            campId: campId,
+          );
+      if (highlightedTrackId == t.id) {
+        onTrackHighlighted(null);
+      }
+      onSnack(curL10n.gpxHistoryDeletedSnack);
+    },
+    onExportTrack: (t, {preferDirectDownload = false}) => exportMapTrackGpx(
+      track: t,
+      campName: contextTitle,
+      l10n: ref.read(l10nProvider),
+      onSnack: onSnack,
+      preferDirectDownload: preferDirectDownload,
+    ),
+  );
 }

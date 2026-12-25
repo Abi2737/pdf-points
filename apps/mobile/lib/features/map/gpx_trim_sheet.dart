@@ -11,7 +11,6 @@ import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 import '../../core/l10n/l10n_formatters.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_modal.dart';
 import '../../core/utils/gpx_platform_helper.dart';
 import '../../domain/logic/gpx_analyzer.dart';
@@ -21,6 +20,7 @@ import '../../l10n/generated/app_localizations.dart';
 import 'controllers/gpx_missed_lift_helper.dart';
 import 'widgets/gpx_analysis_insights_card.dart';
 import 'widgets/gpx_trim_controls.dart';
+import 'widgets/gpx_trim_dialogs.dart';
 import 'widgets/gpx_trim_map_preview.dart';
 
 export 'widgets/elevation_trim_scrubber.dart';
@@ -43,15 +43,28 @@ Future<SavedGpxResult?> showGpxTrimAndExportSheet({
       WoltModalSheetPage(
         hasSabGradient: false,
         forceMaxHeight: true,
-        topBarTitle: _TrimTopTitle(isRecovered: draft.isRecovered),
+        topBarTitle: _TrimTopTitle(
+          isRecovered: draft.isRecovered,
+          isReTrim: draft.isReTrim,
+        ),
         isTopBarLayerAlwaysVisible: true,
+        trailingNavBarWidget: IconButton(
+          key: const Key('gpx_trim_close_btn'),
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.of(sheetCtx).maybePop(),
+        ),
         child: _GpxTrimSheetBody(
           draft: draft,
           camp: camp,
-          defaultTrackName: defaultTrackName,
+          defaultTrackName: draft.initialTitle ?? defaultTrackName,
           onDone: (result) => Navigator.of(sheetCtx).pop(result),
+          onKeepAsDraft: () => Navigator.of(sheetCtx).pop(null),
           onDiscardConfirmed: () async {
-            await ref.read(trackingControllerProvider.notifier).discardDraft();
+            if (!draft.isReTrim) {
+              await ref
+                  .read(trackingControllerProvider.notifier)
+                  .discardDraft(draftId: draft.id);
+            }
             if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(null);
           },
         ),
@@ -62,14 +75,18 @@ Future<SavedGpxResult?> showGpxTrimAndExportSheet({
 
 class _TrimTopTitle extends ConsumerWidget {
   final bool isRecovered;
+  final bool isReTrim;
 
-  const _TrimTopTitle({required this.isRecovered});
+  const _TrimTopTitle({required this.isRecovered, required this.isReTrim});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = ref.watch(l10nProvider);
+    final title = isReTrim
+        ? l10n.gpxReTrimTitle
+        : (isRecovered ? l10n.gpxRecoveredTrackTitle : l10n.gpxTrimSaveTitle);
     return Text(
-      isRecovered ? l10n.gpxRecoveredTrackTitle : l10n.gpxTrimSaveTitle,
+      title,
       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
     );
   }
@@ -80,6 +97,7 @@ class _GpxTrimSheetBody extends ConsumerStatefulWidget {
   final Camp? camp;
   final String defaultTrackName;
   final void Function(SavedGpxResult result) onDone;
+  final VoidCallback onKeepAsDraft;
   final Future<void> Function() onDiscardConfirmed;
 
   const _GpxTrimSheetBody({
@@ -87,6 +105,7 @@ class _GpxTrimSheetBody extends ConsumerStatefulWidget {
     this.camp,
     required this.defaultTrackName,
     required this.onDone,
+    required this.onKeepAsDraft,
     required this.onDiscardConfirmed,
   });
 
@@ -143,6 +162,9 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             trimmedPoints: _trimmedPoints,
             trackName: _trackName,
             activityType: _activityType,
+            draftId: widget.draft.isReTrim ? null : widget.draft.id,
+            existingTrackId: widget.draft.existingTrackId,
+            forceCampTrack: widget.draft.existingIsCampTrack,
           );
       _savedResult = res;
       return res;
@@ -217,27 +239,40 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
   }
 
   Future<void> _confirmDiscard(AppLocalizations l10n) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.discardGpxDialogTitle),
-        content: Text(l10n.discardGpxDialogBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const Key('confirm_discard_gpx_btn'),
-            style: FilledButton.styleFrom(backgroundColor: AppTheme.crimson),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.discardGpxConfirmBtn),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
+    if (widget.draft.isReTrim) {
       await widget.onDiscardConfirmed();
+      return;
+    }
+    final confirmed = await showConfirmDiscardGpxDialog(
+      context: context,
+      l10n: l10n,
+    );
+    if (confirmed) {
+      await widget.onDiscardConfirmed();
+    }
+  }
+
+  Future<void> _handleBackAttempt() async {
+    if (_busy) return;
+    if (_savedResult != null) {
+      widget.onDone(_savedResult!);
+      return;
+    }
+    final l10n = ref.read(l10nProvider);
+    final action = await showGpxBackGuardDialog(
+      context: context,
+      l10n: l10n,
+      isReTrim: widget.draft.isReTrim,
+    );
+    if (!mounted) return;
+    switch (action) {
+      case GpxBackAction.continueEditing:
+        return;
+      case GpxBackAction.keepAsDraft:
+        AppSnackBar.instance.showInfo(l10n.gpxKeptAsDraftSnack);
+        widget.onKeepAsDraft();
+      case GpxBackAction.discard:
+        await widget.onDiscardConfirmed();
     }
   }
 
@@ -258,9 +293,14 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
       manualLiftEvents: dayManualLifts.cast(),
     );
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-      child: Column(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBackAttempt();
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -345,6 +385,7 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
             onDiscard: () => _confirmDiscard(l10n),
           ),
         ],
+      ),
       ),
     );
   }

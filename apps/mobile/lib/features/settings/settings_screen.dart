@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/auth/biometric_controller.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/offline_map_controller.dart';
+import '../../core/providers/tracking_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/camp_models.dart';
 import '../camps/camp_creation_sheets.dart';
@@ -108,6 +109,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final biometricEnabled = biometric.isEnabledFor(user?.uid);
     final poianaLifts = ref.watch(poianaLiftsStatusProvider);
     final offlineMapState = ref.watch(offlineMapControllerProvider);
+    final trackingState = ref.watch(trackingControllerProvider);
+    final campOwnTracksCount = bundle != null
+        ? bundle.gpxTracks
+            .where((t) => user == null || t.instructorUid == user.uid)
+            .length
+        : 0;
+    final campTrackIds = bundle != null
+        ? bundle.gpxTracks.map((t) => t.id).toSet()
+        : const <String>{};
+    final soloUniqueCount = trackingState.personalGpxTracks
+        .where((t) => !campTrackIds.contains(t.id))
+        .length;
+    final gpxSavedCount = campOwnTracksCount + soloUniqueCount;
     final todayIso = todayLiftVerificationIso();
     final confirmedLiftsToday =
         poianaLifts.where((l) => l.verifiedDay == todayIso).length;
@@ -178,6 +192,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onOpenLiftPoints: () => context.push('/settings/lift-points'),
                 offlineMapState: offlineMapState,
                 onOpenOfflineMap: () => showOfflineMapSheet(context),
+                gpxDraftsCount: trackingState.pendingDrafts.length,
+                gpxSavedCount: gpxSavedCount,
+                onOpenGpxHistory: () => context.push('/settings/gpx-history'),
               ),
             ],
             if (user != null && user.canApproveInstructors) ...[

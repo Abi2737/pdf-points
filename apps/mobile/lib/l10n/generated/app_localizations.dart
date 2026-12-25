@@ -3773,6 +3773,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Base'**
   String get mapFinishBasePin;
+
+  /// No description provided for @gpxBackDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close GPX editor?'**
+  String get gpxBackDialogTitle;
+
+  /// No description provided for @gpxBackDialogBodyDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'This track hasn\'t been saved yet. You can keep it as a draft and finish editing later from \"My GPX Tracks\".'**
+  String get gpxBackDialogBodyDraft;
+
+  /// No description provided for @gpxBackDialogBodyReTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Your trim changes haven\'t been saved yet.'**
+  String get gpxBackDialogBodyReTrim;
+
+  /// No description provided for @gpxBackContinueBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue editing'**
+  String get gpxBackContinueBtn;
+
+  /// No description provided for @gpxBackKeepDraftBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as draft'**
+  String get gpxBackKeepDraftBtn;
+
+  /// No description provided for @gpxBackDiscardChangesBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get gpxBackDiscardChangesBtn;
+
+  /// No description provided for @gpxKeptAsDraftSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept as draft in My GPX Tracks.'**
+  String get gpxKeptAsDraftSnack;
+
+  /// No description provided for @gpxHistorySettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My GPX Tracks'**
+  String get gpxHistorySettingsTitle;
+
+  /// No description provided for @gpxHistoryScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My GPX Tracks'**
+  String get gpxHistoryScreenTitle;
+
+  /// No description provided for @gpxHistoryDraftsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unsaved draft} other{{count} unsaved drafts}}'**
+  String gpxHistoryDraftsBadge(int count);
+
+  /// No description provided for @gpxHistorySavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 saved track} other{{count} saved tracks}}'**
+  String gpxHistorySavedCount(int count);
+
+  /// No description provided for @gpxHistoryEmptyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracks recorded yet'**
+  String get gpxHistoryEmptyShort;
+
+  /// No description provided for @gpxHistoryDraftsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved drafts ({count})'**
+  String gpxHistoryDraftsHeader(int count);
+
+  /// No description provided for @gpxHistorySavedHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved tracks ({count})'**
+  String gpxHistorySavedHeader(int count);
+
+  /// No description provided for @gpxHistoryDraftPointsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pts · unsaved'**
+  String gpxHistoryDraftPointsLabel(int count);
+
+  /// No description provided for @gpxHistorySoloTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo'**
+  String get gpxHistorySoloTag;
+
+  /// No description provided for @gpxHistoryCampTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp'**
+  String get gpxHistoryCampTag;
+
+  /// No description provided for @gpxHistoryReTrimBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-Trim'**
+  String get gpxHistoryReTrimBtn;
+
+  /// No description provided for @gpxHistoryDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete GPX track?'**
+  String get gpxHistoryDeleteTitle;
+
+  /// No description provided for @gpxHistoryDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to permanently delete \"{name}\"?'**
+  String gpxHistoryDeleteBody(String name);
+
+  /// No description provided for @gpxHistoryDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX track deleted.'**
+  String get gpxHistoryDeletedSnack;
+
+  /// No description provided for @gpxDraftDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX draft deleted.'**
+  String get gpxDraftDeletedSnack;
+
+  /// No description provided for @gpxHistoryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No GPX tracks yet'**
+  String get gpxHistoryEmptyTitle;
+
+  /// No description provided for @gpxHistoryEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Rec GPX\" in the Map tab to record your runs. Any stopped recording appears here automatically even if you close the modal by mistake.'**
+  String get gpxHistoryEmptySubtitle;
+
+  /// No description provided for @gpxHistoryGoToMapBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Map'**
+  String get gpxHistoryGoToMapBtn;
+
+  /// No description provided for @gpxHistoryColleaguesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Colleagues\' camp tracks can be viewed from the Tracks button on the Map.'**
+  String get gpxHistoryColleaguesHint;
+
+  /// No description provided for @gpxReTrimTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit & Re-Trim GPX'**
+  String get gpxReTrimTitle;
 }
 
 class _AppLocalizationsDelegate

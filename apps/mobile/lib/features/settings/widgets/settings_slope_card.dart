@@ -14,6 +14,9 @@ class SettingsSlopeCard extends StatelessWidget {
   final VoidCallback onOpenLiftPoints;
   final OfflineMapState offlineMapState;
   final VoidCallback onOpenOfflineMap;
+  final int gpxDraftsCount;
+  final int gpxSavedCount;
+  final VoidCallback onOpenGpxHistory;
 
   const SettingsSlopeCard({
     super.key,
@@ -23,6 +26,9 @@ class SettingsSlopeCard extends StatelessWidget {
     required this.onOpenLiftPoints,
     required this.offlineMapState,
     required this.onOpenOfflineMap,
+    required this.gpxDraftsCount,
+    required this.gpxSavedCount,
+    required this.onOpenGpxHistory,
   });
 
   @override
@@ -223,9 +229,125 @@ class SettingsSlopeCard extends StatelessWidget {
                 ),
               ),
             ),
+            _SettingsGpxHistoryRow(
+              l10n: l10n,
+              iconTheme: iconTheme,
+              chevronColor: ui.onSurfaceColor.withValues(alpha: 0.45),
+              draftsCount: gpxDraftsCount,
+              savedCount: gpxSavedCount,
+              onTap: onOpenGpxHistory,
+            ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _SettingsGpxHistoryRow extends StatelessWidget {
+  final AppLocalizations l10n;
+  final IconThemeData iconTheme;
+  final Color chevronColor;
+  final int draftsCount;
+  final int savedCount;
+  final VoidCallback onTap;
+
+  const _SettingsGpxHistoryRow({
+    required this.l10n,
+    required this.iconTheme,
+    required this.chevronColor,
+    required this.draftsCount,
+    required this.savedCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasDrafts = draftsCount > 0;
+    final subtitle = hasDrafts
+        ? (savedCount > 0
+            ? '${l10n.gpxHistoryDraftsBadge(draftsCount)} · ${l10n.gpxHistorySavedCount(savedCount)}'
+            : l10n.gpxHistoryDraftsBadge(draftsCount))
+        : (savedCount > 0
+            ? l10n.gpxHistorySavedCount(savedCount)
+            : l10n.gpxHistoryEmptyShort);
+    final subColor = hasDrafts
+        ? AppTheme.amber
+        : (savedCount > 0
+            ? AppTheme.accentPrimary(context)
+            : AppTheme.mutedText(context));
+
+    return InkWell(
+      key: const Key('settings_gpx_history_btn'),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            SettingsRowIcon(
+              icon: Icons.route_rounded,
+              iconThemeData: iconTheme,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.gpxHistorySettingsTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: subColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (hasDrafts) ...[
+              const SizedBox(width: 8),
+              Container(
+                key: const Key('settings_gpx_drafts_badge'),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppTheme.amber.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppTheme.amber.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Text(
+                  '$draftsCount',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.amber,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: 4),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: chevronColor,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
