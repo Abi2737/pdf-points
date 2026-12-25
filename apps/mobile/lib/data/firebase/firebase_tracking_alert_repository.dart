@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
@@ -113,17 +115,34 @@ class FirebaseTrackingAlertRepository implements TrackingAlertRepository {
     required GpxTrack track,
     required String gpxXmlContent,
   }) async {
-    final storageRef = _storage.ref(track.storagePath);
-    await storageRef.putString(
-      gpxXmlContent,
-      metadata: SettableMetadata(contentType: 'application/gpx+xml'),
-    );
-    await _db
-        .collection('camps')
-        .doc(campId)
-        .collection('gpxTracks')
-        .doc(track.id)
-        .set(track.toJson());
+    // 1. Persist metadata + polyline in Firestore first. On mobile, Firestore
+    // queues writes in local offline persistence immediately; do not hang if
+    // offline on the slope waiting for server acknowledgement.
+    try {
+      await _db
+          .collection('camps')
+          .doc(campId)
+          .collection('gpxTracks')
+          .doc(track.id)
+          .set(track.toJson())
+          .timeout(const Duration(seconds: 4));
+    } on TimeoutException {
+      // Queued locally by Firestore persistence; will sync when back online.
+    }
+
+    // 2. Upload full XML to Firebase Storage best-effort so Storage rules,
+    // quota, or offline state never block saving or sharing the local GPX file.
+    try {
+      final storageRef = _storage.ref(track.storagePath);
+      await storageRef
+          .putString(
+            gpxXmlContent,
+            metadata: SettableMetadata(contentType: 'application/gpx+xml'),
+          )
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Non-fatal: full points are also cached locally and polyline is in Firestore.
+    }
   }
 
   @override

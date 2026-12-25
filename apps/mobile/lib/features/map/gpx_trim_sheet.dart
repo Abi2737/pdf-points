@@ -1,18 +1,15 @@
-import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:wolt_modal_sheet/wolt_modal_sheet.dart';
 
 import '../../core/l10n/l10n_formatters.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/tracking_controller.dart';
 import '../../core/ui/app_modal.dart';
-import '../../core/utils/gpx_platform_helper.dart';
+import '../../core/utils/gpx_file_share_helper.dart';
 import '../../domain/logic/gpx_analyzer.dart';
 import '../../domain/logic/gpx_logic.dart';
 import '../../domain/models/camp_models.dart';
@@ -34,6 +31,7 @@ Future<SavedGpxResult?> showGpxTrimAndExportSheet({
   Camp? camp,
   required String defaultTrackName,
 }) async {
+  AppSnackBar.instance.clear();
   return WoltModalSheet.show<SavedGpxResult?>(
     context: context,
     useRootNavigator: true,
@@ -168,6 +166,9 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
           );
       _savedResult = res;
       return res;
+    } catch (e) {
+      AppSnackBar.instance.showError('$e');
+      return null;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -176,57 +177,31 @@ class _GpxTrimSheetBodyState extends ConsumerState<_GpxTrimSheetBody> {
   Future<void> _handleSaveAndShare() async {
     final res = await _ensureSaved();
     if (res == null || !mounted) return;
-    bool sharedOk = false;
-    try {
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            Uint8List.fromList(utf8.encode(res.gpxXml)),
-            name: res.filename,
-            mimeType: 'application/gpx+xml',
-          ),
-        ],
-        subject: 'Strava GPX — $_trackName',
-        text:
-            '$_trackName · ${res.track.stats.distanceKm} km · ${res.track.stats.verticalDropM.toInt()}m↓',
-      );
-      sharedOk = true;
-    } catch (_) {
-      // Some desktop/mobile browsers disallow .gpx in navigator.share — fallback to direct browser download
-      sharedOk = downloadGpxInBrowser(
-        filename: res.filename,
-        xmlContent: res.gpxXml,
-      );
-    }
-    if (!sharedOk) {
-      try {
-        await Share.share(res.gpxXml, subject: res.filename);
-      } catch (_) {}
-    }
+    final exporter = ref.read(gpxFileExporterProvider);
+    await exporter(
+      filename: res.filename,
+      xmlContent: res.gpxXml,
+      subject: 'Strava GPX — $_trackName',
+      text:
+          '$_trackName · ${res.track.stats.distanceKm} km · ${res.track.stats.verticalDropM.toInt()}m↓',
+    );
     if (mounted) widget.onDone(res);
   }
 
   Future<void> _handleSaveAndDownload() async {
     final res = await _ensureSaved();
     if (res == null || !mounted) return;
-    final downloaded = downloadGpxInBrowser(
+    final exporter = ref.read(gpxFileExporterProvider);
+    final downloaded = await exporter(
       filename: res.filename,
       xmlContent: res.gpxXml,
+      subject: res.filename,
+      preferDirectDownload: true,
     );
-    if (!downloaded) {
-      // On native Android/iOS, Share sheet allows Save to Files / open directly in Strava
-      try {
-        await Share.shareXFiles(
-          [
-            XFile.fromData(
-              Uint8List.fromList(utf8.encode(res.gpxXml)),
-              name: res.filename,
-              mimeType: 'application/gpx+xml',
-            ),
-          ],
-          subject: res.filename,
-        );
-      } catch (_) {}
+    if (downloaded && mounted) {
+      AppSnackBar.instance.showSuccess(
+        ref.read(l10nProvider).gpxDownloadedSnack(res.filename),
+      );
     }
     if (mounted) widget.onDone(res);
   }

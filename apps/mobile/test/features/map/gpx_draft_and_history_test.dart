@@ -1,12 +1,17 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_core_ui/flutter_core_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_points/core/providers/app_providers.dart';
 import 'package:pdf_points/core/providers/map_style_providers.dart';
 import 'package:pdf_points/core/providers/tracking_controller.dart';
 import 'package:pdf_points/core/services/tracking/gpx_draft_storage.dart';
+import 'package:pdf_points/core/utils/gpx_file_share_helper.dart';
+import 'package:pdf_points/data/demo/demo_store.dart';
+import 'package:pdf_points/data/demo/demo_tracking_alert_repository.dart';
 import 'package:pdf_points/domain/logic/gpx_logic.dart';
+import 'package:pdf_points/domain/models/tracking_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/test_app_helpers.dart';
@@ -161,4 +166,94 @@ void main() {
       expect(find.text('Niciun traseu GPX încă'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'GpxTrimSheet surfaces error SnackBar instead of failing silently when repository save throws, and Save & Share completes cleanly',
+    (tester) async {
+      configureTestViewport(tester);
+      final store = LocalDemoStore();
+      final failingRepo = _FailingSaveTrackingRepo(store);
+      final exportedFiles = <String>[];
+
+      await pumpPdfPointsApp(
+        tester,
+        overrides: [
+          firebaseReadyProvider.overrideWithValue(false),
+          isDemoModeProvider.overrideWith((ref) => true),
+          demoStoreProvider.overrideWithValue(store),
+          trackingAlertRepositoryProvider.overrideWithValue(failingRepo),
+          gpxFileExporterProvider.overrideWithValue(({
+            required String filename,
+            required String xmlContent,
+            String? subject,
+            String? text,
+            bool preferDirectDownload = false,
+          }) async {
+            expect(xmlContent, contains('<gpx'));
+            exportedFiles.add(filename);
+            return true;
+          }),
+          isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+          mapTileProviderProvider.overrideWithValue(TransparentTileProvider()),
+          vectorMapEnabledProvider.overrideWithValue(false),
+          forceSimulatedGpsProvider.overrideWithValue(true),
+        ],
+      );
+
+      // Select active camp so save goes through TrackingAlertRepository
+      await tester.tap(find.byKey(const Key('camp_card_camp-adulti-2027')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open_camp_in_group_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hartă'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('toggle_gpx_record_btn')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.tap(find.byKey(const Key('toggle_gpx_record_btn')));
+      await tester.pumpAndSettle();
+
+      // Tap Save & Share while repo throws -> error SnackBar shown, sheet stays open, buttons re-enabled
+      await tester.ensureVisible(find.byKey(const Key('trim_save_and_share_btn')));
+      await tester.tap(find.byKey(const Key('trim_save_and_share_btn')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Simulated backend failure'), findsOneWidget);
+      expect(find.byKey(const Key('trim_save_and_share_btn')), findsOneWidget);
+
+      // Dismiss error SnackBar & allow save to succeed -> Save & Share saves & closes modal cleanly
+      AppSnackBar.instance.clear();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      failingRepo.shouldFail = false;
+      await tester.tap(find.byKey(const Key('trim_save_and_share_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gpx_elevation_trim_scrubber')), findsNothing);
+      expect(store.bundles['camp-adulti-2027']!.gpxTracks.length, 2);
+      expect(exportedFiles, hasLength(1));
+      expect(exportedFiles.first, endsWith('.gpx'));
+    },
+  );
+}
+
+class _FailingSaveTrackingRepo extends LocalDemoTrackingAlertRepository {
+  bool shouldFail = true;
+
+  _FailingSaveTrackingRepo(super.store);
+
+  @override
+  Future<void> saveGpxTrack({
+    required String campId,
+    required GpxTrack track,
+    required String gpxXmlContent,
+  }) async {
+    if (shouldFail) {
+      throw StateError('Simulated backend failure');
+    }
+    return super.saveGpxTrack(
+      campId: campId,
+      track: track,
+      gpxXmlContent: gpxXmlContent,
+    );
+  }
 }

@@ -1,13 +1,10 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/l10n/l10n_formatters.dart';
 import '../../../core/providers/tracking_controller.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/gpx_platform_helper.dart';
+import '../../../core/utils/gpx_file_share_helper.dart';
 import '../../../domain/logic/camp_logic.dart';
 import '../../../domain/logic/gpx_logic.dart';
 import '../../../domain/models/camp_models.dart';
@@ -176,40 +173,16 @@ Future<void> exportMapTrackGpx({
       '${track.day}_${track.groupName ?? track.instructorName}_${track.id}.gpx'
           .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
 
-  if (preferDirectDownload) {
-    final downloaded = downloadGpxInBrowser(
-      filename: fileName,
-      xmlContent: xml,
-    );
-    if (downloaded) {
-      onSnack(l10n.gpxDownloadedSnack(fileName));
-      return;
-    }
-  }
-
-  try {
-    await Share.shareXFiles(
-      [
-        XFile.fromData(
-          Uint8List.fromList(utf8.encode(xml)),
-          name: fileName,
-          mimeType: 'application/gpx+xml',
-        ),
-      ],
-      subject:
-          'GPX Strava — $campName (${CampLogic.formatIsoDateDisplay(track.day)})',
-      text:
-          '${track.groupName ?? track.instructorName} · ${track.stats.distanceKm} km · ${track.stats.verticalDropM.toInt()}m↓',
-    );
-  } catch (_) {
-    final downloaded = downloadGpxInBrowser(
-      filename: fileName,
-      xmlContent: xml,
-    );
-    if (!downloaded) {
-      try {
-        await Share.share(xml, subject: fileName);
-      } catch (_) {}
-    }
+  final ok = await shareOrDownloadGpxFile(
+    filename: fileName,
+    xmlContent: xml,
+    subject:
+        'GPX Strava — $campName (${CampLogic.formatIsoDateDisplay(track.day)})',
+    text:
+        '${track.groupName ?? track.instructorName} · ${track.stats.distanceKm} km · ${track.stats.verticalDropM.toInt()}m↓',
+    preferDirectDownload: preferDirectDownload,
+  );
+  if (preferDirectDownload && ok) {
+    onSnack(l10n.gpxDownloadedSnack(fileName));
   }
 }
