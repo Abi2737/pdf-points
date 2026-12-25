@@ -2289,4 +2289,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gpxReTrimTitle => 'Edit & Re-Trim GPX';
+
+  @override
+  String get gpxNotifRecordingTitle => 'PdF Points · Recording GPX';
+
+  @override
+  String get gpxNotifRecordingBody =>
+      'GPS active in background — track auto-saves locally.';
+
+  @override
+  String get gpxNotifPinTitle => 'PdF Points · Live location (3 min)';
+
+  @override
+  String get gpxNotifPinBody =>
+      'Your instructor pin updates periodically for colleagues.';
+
+  @override
+  String get gpxNotifChannelName => 'PdF Points GPS & GPX';
+
+  @override
+  String get gpsStreamLostNotice =>
+      'GPS signal temporarily lost — retrying automatically.';
+
+  @override
+  String get gpsStreamStartFailedNotice =>
+      'Could not start GPS stream. Check location permissions.';
+
+  @override
+  String get gpxBatteryTipBanner =>
+      'For uninterrupted GPX: Battery → Unrestricted';
+
+  @override
+  String get gpxBatteryFixBtn => 'Settings';
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/providers/tracking_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import 'map_battery_banner.dart';
 
 /// Top-left overlay showing the compact live status pill, interactive
 /// Pistes & Lifts explorer chip, optional web Wake Lock hint, and recovered GPX draft.
@@ -18,6 +19,8 @@ class MapTopStatusOverlay extends StatelessWidget {
   final VoidCallback onOpenSkiExplorer;
   final VoidCallback? onClearSelectedFeature;
   final ValueChanged<GpxDraftForTrim> onOpenRecoveredDraft;
+  final VoidCallback? onOpenBatterySettings;
+  final VoidCallback? onDismissBatteryTip;
 
   const MapTopStatusOverlay({
     super.key,
@@ -31,6 +34,8 @@ class MapTopStatusOverlay extends StatelessWidget {
     required this.onOpenSkiExplorer,
     this.onClearSelectedFeature,
     required this.onOpenRecoveredDraft,
+    this.onOpenBatterySettings,
+    this.onDismissBatteryTip,
   });
 
   @override
@@ -151,6 +156,17 @@ class MapTopStatusOverlay extends StatelessWidget {
                   ),
                 ),
               ],
+              if (tracking.isRecordingGpx &&
+                  tracking.androidBatteryRestricted &&
+                  onOpenBatterySettings != null) ...[
+                const SizedBox(height: 6),
+                MapBatteryRestrictionBanner(
+                  surfaceCardColor: surfaceCardColor,
+                  l10n: l10n,
+                  onOpenSettings: onOpenBatterySettings!,
+                  onDismiss: onDismissBatteryTip,
+                ),
+              ],
               if (!tracking.isRecordingGpx &&
                   tracking.recoveredDraft != null) ...[
                 const SizedBox(height: 8),
@@ -218,6 +234,7 @@ class MapTopStatusOverlay extends StatelessWidget {
     );
   }
 }
+
 
 class _SkiExplorerChip extends StatelessWidget {
   final String? selectedLabel;
@@ -310,3 +327,4 @@ class _SkiExplorerChip extends StatelessWidget {
     );
   }
 }
+

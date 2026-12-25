@@ -661,5 +661,14 @@
   "gpxHistoryEmptySubtitle": "Pornește „Rec GPX” din tab-ul Hartă pentru a înregistra coborârile. Orice înregistrare oprită apare automat aici chiar dacă închizi modalul din greșeală.",
   "gpxHistoryGoToMapBtn": "Deschide Harta",
   "gpxHistoryColleaguesHint": "Traseele colegilor din tabără pot fi văzute din iconița Trasee de pe Hartă.",
-  "gpxReTrimTitle": "Editează & Re-Trim GPX"
+  "gpxReTrimTitle": "Editează & Re-Trim GPX",
+  "gpxNotifRecordingTitle": "PdF Points · Înregistrare GPX",
+  "gpxNotifRecordingBody": "GPS activ în fundal — traseul se salvează automat local.",
+  "gpxNotifPinTitle": "PdF Points · Pin locație (3 min)",
+  "gpxNotifPinBody": "Poziția ta se actualizează discret pentru colegi.",
+  "gpxNotifChannelName": "PdF Points GPS & GPX",
+  "gpsStreamLostNotice": "Semnal GPS pierdut temporar — reîncerc automat.",
+  "gpsStreamStartFailedNotice": "Nu am putut porni fluxul GPS. Verifică permisiunile de locație.",
+  "gpxBatteryTipBanner": "Pentru GPX fără întreruperi: Baterie → Nerestricționat",
+  "gpxBatteryFixBtn": "Setări"
 }

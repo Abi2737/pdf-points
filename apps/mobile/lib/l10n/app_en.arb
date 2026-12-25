@@ -1087,5 +1087,14 @@
   "gpxHistoryEmptySubtitle": "Tap \"Rec GPX\" in the Map tab to record your runs. Any stopped recording appears here automatically even if you close the modal by mistake.",
   "gpxHistoryGoToMapBtn": "Open Map",
   "gpxHistoryColleaguesHint": "Colleagues' camp tracks can be viewed from the Tracks button on the Map.",
-  "gpxReTrimTitle": "Edit & Re-Trim GPX"
+  "gpxReTrimTitle": "Edit & Re-Trim GPX",
+  "gpxNotifRecordingTitle": "PdF Points · Recording GPX",
+  "gpxNotifRecordingBody": "GPS active in background — track auto-saves locally.",
+  "gpxNotifPinTitle": "PdF Points · Live location (3 min)",
+  "gpxNotifPinBody": "Your instructor pin updates periodically for colleagues.",
+  "gpxNotifChannelName": "PdF Points GPS & GPX",
+  "gpsStreamLostNotice": "GPS signal temporarily lost — retrying automatically.",
+  "gpsStreamStartFailedNotice": "Could not start GPS stream. Check location permissions.",
+  "gpxBatteryTipBanner": "For uninterrupted GPX: Battery → Unrestricted",
+  "gpxBatteryFixBtn": "Settings"
 }

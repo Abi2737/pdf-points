@@ -62,27 +62,34 @@ class GpxTrimMapPreview extends StatelessWidget {
         ? points.sublist(endIndex, maxIdx + 1)
         : const <GpxPoint>[];
 
+    final keptSegments = GpxLogic.splitTrackSegments(kept);
+    final trimmedStartSegments = GpxLogic.splitTrackSegments(trimmedStartPts);
+    final trimmedEndSegments = GpxLogic.splitTrackSegments(trimmedEndPts);
+
     final polylines = <Polyline>[
-      if (trimmedStartPts.length >= 2)
-        Polyline(
-          points: trimmedStartPts.map((p) => LatLng(p.lat, p.lng)).toList(),
-          strokeWidth: 3.5,
-          color: AppTheme.crimson.withValues(alpha: 0.45),
-        ),
-      if (trimmedEndPts.length >= 2)
-        Polyline(
-          points: trimmedEndPts.map((p) => LatLng(p.lat, p.lng)).toList(),
-          strokeWidth: 3.5,
-          color: AppTheme.crimson.withValues(alpha: 0.45),
-        ),
-      if (kept.length >= 2)
-        Polyline(
-          points: kept.map((p) => LatLng(p.lat, p.lng)).toList(),
-          strokeWidth: 5.0,
-          color: AppTheme.sprucePrimary,
-          borderStrokeWidth: 2.0,
-          borderColor: Colors.white,
-        ),
+      for (final seg in trimmedStartSegments)
+        if (seg.length >= 2)
+          Polyline(
+            points: seg.map((p) => LatLng(p.lat, p.lng)).toList(),
+            strokeWidth: 3.5,
+            color: AppTheme.crimson.withValues(alpha: 0.45),
+          ),
+      for (final seg in trimmedEndSegments)
+        if (seg.length >= 2)
+          Polyline(
+            points: seg.map((p) => LatLng(p.lat, p.lng)).toList(),
+            strokeWidth: 3.5,
+            color: AppTheme.crimson.withValues(alpha: 0.45),
+          ),
+      for (final seg in keptSegments)
+        if (seg.length >= 2)
+          Polyline(
+            points: seg.map((p) => LatLng(p.lat, p.lng)).toList(),
+            strokeWidth: 5.0,
+            color: AppTheme.sprucePrimary,
+            borderStrokeWidth: 2.0,
+            borderColor: Colors.white,
+          ),
     ];
 
     final startPt = points[startIndex];

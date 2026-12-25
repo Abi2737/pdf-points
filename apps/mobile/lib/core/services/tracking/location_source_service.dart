@@ -3,12 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../domain/logic/gpx_logic.dart';
+import 'android_tracking_platform.dart';
 import 'tracking_state.dart';
+
+/// Localized strings for the Android persistent Foreground Service notification.
+class TrackingNotificationCopy {
+  final String title;
+  final String text;
+  final String channelName;
+
+  const TrackingNotificationCopy({
+    required this.title,
+    required this.text,
+    this.channelName = 'PdF Points GPS & GPX',
+  });
+}
 
 /// Encapsulates platform-specific GPS permissions, Android Foreground Service /
 /// iOS Background Location settings, single-fix requests, and demo run waypoints.
 class LocationSourceService {
-  const LocationSourceService();
+  final AndroidTrackingPlatform _androidPlatform;
+
+  const LocationSourceService({
+    AndroidTrackingPlatform androidPlatform = const AndroidTrackingPlatform(),
+  }) : _androidPlatform = androidPlatform;
 
   /// Realistic Poiana Brașov descent (Postăvarul Express -> Sulinar / Drumul Roșu)
   /// used ONLY when explicitly requested ("Simulează traseu Demo") or in widget tests.
@@ -25,16 +43,36 @@ class LocationSourceService {
     (lat: 45.5906, lng: 25.5531, alt: 1045),
   ];
 
-  GpxPoint positionToGpxPoint(Position pos) => GpxPoint(
-        lat: pos.latitude,
-        lng: pos.longitude,
-        altitudeM: pos.altitude.isFinite ? pos.altitude : 0,
-        speedMps: pos.speed.isFinite && pos.speed >= 0 ? pos.speed : 0,
-        accuracyM: pos.accuracy.isFinite ? pos.accuracy : 0,
-        timestamp: DateTime.now().toUtc(),
-      );
+  GpxPoint positionToGpxPoint(Position pos) {
+    final nowUtc = DateTime.now().toUtc();
+    final fixTime = pos.timestamp.toUtc();
+    final drift = nowUtc.difference(fixTime).abs();
+    // Use real GPS fix timestamp when sane (within 5 min of wall clock) to avoid
+    // distorted segment speeds from buffered/cached fixes.
+    final resolvedTime = drift <= const Duration(minutes: 5) ? fixTime : nowUtc;
+    return GpxPoint(
+      lat: pos.latitude,
+      lng: pos.longitude,
+      altitudeM: pos.altitude.isFinite ? pos.altitude : 0,
+      speedMps: pos.speed.isFinite && pos.speed >= 0 ? pos.speed : 0,
+      accuracyM: pos.accuracy.isFinite ? pos.accuracy : 0,
+      timestamp: resolvedTime,
+    );
+  }
 
-  LocationSettings buildLocationSettings({required bool highAccuracy}) {
+  Future<bool> requestAndroidNotificationPermission() =>
+      _androidPlatform.requestNotificationPermission();
+
+  Future<bool> isIgnoringBatteryOptimizations() =>
+      _androidPlatform.isIgnoringBatteryOptimizations();
+
+  Future<bool> openBatteryOptimizationSettings() =>
+      _androidPlatform.openBatteryOptimizationSettings();
+
+  LocationSettings buildLocationSettings({
+    required bool highAccuracy,
+    TrackingNotificationCopy? notificationCopy,
+  }) {
     if (kIsWeb) {
       return LocationSettings(
         accuracy: highAccuracy ? LocationAccuracy.high : LocationAccuracy.medium,
@@ -42,20 +80,29 @@ class LocationSourceService {
       );
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
+      final title = notificationCopy?.title ??
+          (highAccuracy
+              ? 'PdF Points · Recording GPX'
+              : 'PdF Points · Live location (3 min)');
+      final text = notificationCopy?.text ??
+          (highAccuracy
+              ? 'GPS active — track auto-saves locally.'
+              : 'Your instructor pin updates periodically.');
       return AndroidSettings(
         accuracy: highAccuracy ? LocationAccuracy.best : LocationAccuracy.medium,
         distanceFilter: highAccuracy ? 5 : 40,
         intervalDuration: Duration(seconds: highAccuracy ? 3 : 30),
         foregroundNotificationConfig: ForegroundNotificationConfig(
-          notificationTitle: highAccuracy
-              ? 'PdF Points · Înregistrare GPX'
-              : 'PdF Points · Locație activă (3 min)',
-          notificationText: highAccuracy
-              ? 'GPS activ — traseul se salvează automat local.'
-              : 'Pinul tău se actualizează discret pentru colegi.',
-          notificationChannelName: 'PdF Points GPS & GPX',
+          notificationTitle: title,
+          notificationText: text,
+          notificationChannelName:
+              notificationCopy?.channelName ?? 'PdF Points GPS & GPX',
           enableWakeLock: highAccuracy,
           setOngoing: true,
+          notificationIcon: const AndroidResource(
+            name: 'ic_launcher',
+            defType: 'mipmap',
+          ),
           color: const Color(0xFF234B4B),
         ),
       );
@@ -129,9 +176,15 @@ class LocationSourceService {
     }
   }
 
-  Stream<Position> positionStream({required bool highAccuracy}) {
+  Stream<Position> positionStream({
+    required bool highAccuracy,
+    TrackingNotificationCopy? notificationCopy,
+  }) {
     return Geolocator.getPositionStream(
-      locationSettings: buildLocationSettings(highAccuracy: highAccuracy),
+      locationSettings: buildLocationSettings(
+        highAccuracy: highAccuracy,
+        notificationCopy: notificationCopy,
+      ),
     );
   }
 

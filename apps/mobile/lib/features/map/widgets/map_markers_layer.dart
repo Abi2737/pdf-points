@@ -21,23 +21,27 @@ List<Polyline> buildMapPolylines({
     if (decoded.length < 2) continue;
     final isSelected = highlightedTrackId == track.id ||
         (highlightedTrackId == null && track == savedTracks.first);
-    polylines.add(
-      Polyline(
-        points: decoded.map((c) => LatLng(c.lat, c.lng)).toList(),
-        strokeWidth: isSelected ? 4.5 : 2.8,
-        color: isSelected
-            ? AppTheme.sprucePrimary
-            : AppTheme.sprucePrimary.withValues(alpha: 0.45),
-        borderStrokeWidth: isSelected ? 1.8 : 0,
-        borderColor: Colors.white,
-      ),
-    );
+    for (final seg in GpxLogic.splitCoordinateSegments(decoded)) {
+      if (seg.length < 2) continue;
+      polylines.add(
+        Polyline(
+          points: seg.map((c) => LatLng(c.lat, c.lng)).toList(),
+          strokeWidth: isSelected ? 4.5 : 2.8,
+          color: isSelected
+              ? AppTheme.sprucePrimary
+              : AppTheme.sprucePrimary.withValues(alpha: 0.45),
+          borderStrokeWidth: isSelected ? 1.8 : 0,
+          borderColor: Colors.white,
+        ),
+      );
+    }
   }
 
-  if (activeTrackPoints.length >= 2) {
+  for (final seg in GpxLogic.splitTrackSegments(activeTrackPoints)) {
+    if (seg.length < 2) continue;
     polylines.add(
       Polyline(
-        points: activeTrackPoints.map((p) => LatLng(p.lat, p.lng)).toList(),
+        points: seg.map((p) => LatLng(p.lat, p.lng)).toList(),
         strokeWidth: 5.0,
         color: AppTheme.crimson,
         borderStrokeWidth: 2.0,

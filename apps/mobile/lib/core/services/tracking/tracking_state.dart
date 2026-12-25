@@ -78,6 +78,7 @@ class TrackingState {
   final List<GpxDraftForTrim> pendingDrafts;
   final List<GpxTrack> personalGpxTracks;
   final String? pendingMapFocusTrackId;
+  final bool androidBatteryRestricted;
 
   const TrackingState({
     this.isRecordingGpx = false,
@@ -96,6 +97,7 @@ class TrackingState {
     this.pendingDrafts = const [],
     this.personalGpxTracks = const [],
     this.pendingMapFocusTrackId,
+    this.androidBatteryRestricted = false,
   });
 
   /// Latest unsaved/recovered draft for quick 1-tap banner recovery on Map.
@@ -129,6 +131,7 @@ class TrackingState {
     List<GpxTrack>? personalGpxTracks,
     String? pendingMapFocusTrackId,
     bool clearPendingMapFocusTrackId = false,
+    bool? androidBatteryRestricted,
   }) {
     return TrackingState(
       isRecordingGpx: isRecordingGpx ?? this.isRecordingGpx,
@@ -154,6 +157,8 @@ class TrackingState {
       pendingMapFocusTrackId: clearPendingMapFocusTrackId
           ? null
           : (pendingMapFocusTrackId ?? this.pendingMapFocusTrackId),
+      androidBatteryRestricted:
+          androidBatteryRestricted ?? this.androidBatteryRestricted,
     );
   }
 }

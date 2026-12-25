@@ -2307,4 +2307,36 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get gpxReTrimTitle => 'Editează & Re-Trim GPX';
+
+  @override
+  String get gpxNotifRecordingTitle => 'PdF Points · Înregistrare GPX';
+
+  @override
+  String get gpxNotifRecordingBody =>
+      'GPS activ în fundal — traseul se salvează automat local.';
+
+  @override
+  String get gpxNotifPinTitle => 'PdF Points · Pin locație (3 min)';
+
+  @override
+  String get gpxNotifPinBody =>
+      'Poziția ta se actualizează discret pentru colegi.';
+
+  @override
+  String get gpxNotifChannelName => 'PdF Points GPS & GPX';
+
+  @override
+  String get gpsStreamLostNotice =>
+      'Semnal GPS pierdut temporar — reîncerc automat.';
+
+  @override
+  String get gpsStreamStartFailedNotice =>
+      'Nu am putut porni fluxul GPS. Verifică permisiunile de locație.';
+
+  @override
+  String get gpxBatteryTipBanner =>
+      'Pentru GPX fără întreruperi: Baterie → Nerestricționat';
+
+  @override
+  String get gpxBatteryFixBtn => 'Setări';
 }

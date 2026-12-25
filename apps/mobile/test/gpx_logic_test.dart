@@ -182,4 +182,65 @@ void main() {
       expect(suggestion.endIndex, 3);
     });
   });
+
+  group('GpxLogic signal gap segmentation & teleport immunity', () {
+    test('splits long GPS dropout (>= 4 min & >= 120m) into separate <trkseg> blocks and excludes gap from distance/speed', () {
+      final t0 = DateTime.utc(2026, 12, 25, 12, 0, 0);
+      final pts = [
+        // Segment 1: short walk ~110m
+        GpxPoint(lat: 44.4200, lng: 26.1000, altitudeM: 330, speedMps: 1.5, timestamp: t0),
+        GpxPoint(lat: 44.4210, lng: 26.1000, altitudeM: 331, speedMps: 1.5, timestamp: t0.add(const Duration(seconds: 60))),
+        // 12-minute background pause + 600m jump across city blocks
+        GpxPoint(lat: 44.4265, lng: 26.1000, altitudeM: 335, speedMps: 1.4, timestamp: t0.add(const Duration(minutes: 13))),
+        GpxPoint(lat: 44.4275, lng: 26.1000, altitudeM: 336, speedMps: 1.5, timestamp: t0.add(const Duration(minutes: 14))),
+      ];
+
+      final segments = GpxLogic.splitTrackSegments(pts);
+      expect(segments.length, 2);
+      expect(segments[0].length, 2);
+      expect(segments[1].length, 2);
+
+      // Distance should only sum the two real ~111m segments (~0.22 km), NOT the 600m gap!
+      final stats = GpxLogic.computeStats(pts);
+      expect(stats.distanceKm, lessThan(0.30));
+      expect(stats.maxSpeedKmh, lessThan(10.0));
+
+      // XML should emit 2 distinct <trkseg> elements for clean Strava/map rendering
+      final xml = GpxLogic.buildGpxXml(trackName: 'Gap Test', points: pts);
+      expect('<trkseg>'.allMatches(xml).length, 2);
+      expect('</trkseg>'.allMatches(xml).length, 2);
+    });
+
+    test('splits stale-point teleport jump (450m in 18s with 0 GPS speed) and prevents 89 km/h speed spike', () {
+      final t0 = DateTime.utc(2026, 12, 25, 13, 0, 0);
+      final pts = [
+        GpxPoint(lat: 44.4200, lng: 26.1000, altitudeM: 330, speedMps: 0, timestamp: t0),
+        GpxPoint(lat: 44.4200, lng: 26.1000, altitudeM: 330, speedMps: 0, timestamp: t0.add(const Duration(seconds: 10))),
+        // 450m jump in 18s -> ~90 km/h implied while GPS speed is 0
+        GpxPoint(lat: 44.42405, lng: 26.1000, altitudeM: 332, speedMps: 0, timestamp: t0.add(const Duration(seconds: 28))),
+        GpxPoint(lat: 44.42430, lng: 26.1000, altitudeM: 332, speedMps: 1.4, timestamp: t0.add(const Duration(seconds: 45))),
+      ];
+
+      expect(GpxLogic.isSignalGap(pts[1], pts[2]), isTrue);
+      expect(GpxLogic.splitTrackSegments(pts).length, 2);
+
+      final stats = GpxLogic.computeStats(pts);
+      expect(stats.maxSpeedKmh, lessThan(15.0));
+      expect(stats.distanceKm, lessThan(0.10));
+    });
+
+    test('splitCoordinateSegments breaks saved polylines across >450m jumps', () {
+      final coords = [
+        (lat: 44.4200, lng: 26.1000),
+        (lat: 44.4205, lng: 26.1000),
+        // ~600m jump
+        (lat: 44.4260, lng: 26.1000),
+        (lat: 44.4265, lng: 26.1000),
+      ];
+      final segs = GpxLogic.splitCoordinateSegments(coords);
+      expect(segs.length, 2);
+      expect(segs[0].length, 2);
+      expect(segs[1].length, 2);
+    });
+  });
 }

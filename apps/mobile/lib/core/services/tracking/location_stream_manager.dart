@@ -13,13 +13,14 @@ typedef PointCallback = Future<void> Function(
   bool bypassDistanceFilter,
 });
 
-/// Manages active GPS stream subscriptions, demo simulation timers, and
-/// 30-second stationary heartbeats for [TrackingController].
+/// Manages active GPS stream subscriptions and demo simulation timers for
+/// [TrackingController]. Does NOT synthesize fake stationary points during
+/// GPS dropouts so background gaps remain accurate and never cause straight-line
+/// teleports or speed spikes.
 class LocationStreamManager {
   final LocationSourceService _source;
   StreamSubscription<Position>? _posSub;
   Timer? _demoTimer;
-  Timer? _heartbeatTimer;
   int _demoStepIndex = 0;
 
   LocationStreamManager(this._source);
@@ -29,6 +30,9 @@ class LocationStreamManager {
     required PointCallback onPoint,
     required void Function(String notice) onStreamError,
     required bool Function() isMounted,
+    TrackingNotificationCopy? notificationCopy,
+    String streamLostMessage = 'GPS signal temporarily lost — retrying.',
+    String streamFailedMessage = 'Could not start GPS stream. Check location permissions.',
   }) async {
     await stopAll();
 
@@ -37,12 +41,21 @@ class LocationStreamManager {
       return (started: false, error: perm.error, notice: null);
     }
 
+    // Request Android 13+ POST_NOTIFICATIONS runtime permission BEFORE starting
+    // the Foreground Service so the persistent GPX notification is visible.
+    await _source.requestAndroidNotificationPermission();
+
     try {
-      _posSub = _source.positionStream(highAccuracy: highAccuracy).listen(
+      _posSub = _source
+          .positionStream(
+            highAccuracy: highAccuracy,
+            notificationCopy: notificationCopy,
+          )
+          .listen(
         (pos) => onPoint(_source.positionToGpxPoint(pos), simulated: false),
         onError: (_) {
           if (!isMounted()) return;
-          onStreamError('Semnal GPS pierdut temporar — reîncerc automat.');
+          onStreamError(streamLostMessage);
         },
       );
 
@@ -66,7 +79,7 @@ class LocationStreamManager {
       return (
         started: false,
         error: null,
-        notice: 'Nu am putut porni fluxul GPS. Verifică permisiunile de locație.',
+        notice: streamFailedMessage,
       );
     }
   }
@@ -79,8 +92,6 @@ class LocationStreamManager {
   }) {
     _posSub?.cancel();
     _posSub = null;
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = null;
     _demoTimer?.cancel();
     _demoStepIndex = 0;
 
@@ -114,54 +125,15 @@ class LocationStreamManager {
     });
   }
 
-  void startStationaryHeartbeat({
-    required bool Function() isMounted,
-    required TrackingState Function() readState,
-    required PointCallback onPoint,
-  }) {
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      final s = readState();
-      if (!isMounted() || !s.isRecordingGpx || s.isSimulatedDemo) return;
-      final cur = s.currentPosition;
-      if (cur == null) return;
-      final now = DateTime.now().toUtc();
-      if (s.activeTrackPoints.isEmpty ||
-          now.difference(s.activeTrackPoints.last.timestamp) >=
-              const Duration(seconds: 28)) {
-        onPoint(
-          GpxPoint(
-            lat: cur.lat,
-            lng: cur.lng,
-            altitudeM: cur.altitudeM,
-            speedMps: 0,
-            accuracyM: cur.accuracyM,
-            timestamp: now,
-          ),
-          simulated: false,
-          bypassDistanceFilter: true,
-        );
-      }
-    });
-  }
-
-  void cancelHeartbeat() {
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = null;
-  }
-
   Future<void> stopAll() async {
     await _posSub?.cancel();
     _posSub = null;
     _demoTimer?.cancel();
     _demoTimer = null;
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = null;
   }
 
   void dispose() {
     _posSub?.cancel();
     _demoTimer?.cancel();
-    _heartbeatTimer?.cancel();
   }
 }

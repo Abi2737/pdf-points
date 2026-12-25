@@ -163,18 +163,22 @@ class GpxTrackBuilder {
     );
   }
 
-  /// Appends [point] to [currentPoints] unless it is minor stationary jitter (< 3 m & < 25 s).
+  /// Appends [point] to [currentPoints] unless it is out-of-order/stale or minor
+  /// stationary jitter (< 3 m & < 25 s).
   List<GpxPoint>? appendPointIfSignificant({
     required List<GpxPoint> currentPoints,
     required GpxPoint point,
     required bool bypassDistanceFilter,
   }) {
-    if (!bypassDistanceFilter && currentPoints.isNotEmpty) {
+    if (currentPoints.isNotEmpty) {
       final prev = currentPoints.last;
-      final movedM =
-          GpxLogic.haversineMeters(prev.lat, prev.lng, point.lat, point.lng);
-      final dtSec = point.timestamp.difference(prev.timestamp).inSeconds;
-      if (movedM < 3.0 && dtSec < 25) return null;
+      if (point.timestamp.isBefore(prev.timestamp)) return null;
+      if (!bypassDistanceFilter) {
+        final movedM =
+            GpxLogic.haversineMeters(prev.lat, prev.lng, point.lat, point.lng);
+        final dtSec = point.timestamp.difference(prev.timestamp).inSeconds;
+        if (movedM < 3.0 && dtSec < 25) return null;
+      }
     }
     return [...currentPoints, point];
   }

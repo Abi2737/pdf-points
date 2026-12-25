@@ -17,6 +17,71 @@ class GpxLogic {
   /// Minimum stationary duration at start/end before suggesting a trim.
   static const Duration kStationaryTrimThreshold = Duration(minutes: 3);
 
+  /// Minimum silence + movement threshold that indicates a real GPS dropout
+  /// (e.g., background pause, indoor shelter, or tunnel) rather than normal skiing.
+  static const Duration kSignalGapDuration = Duration(minutes: 4);
+  static const double kSignalGapDistanceM = 120.0;
+  static const double kMaxPlausibleSpeedKmh = 140.0;
+
+  /// Returns true when the jump from [prev] to [cur] represents a GPS recording
+  /// gap or impossible teleport rather than continuous movement.
+  static bool isSignalGap(GpxPoint prev, GpxPoint cur) {
+    final segM = haversineMeters(prev.lat, prev.lng, cur.lat, cur.lng);
+    if (segM < 50.0) return false;
+    final dtSec =
+        cur.timestamp.difference(prev.timestamp).inMilliseconds / 1000.0;
+    if (dtSec >= kSignalGapDuration.inSeconds && segM >= kSignalGapDistanceM) {
+      return true;
+    }
+    if (dtSec <= 0) return segM >= 150.0;
+    final impliedKmh = (segM / dtSec) * 3.6;
+    if (segM >= 150.0 && impliedKmh > kMaxPlausibleSpeedKmh) return true;
+    // Catches stale-point teleports (e.g. >200m jump at >70 km/h while GPS reports walking/idle).
+    if (segM >= 200.0 && impliedKmh > 70.0 && cur.speedMps < 3.0) return true;
+    return false;
+  }
+
+  /// Splits [points] into contiguous track segments separated at GPS dropouts
+  /// so neither GPX export nor map polylines draw straight lines across gaps.
+  static List<List<GpxPoint>> splitTrackSegments(List<GpxPoint> points) {
+    if (points.isEmpty) return const [];
+    final segments = <List<GpxPoint>>[];
+    var current = <GpxPoint>[points.first];
+    for (int i = 1; i < points.length; i++) {
+      if (isSignalGap(points[i - 1], points[i])) {
+        segments.add(current);
+        current = <GpxPoint>[points[i]];
+      } else {
+        current.add(points[i]);
+      }
+    }
+    if (current.isNotEmpty) segments.add(current);
+    return segments;
+  }
+
+  /// Splits decoded map coordinates when a single step jumps farther than
+  /// [maxJumpMeters], preventing straight-line artifacts on saved polylines.
+  static List<List<({double lat, double lng})>> splitCoordinateSegments(
+    List<({double lat, double lng})> coords, {
+    double maxJumpMeters = 450.0,
+  }) {
+    if (coords.isEmpty) return const [];
+    final segments = <List<({double lat, double lng})>>[];
+    var current = <({double lat, double lng})>[coords.first];
+    for (int i = 1; i < coords.length; i++) {
+      final prev = coords[i - 1];
+      final cur = coords[i];
+      if (haversineMeters(prev.lat, prev.lng, cur.lat, cur.lng) > maxJumpMeters) {
+        segments.add(current);
+        current = [cur];
+      } else {
+        current.add(cur);
+      }
+    }
+    if (current.isNotEmpty) segments.add(current);
+    return segments;
+  }
+
   /// Great-circle distance in meters between two WGS84 coordinates.
   static double haversineMeters(
     double lat1,
@@ -196,6 +261,7 @@ class GpxLogic {
     for (int i = 1; i < points.length; i++) {
       final prev = points[i - 1];
       final cur = points[i];
+      if (isSignalGap(prev, cur)) continue;
       final segM = haversineMeters(prev.lat, prev.lng, cur.lat, cur.lng);
       distM += segM;
 
@@ -212,11 +278,11 @@ class GpxLogic {
       if (kmh <= 0.1) {
         final dtSec =
             cur.timestamp.difference(prev.timestamp).inMilliseconds / 1000.0;
-        if (dtSec > 0.5 && segM < 500) {
+        if (dtSec >= 1.5 && segM < 250) {
           kmh = (segM / dtSec) * 3.6;
         }
       }
-      if (kmh > maxKmh && kmh < 140) {
+      if (kmh > maxKmh && kmh < kMaxPlausibleSpeedKmh) {
         maxKmh = kmh;
       }
     }
@@ -295,25 +361,32 @@ class GpxLogic {
     buf.writeln('  <trk>');
     buf.writeln('    <name>$escapedName</name>');
     buf.writeln('    <type>$activityType</type>');
-    buf.writeln('    <trkseg>');
+    final segments = splitTrackSegments(points);
     DateTime? lastTime;
-    for (final p in points) {
-      var ts = p.timestamp.toUtc();
-      if (lastTime != null && !ts.isAfter(lastTime)) {
-        ts = lastTime.add(const Duration(seconds: 1));
+    for (final seg in segments) {
+      buf.writeln('    <trkseg>');
+      for (final p in seg) {
+        var ts = p.timestamp.toUtc();
+        if (lastTime != null && !ts.isAfter(lastTime)) {
+          ts = lastTime.add(const Duration(seconds: 1));
+        }
+        lastTime = ts;
+        final eleTag = (p.altitudeM.isFinite && p.altitudeM != 0)
+            ? '<ele>${p.altitudeM.toStringAsFixed(1)}</ele>'
+            : '';
+        buf.writeln(
+          '      <trkpt lat="${p.lat.toStringAsFixed(6)}" lon="${p.lng.toStringAsFixed(6)}">'
+          '$eleTag'
+          '<time>${ts.toIso8601String()}</time>'
+          '</trkpt>',
+        );
       }
-      lastTime = ts;
-      final eleTag = (p.altitudeM.isFinite && p.altitudeM != 0)
-          ? '<ele>${p.altitudeM.toStringAsFixed(1)}</ele>'
-          : '';
-      buf.writeln(
-        '      <trkpt lat="${p.lat.toStringAsFixed(6)}" lon="${p.lng.toStringAsFixed(6)}">'
-        '$eleTag'
-        '<time>${ts.toIso8601String()}</time>'
-        '</trkpt>',
-      );
+      buf.writeln('    </trkseg>');
     }
-    buf.writeln('    </trkseg>');
+    if (segments.isEmpty) {
+      buf.writeln('    <trkseg>');
+      buf.writeln('    </trkseg>');
+    }
     buf.writeln('  </trk>');
     buf.writeln('</gpx>');
     return buf.toString();

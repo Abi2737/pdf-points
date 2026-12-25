@@ -3935,6 +3935,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit & Re-Trim GPX'**
   String get gpxReTrimTitle;
+
+  /// No description provided for @gpxNotifRecordingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PdF Points · Recording GPX'**
+  String get gpxNotifRecordingTitle;
+
+  /// No description provided for @gpxNotifRecordingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS active in background — track auto-saves locally.'**
+  String get gpxNotifRecordingBody;
+
+  /// No description provided for @gpxNotifPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PdF Points · Live location (3 min)'**
+  String get gpxNotifPinTitle;
+
+  /// No description provided for @gpxNotifPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your instructor pin updates periodically for colleagues.'**
+  String get gpxNotifPinBody;
+
+  /// No description provided for @gpxNotifChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'PdF Points GPS & GPX'**
+  String get gpxNotifChannelName;
+
+  /// No description provided for @gpsStreamLostNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS signal temporarily lost — retrying automatically.'**
+  String get gpsStreamLostNotice;
+
+  /// No description provided for @gpsStreamStartFailedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start GPS stream. Check location permissions.'**
+  String get gpsStreamStartFailedNotice;
+
+  /// No description provided for @gpxBatteryTipBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'For uninterrupted GPX: Battery → Unrestricted'**
+  String get gpxBatteryTipBanner;
+
+  /// No description provided for @gpxBatteryFixBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get gpxBatteryFixBtn;
 }
 
 class _AppLocalizationsDelegate

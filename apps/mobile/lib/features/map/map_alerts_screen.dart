@@ -288,6 +288,12 @@ class _MapAlertsScreenState extends ConsumerState<MapAlertsScreen> {
                 ? () => _selectMapFeature(null)
                 : null,
             onOpenRecoveredDraft: _openTrimForDraft,
+            onOpenBatterySettings: () => ref
+                .read(trackingControllerProvider.notifier)
+                .openBatteryOptimizationSettings(),
+            onDismissBatteryTip: () => ref
+                .read(trackingControllerProvider.notifier)
+                .dismissBatteryOptimizationTip(),
           ),
           MapControlsColumn(
             baseMode: baseMode,
