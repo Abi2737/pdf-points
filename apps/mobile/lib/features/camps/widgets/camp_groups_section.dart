@@ -14,6 +14,9 @@ class CampGroupsSection extends StatelessWidget {
   final AppUser? currentUser;
   final AppLocalizations l10n;
   final ValueChanged<String> onCallPhone;
+  final bool canManageGroups;
+  final ValueChanged<SkiGroup>? onRenameGroup;
+  final void Function(SkiGroup group, int studentCount)? onDeleteGroup;
 
   const CampGroupsSection({
     super.key,
@@ -24,6 +27,9 @@ class CampGroupsSection extends StatelessWidget {
     required this.currentUser,
     required this.l10n,
     required this.onCallPhone,
+    this.canManageGroups = false,
+    this.onRenameGroup,
+    this.onDeleteGroup,
   });
 
   @override
@@ -118,6 +124,81 @@ class CampGroupsSection extends StatelessWidget {
                       '${grp.instructorName} · ${members.length} ${l10n.studentsCountWord}',
                       style: TextStyle(fontSize: 12, color: muted),
                     ),
+                    trailing: canManageGroups &&
+                            (onRenameGroup != null || onDeleteGroup != null)
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              PopupMenuButton<String>(
+                                key: Key('camp_group_menu_${grp.id}'),
+                                tooltip: l10n.groupActionsMenuTooltip,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 34,
+                                  minHeight: 34,
+                                ),
+                                icon: Icon(
+                                  Icons.more_vert_rounded,
+                                  size: 20,
+                                  color: muted,
+                                ),
+                                onSelected: (val) {
+                                  if (val == 'rename') onRenameGroup?.call(grp);
+                                  if (val == 'delete') {
+                                    onDeleteGroup?.call(grp, members.length);
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  if (onRenameGroup != null)
+                                    PopupMenuItem<String>(
+                                      value: 'rename',
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.edit_outlined,
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Flexible(
+                                            child: Text(
+                                              l10n.renameGroupAction,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  if (onDeleteGroup != null)
+                                    PopupMenuItem<String>(
+                                      key: Key('camp_group_delete_${grp.id}'),
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 18,
+                                            color: AppTheme.crimson,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Flexible(
+                                            child: Text(
+                                              l10n.deleteGroupAction,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: AppTheme.crimson,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              Icon(Icons.expand_more_rounded, color: muted),
+                            ],
+                          )
+                        : null,
                     children: members.isEmpty
                         ? [
                             Padding(

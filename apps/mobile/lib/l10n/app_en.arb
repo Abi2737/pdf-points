@@ -1116,5 +1116,30 @@
   "myGroupPickLiveSubtitle": "You have active groups in multiple live camps.",
   "createGroupChooseCampTitle": "Which camp is this group for?",
   "createGroupChooseCampSubtitle": "Select the live camp for your new ski group.",
-  "createGroupStepContinue": "Continue"
+  "createGroupStepContinue": "Continue",
+  "groupActionsMenuTooltip": "Group options",
+  "renameGroupAction": "Rename group",
+  "deleteGroupAction": "Delete group",
+  "renameGroupDialogTitle": "Rename group",
+  "groupRenamedSnack": "Group renamed to \"{name}\" ✓",
+  "@groupRenamedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "deleteGroupDialogTitle": "Delete group \"{name}\"?",
+  "@deleteGroupDialogTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "deleteGroupEmptyBody": "This group has no students. You can immediately undo if you change your mind.",
+  "deleteGroupWithStudentsBody": "{count, plural, =1{1 student will become unassigned} other{{count} students will become unassigned}} and can be picked up by another instructor. Logged lift points stay intact.",
+  "@deleteGroupWithStudentsBody": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "groupDeletedSnack": "Group \"{name}\" deleted",
+  "@groupDeletedSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "groupRestoredSnack": "Group \"{name}\" restored ✓",
+  "@groupRestoredSnack": {
+    "placeholders": { "name": { "type": "String" } }
+  }
 }

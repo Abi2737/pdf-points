@@ -4055,6 +4055,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue'**
   String get createGroupStepContinue;
+
+  /// No description provided for @groupActionsMenuTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Group options'**
+  String get groupActionsMenuTooltip;
+
+  /// No description provided for @renameGroupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename group'**
+  String get renameGroupAction;
+
+  /// No description provided for @deleteGroupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get deleteGroupAction;
+
+  /// No description provided for @renameGroupDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename group'**
+  String get renameGroupDialogTitle;
+
+  /// No description provided for @groupRenamedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Group renamed to \"{name}\" ✓'**
+  String groupRenamedSnack(String name);
+
+  /// No description provided for @deleteGroupDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group \"{name}\"?'**
+  String deleteGroupDialogTitle(String name);
+
+  /// No description provided for @deleteGroupEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This group has no students. You can immediately undo if you change your mind.'**
+  String get deleteGroupEmptyBody;
+
+  /// No description provided for @deleteGroupWithStudentsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 student will become unassigned} other{{count} students will become unassigned}} and can be picked up by another instructor. Logged lift points stay intact.'**
+  String deleteGroupWithStudentsBody(int count);
+
+  /// No description provided for @groupDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Group \"{name}\" deleted'**
+  String groupDeletedSnack(String name);
+
+  /// No description provided for @groupRestoredSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Group \"{name}\" restored ✓'**
+  String groupRestoredSnack(String name);
 }
 
 class _AppLocalizationsDelegate

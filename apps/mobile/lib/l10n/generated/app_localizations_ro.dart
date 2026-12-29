@@ -2380,4 +2380,51 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get createGroupStepContinue => 'Continuă';
+
+  @override
+  String get groupActionsMenuTooltip => 'Opțiuni grupă';
+
+  @override
+  String get renameGroupAction => 'Redenumește grupa';
+
+  @override
+  String get deleteGroupAction => 'Șterge grupa';
+
+  @override
+  String get renameGroupDialogTitle => 'Redenumește grupa';
+
+  @override
+  String groupRenamedSnack(String name) {
+    return 'Grupa a fost redenumită în „$name” ✓';
+  }
+
+  @override
+  String deleteGroupDialogTitle(String name) {
+    return 'Ștergi grupa „$name”?';
+  }
+
+  @override
+  String get deleteGroupEmptyBody =>
+      'Grupa nu are elevi. Poți anula imediat acțiunea dacă te răzgândești.';
+
+  @override
+  String deleteGroupWithStudentsBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elevi vor deveni neasignați',
+      one: '1 elev va deveni neasignat',
+    );
+    return '$_temp0 și va putea fi preluat de alt instructor. Punctele de teleschi deja salvate rămân intacte.';
+  }
+
+  @override
+  String groupDeletedSnack(String name) {
+    return 'Grupa „$name” a fost ștearsă';
+  }
+
+  @override
+  String groupRestoredSnack(String name) {
+    return 'Grupa „$name” a fost restaurată ✓';
+  }
 }

@@ -9,6 +9,7 @@ import '../../domain/models/lift_models.dart';
 import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/group_lift_repository.dart';
 import 'firebase_doc_helpers.dart';
+import 'firebase_group_service.dart';
 import 'firebase_lift_service.dart';
 import 'firebase_participant_service.dart';
 
@@ -17,6 +18,7 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
   final FirebaseStorage _storage;
   final FirebaseLiftService _lifts;
   late final FirebaseParticipantService _participants;
+  late final FirebaseGroupService _groups;
   static const _uuid = Uuid();
 
   FirebaseGroupLiftRepository({
@@ -26,6 +28,7 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
         _storage = storage ?? FirebaseStorage.instance,
         _lifts = FirebaseLiftService(db ?? FirebaseFirestore.instance) {
     _participants = FirebaseParticipantService(_db, _lifts);
+    _groups = FirebaseGroupService(_db, _storage, _lifts, _uuid);
   }
 
   @override
@@ -86,97 +89,74 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
     Uint8List? photoBytes,
     AppUser? instructorUser,
     bool ensureEnrolled = false,
-  }) async {
-    final campRef = _db.collection('camps').doc(campId);
-    final groupId = 'grp-${_uuid.v4().substring(0, 8)}';
-    final now = DateTime.now().toUtc().toIso8601String();
-    String? photoUrl;
-    if (photoBytes != null) {
-      final storageRef =
-          _storage.ref('camps/$campId/groups/$groupId/cover.jpg');
-      await storageRef.putData(
-        photoBytes,
-        SettableMetadata(contentType: 'image/jpeg'),
+  }) =>
+      _groups.createSkiGroup(
+        campId: campId,
+        name: name,
+        instructorUid: instructorUid,
+        instructorName: instructorName,
+        photoBytes: photoBytes,
+        instructorUser: instructorUser,
+        ensureEnrolled: ensureEnrolled,
       );
-      photoUrl = await storageRef.getDownloadURL();
-    }
-    final group = SkiGroup(
-      id: groupId,
-      name: name.trim(),
-      instructorUid: instructorUid,
-      instructorName: instructorName,
-      photoUrl: photoUrl,
-      createdAt: now,
-    );
-    final batch = _db.batch();
-    batch.set(campRef.collection('groups').doc(groupId), group.toJson());
-    if (ensureEnrolled) {
-      batch.update(campRef, {
-        'instructorIds': FieldValue.arrayUnion([instructorUid]),
-      });
-      if (instructorUser != null) {
-        final partRef = campRef.collection('participants').doc(instructorUid);
-        var exists = false;
-        try {
-          exists = (await partRef.get()).exists;
-        } catch (_) {}
-        if (exists) {
-          batch.update(partRef, {
-            'currentGroupId': groupId,
-            'currentGroupName': group.name,
-          });
-        } else {
-          final instrPart = Participant(
-            id: instructorUid,
-            sortOrder: 1099,
-            firstName: instructorUser.firstName,
-            lastName: instructorUser.lastName,
-            phone: instructorUser.phone,
-            email: instructorUser.email,
-            isInstructor: true,
-            linkedUserId: instructorUid,
-            currentGroupId: groupId,
-            currentGroupName: group.name,
-          );
-          batch.set(partRef, instrPart.toJson());
-        }
-      }
-    }
-    _lifts.addAudit(
-      batch,
-      campRef,
-      actorUid: instructorUid,
-      actorName: instructorName,
-      action: 'GROUP_CREATED',
-      entityType: 'group',
-      entityId: groupId,
-      after: {'name': group.name},
-      timestamp: now,
-    );
-    await batch.commit();
-    return group;
-  }
 
   @override
   Future<String?> updateGroupPhoto({
     required String campId,
     required String groupId,
     required Uint8List photoBytes,
-  }) async {
-    final storageRef = _storage.ref('camps/$campId/groups/$groupId/cover.jpg');
-    await storageRef.putData(
-      photoBytes,
-      SettableMetadata(contentType: 'image/jpeg'),
-    );
-    final url = await storageRef.getDownloadURL();
-    await _db
-        .collection('camps')
-        .doc(campId)
-        .collection('groups')
-        .doc(groupId)
-        .update({'photoUrl': url});
-    return url;
-  }
+  }) =>
+      _groups.updateGroupPhoto(
+        campId: campId,
+        groupId: groupId,
+        photoBytes: photoBytes,
+      );
+
+  @override
+  Future<void> renameSkiGroup({
+    required String campId,
+    required String groupId,
+    required String newName,
+    required String actorUid,
+    required String actorName,
+  }) =>
+      _groups.renameSkiGroup(
+        campId: campId,
+        groupId: groupId,
+        newName: newName,
+        actorUid: actorUid,
+        actorName: actorName,
+      );
+
+  @override
+  Future<List<String>> deleteSkiGroup({
+    required String campId,
+    required String groupId,
+    required String actorUid,
+    required String actorName,
+  }) =>
+      _groups.deleteSkiGroup(
+        campId: campId,
+        groupId: groupId,
+        actorUid: actorUid,
+        actorName: actorName,
+      );
+
+  @override
+  Future<void> restoreSkiGroup({
+    required String campId,
+    required SkiGroup group,
+    required List<String> memberParticipantIds,
+    required String actorUid,
+    required String actorName,
+  }) =>
+      _groups.restoreSkiGroup(
+        campId: campId,
+        group: group,
+        memberParticipantIds: memberParticipantIds,
+        actorUid: actorUid,
+        actorName: actorName,
+      );
 
   @override
   Future<void> assignParticipantToGroup({

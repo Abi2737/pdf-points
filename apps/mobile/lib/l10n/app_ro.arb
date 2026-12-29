@@ -681,5 +681,15 @@
   "myGroupPickLiveSubtitle": "Ai grupe active în mai multe tabere în curs.",
   "createGroupChooseCampTitle": "Pentru ce tabără creezi grupa?",
   "createGroupChooseCampSubtitle": "Selectează tabăra în curs pentru noua ta grupă.",
-  "createGroupStepContinue": "Continuă"
+  "createGroupStepContinue": "Continuă",
+  "groupActionsMenuTooltip": "Opțiuni grupă",
+  "renameGroupAction": "Redenumește grupa",
+  "deleteGroupAction": "Șterge grupa",
+  "renameGroupDialogTitle": "Redenumește grupa",
+  "groupRenamedSnack": "Grupa a fost redenumită în „{name}” ✓",
+  "deleteGroupDialogTitle": "Ștergi grupa „{name}”?",
+  "deleteGroupEmptyBody": "Grupa nu are elevi. Poți anula imediat acțiunea dacă te răzgândești.",
+  "deleteGroupWithStudentsBody": "{count, plural, =1{1 elev va deveni neasignat} other{{count} elevi vor deveni neasignați}} și va putea fi preluat de alt instructor. Punctele de teleschi deja salvate rămân intacte.",
+  "groupDeletedSnack": "Grupa „{name}” a fost ștearsă",
+  "groupRestoredSnack": "Grupa „{name}” a fost restaurată ✓"
 }

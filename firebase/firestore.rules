@@ -253,7 +253,11 @@ service cloud.firestore {
       match /groups/{groupId} {
         allow read: if isAdmin() || isEnrolledInCamp(campId);
         allow create, update: if canManageCamp(campId) || (isEnrolledInCamp(campId) && isCampEditable(campId));
-        allow delete: if canManageCamp(campId);
+        allow delete: if canManageCamp(campId) || (
+          isEnrolledInCamp(campId) &&
+          isCampEditable(campId) &&
+          resource.data.instructorUid == request.auth.uid
+        );
       }
 
       // Lift events (append-only; instructors can create and edit/soft-delete their own until camp is locked)

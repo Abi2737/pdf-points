@@ -40,6 +40,35 @@ abstract class GroupLiftRepository {
     required Uint8List photoBytes,
   });
 
+  /// Renames an existing ski group and updates `currentGroupName` on its members.
+  Future<void> renameSkiGroup({
+    required String campId,
+    required String groupId,
+    required String newName,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Deletes a ski group, unassigns all participants currently in that group
+  /// (leaving their lift events intact), and returns the IDs of unassigned
+  /// participants so the deletion can be undone cleanly.
+  Future<List<String>> deleteSkiGroup({
+    required String campId,
+    required String groupId,
+    required String actorUid,
+    required String actorName,
+  });
+
+  /// Restores a previously deleted ski group and re-assigns [memberParticipantIds]
+  /// back into it (used for Undo SnackBar).
+  Future<void> restoreSkiGroup({
+    required String campId,
+    required SkiGroup group,
+    required List<String> memberParticipantIds,
+    required String actorUid,
+    required String actorName,
+  });
+
   /// Moves a participant into [groupId] / [groupName], optionally saving a newly entered [phone].
   /// If the participant belonged to another instructor's group, records a [GroupTransferNotice].
   Future<void> assignParticipantToGroup({

@@ -1,19 +1,21 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../domain/models/camp_models.dart';
 import '../../domain/models/lift_models.dart';
 import '../../domain/models/tracking_models.dart';
 import '../../domain/repositories/group_lift_repository.dart';
+import 'demo_group_operations.dart';
 import 'demo_lift_operations.dart';
 import 'demo_store.dart';
 
 class LocalDemoGroupLiftRepository implements GroupLiftRepository {
   final LocalDemoStore _store;
   late final LocalDemoLiftOperations _lifts;
+  late final DemoGroupOperations _groups;
 
   LocalDemoGroupLiftRepository(this._store)
-      : _lifts = LocalDemoLiftOperations(_store);
+      : _lifts = LocalDemoLiftOperations(_store),
+        _groups = DemoGroupOperations(_store);
 
   @override
   Stream<List<Participant>> watchParticipants(String campId) async* {
@@ -82,83 +84,65 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
     Uint8List? photoBytes,
     AppUser? instructorUser,
     bool ensureEnrolled = false,
-  }) async {
-    await _store.ensureLoaded();
-    final b = _store.bundles[campId]!;
-    final now = DateTime.now().toUtc().toIso8601String();
-    final id = 'grp-${DateTime.now().microsecondsSinceEpoch}';
-    final photoUrl = photoBytes != null
-        ? 'data:image/jpeg;base64,${base64Encode(photoBytes)}'
-        : null;
-    final group = SkiGroup(
-      id: id,
-      name: name.trim(),
-      instructorUid: instructorUid,
-      instructorName: instructorName,
-      photoUrl: photoUrl,
-      createdAt: now,
-    );
-    var foundInstructorPart = false;
-    final nextParticipants = b.participants.map((p) {
-      if (p.isInstructor &&
-          (p.linkedUserId == instructorUid || p.id == instructorUid)) {
-        foundInstructorPart = true;
-        return p.copyWith(currentGroupId: id, currentGroupName: group.name);
-      }
-      return p;
-    }).toList();
-
-    if (ensureEnrolled && !foundInstructorPart && instructorUser != null) {
-      nextParticipants.add(
-        Participant(
-          id: instructorUid,
-          sortOrder: 1099,
-          firstName: instructorUser.firstName,
-          lastName: instructorUser.lastName,
-          phone: instructorUser.phone,
-          email: instructorUser.email,
-          isInstructor: true,
-          linkedUserId: instructorUid,
-          currentGroupId: id,
-          currentGroupName: group.name,
-        ),
+  }) =>
+      _groups.createSkiGroup(
+        campId: campId,
+        name: name,
+        instructorUid: instructorUid,
+        instructorName: instructorName,
+        photoBytes: photoBytes,
+        instructorUser: instructorUser,
+        ensureEnrolled: ensureEnrolled,
       );
-    }
-
-    final nextCamp = (ensureEnrolled &&
-            !b.camp.instructorIds.contains(instructorUid) &&
-            !b.camp.managerIds.contains(instructorUid))
-        ? b.camp.copyWith(
-            instructorIds: [...b.camp.instructorIds, instructorUid],
-          )
-        : b.camp;
-
-    _store.bundles[campId] = b.copyWith(
-      camp: nextCamp,
-      groups: [...b.groups, group],
-      participants: nextParticipants,
-    );
-    await _store.persist();
-    return group;
-  }
 
   @override
   Future<String?> updateGroupPhoto({
     required String campId,
     required String groupId,
     required Uint8List photoBytes,
-  }) async {
-    await _store.ensureLoaded();
-    final b = _store.bundles[campId];
-    if (b == null) return null;
-    final dataUri = 'data:image/jpeg;base64,${base64Encode(photoBytes)}';
-    final nextGroups = b.groups
-        .map((g) => g.id == groupId ? g.copyWith(photoUrl: dataUri) : g)
-        .toList();
-    _store.bundles[campId] = b.copyWith(groups: nextGroups);
-    await _store.persist();
-    return dataUri;
-  }
+  }) =>
+      _groups.updateGroupPhoto(
+        campId: campId,
+        groupId: groupId,
+        photoBytes: photoBytes,
+      );
+
+  @override
+  Future<void> renameSkiGroup({
+    required String campId,
+    required String groupId,
+    required String newName,
+    required String actorUid,
+    required String actorName,
+  }) =>
+      _groups.renameSkiGroup(
+        campId: campId,
+        groupId: groupId,
+        newName: newName,
+      );
+
+  @override
+  Future<List<String>> deleteSkiGroup({
+    required String campId,
+    required String groupId,
+    required String actorUid,
+    required String actorName,
+  }) =>
+      _groups.deleteSkiGroup(campId: campId, groupId: groupId);
+
+  @override
+  Future<void> restoreSkiGroup({
+    required String campId,
+    required SkiGroup group,
+    required List<String> memberParticipantIds,
+    required String actorUid,
+    required String actorName,
+  }) =>
+      _groups.restoreSkiGroup(
+        campId: campId,
+        group: group,
+        memberParticipantIds: memberParticipantIds,
+      );
 
   @override
   Future<void> assignParticipantToGroup({

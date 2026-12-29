@@ -2362,4 +2362,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createGroupStepContinue => 'Continue';
+
+  @override
+  String get groupActionsMenuTooltip => 'Group options';
+
+  @override
+  String get renameGroupAction => 'Rename group';
+
+  @override
+  String get deleteGroupAction => 'Delete group';
+
+  @override
+  String get renameGroupDialogTitle => 'Rename group';
+
+  @override
+  String groupRenamedSnack(String name) {
+    return 'Group renamed to \"$name\" ✓';
+  }
+
+  @override
+  String deleteGroupDialogTitle(String name) {
+    return 'Delete group \"$name\"?';
+  }
+
+  @override
+  String get deleteGroupEmptyBody =>
+      'This group has no students. You can immediately undo if you change your mind.';
+
+  @override
+  String deleteGroupWithStudentsBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count students will become unassigned',
+      one: '1 student will become unassigned',
+    );
+    return '$_temp0 and can be picked up by another instructor. Logged lift points stay intact.';
+  }
+
+  @override
+  String groupDeletedSnack(String name) {
+    return 'Group \"$name\" deleted';
+  }
+
+  @override
+  String groupRestoredSnack(String name) {
+    return 'Group \"$name\" restored ✓';
+  }
 }

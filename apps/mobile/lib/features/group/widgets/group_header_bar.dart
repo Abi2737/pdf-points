@@ -11,6 +11,9 @@ class GroupHeaderBar extends StatelessWidget {
   final bool isLocked;
   final AppLocalizations l10n;
   final VoidCallback onReportTap;
+  final VoidCallback? onRenameGroup;
+  final VoidCallback? onChangeGroupPhoto;
+  final VoidCallback? onDeleteGroup;
 
   const GroupHeaderBar({
     super.key,
@@ -21,6 +24,9 @@ class GroupHeaderBar extends StatelessWidget {
     required this.isLocked,
     required this.l10n,
     required this.onReportTap,
+    this.onRenameGroup,
+    this.onChangeGroupPhoto,
+    this.onDeleteGroup,
   });
 
   @override
@@ -120,6 +126,98 @@ class GroupHeaderBar extends StatelessWidget {
                 ),
               ),
             ),
+            if (onRenameGroup != null ||
+                onChangeGroupPhoto != null ||
+                onDeleteGroup != null) ...[
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Container(
+                  decoration: AppTheme.cardDecoration(
+                    context,
+                    radius: AppTheme.radiusSmall,
+                  ),
+                  child: PopupMenuButton<String>(
+                    key: const Key('group_actions_menu_btn'),
+                    tooltip: l10n.groupActionsMenuTooltip,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      size: 20,
+                      color: primary,
+                    ),
+                    onSelected: (value) {
+                      if (value == 'rename') onRenameGroup?.call();
+                      if (value == 'photo') onChangeGroupPhoto?.call();
+                      if (value == 'delete') onDeleteGroup?.call();
+                    },
+                    itemBuilder: (_) => [
+                      if (onRenameGroup != null)
+                        PopupMenuItem<String>(
+                          key: const Key('group_menu_rename'),
+                          value: 'rename',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.edit_outlined, size: 18),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  l10n.renameGroupAction,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (onChangeGroupPhoto != null)
+                        PopupMenuItem<String>(
+                          key: const Key('group_menu_photo'),
+                          value: 'photo',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.add_a_photo_outlined, size: 18),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  l10n.changeGroupPhoto,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (onDeleteGroup != null)
+                        PopupMenuItem<String>(
+                          key: const Key('group_menu_delete'),
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: AppTheme.crimson,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  l10n.deleteGroupAction,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppTheme.crimson,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
         if (isLocked) ...[

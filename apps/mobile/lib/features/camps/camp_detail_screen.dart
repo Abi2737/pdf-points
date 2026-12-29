@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_skeletons.dart';
 import '../../domain/logic/camp_logic.dart';
 import '../../domain/models/camp_models.dart';
+import '../group/controllers/group_manage_actions.dart';
 import 'pending_requests_widgets.dart';
 import 'sheets/edit_camp_sheet.dart';
 import 'sheets/manage_instructors_sheet.dart';
@@ -162,6 +163,31 @@ class _CampDetailScreenState extends ConsumerState<CampDetailScreen> {
                       currentUser: user,
                       l10n: l10n,
                       onCallPhone: _callPhone,
+                      canManageGroups:
+                          canManage && !camp.isLocked && user != null,
+                      onRenameGroup:
+                          (canManage && !camp.isLocked && user != null)
+                              ? (grp) => showRenameGroupDialog(
+                                    context: context,
+                                    ref: ref,
+                                    campId: camp.id,
+                                    group: grp,
+                                    actor: user,
+                                    l10n: l10n,
+                                  )
+                              : null,
+                      onDeleteGroup:
+                          (canManage && !camp.isLocked && user != null)
+                              ? (grp, count) => confirmAndDeleteGroup(
+                                    context: context,
+                                    ref: ref,
+                                    campId: camp.id,
+                                    group: grp,
+                                    studentCount: count,
+                                    actor: user,
+                                    l10n: l10n,
+                                  )
+                              : null,
                     ),
                     const SizedBox(height: 14),
                     CampStaffSection(

@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_skeletons.dart';
 import '../../domain/logic/camp_logic.dart';
 import 'add_lift_sheet.dart';
+import 'controllers/group_manage_actions.dart';
 import 'controllers/group_screen_helpers.dart';
 import 'person_lifts_sheet.dart';
 import 'sheets/add_student_sheet.dart';
@@ -214,6 +215,28 @@ class GroupScreen extends ConsumerWidget {
                     instructor: instructor,
                     groupStudents: groupStudents,
                   ),
+                  onRenameGroup: (group != null && !camp.isLocked)
+                      ? () => showRenameGroupDialog(
+                            context: context, ref: ref, campId: camp.id,
+                            group: group, actor: user, l10n: l10n,
+                          )
+                      : null,
+                  onChangeGroupPhoto: (group != null && !camp.isLocked)
+                      ? () => pickAndUpdateGroupPhoto(
+                            context, ref, campId: camp.id, group: group,
+                          )
+                      : null,
+                  onDeleteGroup: (group != null &&
+                          !camp.isLocked &&
+                          (user.isAdmin ||
+                              camp.managerIds.contains(user.uid) ||
+                              groupStudents.isEmpty))
+                      ? () => confirmAndDeleteGroup(
+                            context: context, ref: ref, campId: camp.id,
+                            group: group, studentCount: groupStudents.length,
+                            actor: user, l10n: l10n,
+                          )
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 Container(
