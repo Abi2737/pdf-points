@@ -80,6 +80,8 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
     required String instructorUid,
     required String instructorName,
     Uint8List? photoBytes,
+    AppUser? instructorUser,
+    bool ensureEnrolled = false,
   }) async {
     await _store.ensureLoaded();
     final b = _store.bundles[campId]!;
@@ -96,14 +98,43 @@ class LocalDemoGroupLiftRepository implements GroupLiftRepository {
       photoUrl: photoUrl,
       createdAt: now,
     );
+    var foundInstructorPart = false;
     final nextParticipants = b.participants.map((p) {
       if (p.isInstructor &&
           (p.linkedUserId == instructorUid || p.id == instructorUid)) {
+        foundInstructorPart = true;
         return p.copyWith(currentGroupId: id, currentGroupName: group.name);
       }
       return p;
     }).toList();
+
+    if (ensureEnrolled && !foundInstructorPart && instructorUser != null) {
+      nextParticipants.add(
+        Participant(
+          id: instructorUid,
+          sortOrder: 1099,
+          firstName: instructorUser.firstName,
+          lastName: instructorUser.lastName,
+          phone: instructorUser.phone,
+          email: instructorUser.email,
+          isInstructor: true,
+          linkedUserId: instructorUid,
+          currentGroupId: id,
+          currentGroupName: group.name,
+        ),
+      );
+    }
+
+    final nextCamp = (ensureEnrolled &&
+            !b.camp.instructorIds.contains(instructorUid) &&
+            !b.camp.managerIds.contains(instructorUid))
+        ? b.camp.copyWith(
+            instructorIds: [...b.camp.instructorIds, instructorUid],
+          )
+        : b.camp;
+
     _store.bundles[campId] = b.copyWith(
+      camp: nextCamp,
       groups: [...b.groups, group],
       participants: nextParticipants,
     );

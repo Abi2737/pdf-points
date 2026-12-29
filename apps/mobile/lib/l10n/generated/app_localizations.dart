@@ -3989,6 +3989,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get gpxBatteryFixBtn;
+
+  /// No description provided for @myGroupNoGroupLiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have a group yet'**
+  String get myGroupNoGroupLiveTitle;
+
+  /// No description provided for @myGroupCreateForCampSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your group for the live camp ({campName}) to start logging lift points.'**
+  String myGroupCreateForCampSubtitle(String campName);
+
+  /// No description provided for @myGroupCreateMultiLiveSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a live camp and create your group to start logging lift points.'**
+  String get myGroupCreateMultiLiveSubtitle;
+
+  /// No description provided for @myGroupNoLiveCampTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No camp currently live'**
+  String get myGroupNoLiveCampTitle;
+
+  /// No description provided for @myGroupNextCampSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next camp: {campName} ({period}). Open it from Camps if you want to set up your group ahead of time.'**
+  String myGroupNextCampSubtitle(String campName, String period);
+
+  /// No description provided for @myGroupNoUpcomingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open or join a camp from the Camps tab.'**
+  String get myGroupNoUpcomingSubtitle;
+
+  /// No description provided for @myGroupPickLiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your live group'**
+  String get myGroupPickLiveTitle;
+
+  /// No description provided for @myGroupPickLiveSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have active groups in multiple live camps.'**
+  String get myGroupPickLiveSubtitle;
+
+  /// No description provided for @createGroupChooseCampTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which camp is this group for?'**
+  String get createGroupChooseCampTitle;
+
+  /// No description provided for @createGroupChooseCampSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the live camp for your new ski group.'**
+  String get createGroupChooseCampSubtitle;
+
+  /// No description provided for @createGroupStepContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get createGroupStepContinue;
 }
 
 class _AppLocalizationsDelegate

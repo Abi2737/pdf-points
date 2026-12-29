@@ -84,6 +84,8 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
     required String instructorUid,
     required String instructorName,
     Uint8List? photoBytes,
+    AppUser? instructorUser,
+    bool ensureEnrolled = false,
   }) async {
     final campRef = _db.collection('camps').doc(campId);
     final groupId = 'grp-${_uuid.v4().substring(0, 8)}';
@@ -108,6 +110,38 @@ class FirebaseGroupLiftRepository implements GroupLiftRepository {
     );
     final batch = _db.batch();
     batch.set(campRef.collection('groups').doc(groupId), group.toJson());
+    if (ensureEnrolled) {
+      batch.update(campRef, {
+        'instructorIds': FieldValue.arrayUnion([instructorUid]),
+      });
+      if (instructorUser != null) {
+        final partRef = campRef.collection('participants').doc(instructorUid);
+        var exists = false;
+        try {
+          exists = (await partRef.get()).exists;
+        } catch (_) {}
+        if (exists) {
+          batch.update(partRef, {
+            'currentGroupId': groupId,
+            'currentGroupName': group.name,
+          });
+        } else {
+          final instrPart = Participant(
+            id: instructorUid,
+            sortOrder: 1099,
+            firstName: instructorUser.firstName,
+            lastName: instructorUser.lastName,
+            phone: instructorUser.phone,
+            email: instructorUser.email,
+            isInstructor: true,
+            linkedUserId: instructorUid,
+            currentGroupId: groupId,
+            currentGroupName: group.name,
+          );
+          batch.set(partRef, instrPart.toJson());
+        }
+      }
+    }
     _lifts.addAudit(
       batch,
       campRef,

@@ -2339,4 +2339,45 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get gpxBatteryFixBtn => 'Setări';
+
+  @override
+  String get myGroupNoGroupLiveTitle => 'Nu ai încă o grupă';
+
+  @override
+  String myGroupCreateForCampSubtitle(String campName) {
+    return 'Creează-ți grupa pentru tabăra în curs ($campName) ca să începi să adaugi puncte.';
+  }
+
+  @override
+  String get myGroupCreateMultiLiveSubtitle =>
+      'Alege tabăra în curs și creează-ți grupa ca să începi să adaugi puncte.';
+
+  @override
+  String get myGroupNoLiveCampTitle => 'Nicio tabără în curs';
+
+  @override
+  String myGroupNextCampSubtitle(String campName, String period) {
+    return 'Următoarea tabără: $campName ($period). O poți deschide din Tabere dacă vrei să pregătești grupa din timp.';
+  }
+
+  @override
+  String get myGroupNoUpcomingSubtitle =>
+      'Deschide sau alătură-te unei tabere din tab-ul Tabere.';
+
+  @override
+  String get myGroupPickLiveTitle => 'Alege grupa ta în curs';
+
+  @override
+  String get myGroupPickLiveSubtitle =>
+      'Ai grupe active în mai multe tabere în curs.';
+
+  @override
+  String get createGroupChooseCampTitle => 'Pentru ce tabără creezi grupa?';
+
+  @override
+  String get createGroupChooseCampSubtitle =>
+      'Selectează tabăra în curs pentru noua ta grupă.';
+
+  @override
+  String get createGroupStepContinue => 'Continuă';
 }

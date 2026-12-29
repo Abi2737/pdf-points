@@ -1096,5 +1096,25 @@
   "gpsStreamLostNotice": "GPS signal temporarily lost — retrying automatically.",
   "gpsStreamStartFailedNotice": "Could not start GPS stream. Check location permissions.",
   "gpxBatteryTipBanner": "For uninterrupted GPX: Battery → Unrestricted",
-  "gpxBatteryFixBtn": "Settings"
+  "gpxBatteryFixBtn": "Settings",
+  "myGroupNoGroupLiveTitle": "You don't have a group yet",
+  "myGroupCreateForCampSubtitle": "Create your group for the live camp ({campName}) to start logging lift points.",
+  "@myGroupCreateForCampSubtitle": {
+    "placeholders": { "campName": { "type": "String" } }
+  },
+  "myGroupCreateMultiLiveSubtitle": "Choose a live camp and create your group to start logging lift points.",
+  "myGroupNoLiveCampTitle": "No camp currently live",
+  "myGroupNextCampSubtitle": "Next camp: {campName} ({period}). Open it from Camps if you want to set up your group ahead of time.",
+  "@myGroupNextCampSubtitle": {
+    "placeholders": {
+      "campName": { "type": "String" },
+      "period": { "type": "String" }
+    }
+  },
+  "myGroupNoUpcomingSubtitle": "Open or join a camp from the Camps tab.",
+  "myGroupPickLiveTitle": "Choose your live group",
+  "myGroupPickLiveSubtitle": "You have active groups in multiple live camps.",
+  "createGroupChooseCampTitle": "Which camp is this group for?",
+  "createGroupChooseCampSubtitle": "Select the live camp for your new ski group.",
+  "createGroupStepContinue": "Continue"
 }

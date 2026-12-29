@@ -2321,4 +2321,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gpxBatteryFixBtn => 'Settings';
+
+  @override
+  String get myGroupNoGroupLiveTitle => 'You don\'t have a group yet';
+
+  @override
+  String myGroupCreateForCampSubtitle(String campName) {
+    return 'Create your group for the live camp ($campName) to start logging lift points.';
+  }
+
+  @override
+  String get myGroupCreateMultiLiveSubtitle =>
+      'Choose a live camp and create your group to start logging lift points.';
+
+  @override
+  String get myGroupNoLiveCampTitle => 'No camp currently live';
+
+  @override
+  String myGroupNextCampSubtitle(String campName, String period) {
+    return 'Next camp: $campName ($period). Open it from Camps if you want to set up your group ahead of time.';
+  }
+
+  @override
+  String get myGroupNoUpcomingSubtitle =>
+      'Open or join a camp from the Camps tab.';
+
+  @override
+  String get myGroupPickLiveTitle => 'Choose your live group';
+
+  @override
+  String get myGroupPickLiveSubtitle =>
+      'You have active groups in multiple live camps.';
+
+  @override
+  String get createGroupChooseCampTitle => 'Which camp is this group for?';
+
+  @override
+  String get createGroupChooseCampSubtitle =>
+      'Select the live camp for your new ski group.';
+
+  @override
+  String get createGroupStepContinue => 'Continue';
 }

@@ -20,12 +20,17 @@ abstract class GroupLiftRepository {
   Stream<Map<String, GlobalLiftPointOverride>> watchGlobalLiftPoints();
 
   /// Creates a ski group for an instructor in the camp (with optional group selfie photo).
+  /// When [ensureEnrolled] is true (e.g. an Admin creating a group in a camp where they
+  /// are not yet listed in `instructorIds`), also enrolls them and creates their instructor
+  /// participant entry if missing.
   Future<SkiGroup> createSkiGroup({
     required String campId,
     required String name,
     required String instructorUid,
     required String instructorName,
     Uint8List? photoBytes,
+    AppUser? instructorUser,
+    bool ensureEnrolled = false,
   });
 
   /// Updates an existing ski group's photo.

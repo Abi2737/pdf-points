@@ -670,5 +670,16 @@
   "gpsStreamLostNotice": "Semnal GPS pierdut temporar — reîncerc automat.",
   "gpsStreamStartFailedNotice": "Nu am putut porni fluxul GPS. Verifică permisiunile de locație.",
   "gpxBatteryTipBanner": "Pentru GPX fără întreruperi: Baterie → Nerestricționat",
-  "gpxBatteryFixBtn": "Setări"
+  "gpxBatteryFixBtn": "Setări",
+  "myGroupNoGroupLiveTitle": "Nu ai încă o grupă",
+  "myGroupCreateForCampSubtitle": "Creează-ți grupa pentru tabăra în curs ({campName}) ca să începi să adaugi puncte.",
+  "myGroupCreateMultiLiveSubtitle": "Alege tabăra în curs și creează-ți grupa ca să începi să adaugi puncte.",
+  "myGroupNoLiveCampTitle": "Nicio tabără în curs",
+  "myGroupNextCampSubtitle": "Următoarea tabără: {campName} ({period}). O poți deschide din Tabere dacă vrei să pregătești grupa din timp.",
+  "myGroupNoUpcomingSubtitle": "Deschide sau alătură-te unei tabere din tab-ul Tabere.",
+  "myGroupPickLiveTitle": "Alege grupa ta în curs",
+  "myGroupPickLiveSubtitle": "Ai grupe active în mai multe tabere în curs.",
+  "createGroupChooseCampTitle": "Pentru ce tabără creezi grupa?",
+  "createGroupChooseCampSubtitle": "Selectează tabăra în curs pentru noua ta grupă.",
+  "createGroupStepContinue": "Continuă"
 }
